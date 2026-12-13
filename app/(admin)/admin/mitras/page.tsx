@@ -27,7 +27,7 @@ async function Mitras() {
         ]}
       />
 
-      <h2 className="font-serif text-2xl font-bold text-foreground">{t.admin.mitras.title}</h2>
+      <h2 className="font-serif text-[1.9rem] leading-tight font-semibold tracking-[-0.5px] text-foreground">{t.admin.mitras.title}</h2>
       <p className="mt-1 mb-6 text-sm text-muted-foreground">{t.admin.mitras.subtitle}</p>
 
       {mitras.length === 0 ? (

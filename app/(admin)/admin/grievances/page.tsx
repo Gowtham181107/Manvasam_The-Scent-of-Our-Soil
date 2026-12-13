@@ -29,7 +29,7 @@ async function Grievances() {
         ]}
       />
 
-      <h2 className="font-serif text-2xl font-bold text-foreground">
+      <h2 className="font-serif text-[1.9rem] leading-tight font-semibold tracking-[-0.5px] text-foreground">
         {t.admin.grievances.title}
       </h2>
       <p className="mt-1 mb-6 text-sm text-muted-foreground">
