@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import Link from "next/link";
 import { PortalShell } from "@/components/shared/PortalShell";
 import { PortalNav } from "@/components/shared/PortalNav";
@@ -9,6 +10,7 @@ import { formatLocalizedNumber } from "@/lib/i18n/format";
 import { getImpactSummary, listPendingVerifications } from "@/features/admin/repository";
 
 async function AdminDashboard() {
+  await connection();
   const ctx = await requirePortalRole(["field_admin", "super_admin"], "/admin");
   const locale = await getServerLocale();
   const t = getDictionary(locale);

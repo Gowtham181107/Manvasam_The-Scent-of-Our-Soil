@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -17,6 +18,7 @@ async function BookVillage({ params }: { params: Promise<{ slug: string }> }) {
   const t = getDictionary(locale);
 
   // A visitor must be signed in before a request can be attributed to them.
+  await connection();
   await requirePortalRole(
     ["tourist", "farmer", "host", "field_admin", "super_admin"],
     `/villages/${slug}/book`

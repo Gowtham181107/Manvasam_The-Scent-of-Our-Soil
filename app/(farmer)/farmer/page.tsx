@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import Link from "next/link";
 import { PortalShell } from "@/components/shared/PortalShell";
 import { FarmerNav } from "@/components/shared/PortalNav";
@@ -21,6 +22,7 @@ import {
 import { listKnowledgeEntriesForCustodian } from "@/features/knowledge/repository";
 
 async function FarmerDashboard() {
+  await connection();
   const ctx = await requirePortalRole(
     ["farmer", "host", "field_admin", "super_admin"],
     "/farmer"

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { PortalShell } from "@/components/shared/PortalShell";
@@ -17,6 +18,7 @@ import { getIssuedItinerary } from "@/features/bookings/repository";
 import { CoordinationForm, AssignmentStatusForm } from "@/features/mitra/MitraForms";
 
 async function AssignmentDetail({ reference }: { reference: string }) {
+  await connection();
   const ctx = await requirePortalRole(
     ["mitra", "field_admin", "super_admin"],
     `/mitra/assignments/${reference}`

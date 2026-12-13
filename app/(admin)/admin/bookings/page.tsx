@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { PortalShell } from "@/components/shared/PortalShell";
 import { PortalNav } from "@/components/shared/PortalNav";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +13,7 @@ import { listAllBookings, listMitraOptions } from "@/features/admin/repository";
 import { AssignMitraForm, IssueItineraryForm } from "@/features/admin/AdminForms";
 
 async function BookingOversight() {
+  await connection();
   const ctx = await requirePortalRole(["field_admin", "super_admin"], "/admin/bookings");
   const locale = await getServerLocale();
   const t = getDictionary(locale);

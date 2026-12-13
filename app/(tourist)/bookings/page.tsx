@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { formatLocalizedDate } from "@/lib/i18n/format";
 import { listVisibleBookings } from "@/features/bookings/repository";
 
 async function MyTrips() {
+  await connection();
   const ctx = await requirePortalRole(
     ["tourist", "farmer", "host", "field_admin", "super_admin"],
     "/bookings"

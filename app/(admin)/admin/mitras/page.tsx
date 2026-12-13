@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { PortalShell } from "@/components/shared/PortalShell";
 import { PortalNav } from "@/components/shared/PortalNav";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +11,7 @@ import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { listMitraOptions } from "@/features/admin/repository";
 
 async function Mitras() {
+  await connection();
   const ctx = await requirePortalRole(["field_admin", "super_admin"], "/admin/mitras");
   const locale = await getServerLocale();
   const t = getDictionary(locale);

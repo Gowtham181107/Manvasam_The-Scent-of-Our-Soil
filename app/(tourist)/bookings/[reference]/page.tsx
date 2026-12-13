@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +23,7 @@ import { listNotifications } from "@/features/notifications/repository";
 import { getVillageBookingOptions } from "@/features/tourist/repository";
 
 async function BookingDetail({ reference }: { reference: string }) {
+  await connection();
   const ctx = await requirePortalRole(
     ["tourist", "farmer", "host", "field_admin", "super_admin"],
     `/bookings/${reference}`

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import Link from "next/link";
 import { PortalShell } from "@/components/shared/PortalShell";
 import { PortalNav } from "@/components/shared/PortalNav";
@@ -14,6 +15,7 @@ import {
 } from "@/features/mitra/repository";
 
 async function MitraDashboard() {
+  await connection();
   const ctx = await requirePortalRole(
     ["mitra", "field_admin", "super_admin"],
     "/mitra"

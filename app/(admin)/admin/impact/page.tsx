@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { PortalShell } from "@/components/shared/PortalShell";
 import { PortalNav } from "@/components/shared/PortalNav";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,6 +10,7 @@ import { formatLocalizedNumber } from "@/lib/i18n/format";
 import { getImpactSummary } from "@/features/admin/repository";
 
 async function Impact() {
+  await connection();
   const ctx = await requirePortalRole(["field_admin", "super_admin"], "/admin/impact");
   const locale = await getServerLocale();
   const t = getDictionary(locale);

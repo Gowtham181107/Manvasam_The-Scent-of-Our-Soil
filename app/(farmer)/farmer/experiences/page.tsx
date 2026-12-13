@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { PortalShell } from "@/components/shared/PortalShell";
 import { FarmerNav } from "@/components/shared/PortalNav";
 import { Badge } from "@/components/ui/badge";
@@ -19,6 +20,7 @@ import {
 } from "@/features/farmers/FarmerForms";
 
 async function FarmerExperiences() {
+  await connection();
   const ctx = await requirePortalRole(
     ["farmer", "host", "field_admin", "super_admin"],
     "/farmer/experiences"
