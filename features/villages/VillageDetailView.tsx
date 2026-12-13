@@ -1,11 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Leaf, MapPin, ShieldAlert, Sprout } from "lucide-react";
+import { ArrowLeft, Leaf, ShieldAlert, Sprout } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { Village } from "@/types/domain";
 import { Alert } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { VerificationBadge } from "@/components/shared/StatusBadge";
 
@@ -40,56 +39,71 @@ export function VillageDetailView({
         : village.heritageSummaryEn) ?? village.heritageSummaryEn;
 
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
-      <Link
-        href="/"
-        className="mb-6 inline-flex items-center gap-1.5 text-sm font-semibold text-forest hover:underline"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t.villages.backToHome}
-      </Link>
+    <main className="flex-1">
+      {/* Full-bleed destination hero: deep emerald band, editorial display type. */}
+      <section className="bg-emerald-deep text-ivory-warm">
+        <div className="mx-auto w-full max-w-5xl px-4 pb-12 pt-8 sm:px-6 lg:px-8">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 font-label text-ivory-warm/70 transition-botanical hover:text-gold-bright"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            {t.villages.backToHome}
+          </Link>
 
-      <div className="mb-8 space-y-4 border-b border-border pb-8">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Badge variant="neutral">
-            {t.villages.codeLabel}: {village.villageCode}
-          </Badge>
-          <VerificationBadge status={village.verificationStatus} />
-          <Badge variant="forest">{t.villages.pilotTag}</Badge>
-          <Badge variant="neutral">
-            {dataSource === "supabase"
-              ? t.status.supabaseConnected
-              : t.villages.pilotTag}
-          </Badge>
-        </div>
+          <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className="font-label text-gold-bright">{village.villageCode}</span>
+            <span className="h-3 w-px bg-ivory-warm/25" aria-hidden="true" />
+            <VerificationBadge status={village.verificationStatus} />
+            <span className="font-label text-ivory-warm/60">{t.villages.pilotTag}</span>
+          </div>
 
-        <div>
-          <h1 className="font-serif text-4xl font-bold text-foreground">
+          <h1 className="mt-5 max-w-[20ch] font-serif text-[2.4rem] leading-[1.05] font-semibold tracking-[-0.8px] sm:text-[3.25rem] sm:leading-[1.03] sm:tracking-[-1.2px]">
             {name}
           </h1>
-          <p className="mt-1 text-sm font-medium text-terracotta-deep">
+
+          <p className="mt-3 text-sm text-ivory-warm/70">
             {village.nameEn} · {village.nameTa} · {village.nameHi}
           </p>
+
+          <p className="mt-6 max-w-[52ch] font-serif text-xl leading-snug text-gold-bright">
+            {tagline}
+          </p>
+
+          <p className="mt-4 max-w-[65ch] text-[15px] leading-7 text-ivory-warm/80">
+            {summary}
+          </p>
+
+          <dl className="mt-10 flex flex-wrap gap-x-12 gap-y-5 border-t border-ivory-warm/15 pt-6">
+            <div>
+              <dt className="font-label text-ivory-warm/50">{t.villages.districtLabel}</dt>
+              <dd className="mt-1.5 text-sm text-ivory-warm/90">
+                {village.district}, {village.state}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-label text-ivory-warm/50">{t.villages.capacityLabel}</dt>
+              <dd className="mt-1.5 font-metric text-gold-bright">
+                {village.dailyVisitorCapacity ?? "—"}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-label text-ivory-warm/50">{t.villages.codeLabel}</dt>
+              <dd className="mt-1.5 font-label text-ivory-warm/90">{village.villageCode}</dd>
+            </div>
+            <div>
+              <dt className="font-label text-ivory-warm/50">{t.status.supabaseConnected.split(" ")[0]}</dt>
+              <dd className="mt-1.5 font-label text-ivory-warm/70">
+                {dataSource === "supabase"
+                  ? t.status.supabaseConnected
+                  : t.villages.pilotTag}
+              </dd>
+            </div>
+          </dl>
         </div>
+      </section>
 
-        <p className="text-lg font-medium text-forest">{tagline}</p>
-        <p className="text-base leading-relaxed text-muted-foreground">
-          {summary}
-        </p>
-
-        <div className="flex flex-wrap gap-4 pt-2 text-sm text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <MapPin className="h-4 w-4 text-terracotta" />
-            <strong className="text-foreground">{t.villages.districtLabel}:</strong>{" "}
-            {village.district}, {village.state}
-          </span>
-          <span>
-            <strong className="text-foreground">{t.villages.capacityLabel}:</strong>{" "}
-            {village.dailyVisitorCapacity ?? t.villages.capacityPending}
-          </span>
-        </div>
-      </div>
-
+      <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
       <Alert variant="warning" className="mb-8">
         {t.villages.phase2Notice}
       </Alert>
@@ -97,7 +111,7 @@ export function VillageDetailView({
       <div className="grid gap-6 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
+            <CardTitle className="font-serif text-[1.25rem] font-semibold">
               <Sprout className="h-4 w-4 text-forest" />
               {t.villages.uniquenessLabel}
             </CardTitle>
@@ -119,7 +133,7 @@ export function VillageDetailView({
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
+            <CardTitle className="font-serif text-[1.25rem] font-semibold">
               <Leaf className="h-4 w-4 text-terracotta" />
               {t.villages.craftsLabel}
             </CardTitle>
@@ -149,7 +163,7 @@ export function VillageDetailView({
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">{t.villages.guidelinesLabel}</CardTitle>
+            <CardTitle className="font-serif text-[1.25rem] font-semibold">{t.villages.guidelinesLabel}</CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground">
@@ -162,7 +176,7 @@ export function VillageDetailView({
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
+            <CardTitle className="font-serif text-[1.25rem] font-semibold">
               <ShieldAlert className="h-4 w-4 text-terracotta" />
               {t.villages.restrictionsLabel}
             </CardTitle>
@@ -175,6 +189,7 @@ export function VillageDetailView({
             </ul>
           </CardContent>
         </Card>
+      </div>
       </div>
     </main>
   );
