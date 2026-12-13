@@ -1,0 +1,278 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Farmer &amp; Host Portal — MANVASAM</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald-deep': '#092A20',
+        'emerald-canopy': '#123D2B',
+        'emerald-moss': '#285C3F',
+        'leaf-green': '#79A94A',
+        'emerald-sage': '#285C3F',
+        'emerald-mist': '#B8C9A6',
+        'ivory-warm': '#F6F4E9',
+        'ivory-cream': '#FFFEF8',
+        'ivory-sand': '#EDEBDD',
+        'gold-muted': '#C2A56B',
+        'gold-bright': '#E0C589',
+        'gold-deep': '#775A19',
+        'terracotta': '#B86D4C',
+        'terracotta-deep': '#7A2F10',
+        'terracotta-soft': '#FFDBCF',
+        'forest-ink': '#183126',
+        'forest-muted': '#425249',
+        'light-primary': '#123D2B',
+        'light-on-primary': '#F6F4E9',
+        'light-primary-container': '#285C3F',
+        'light-on-primary-container': '#F6F4E9',
+        'light-secondary': '#775A19',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFEFD6',
+        'light-on-secondary-container': '#412D00',
+        'light-tertiary': '#994626',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEDE8',
+        'light-on-tertiary-container': '#5C1A00',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#410002',
+        'light-background': '#F6F4E9',
+        'light-on-background': '#183126',
+        'light-surface': '#F6F4E9',
+        'light-surface-dim': '#EDEBDD',
+        'light-surface-bright': '#FFFEF8',
+        'light-surface-container-lowest': '#FFFEF8',
+        'light-surface-container-low': '#F6F4E9',
+        'light-surface-container': '#EDEBDD',
+        'light-surface-container-high': '#E3DAC8',
+        'light-surface-container-highest': '#D8D7C5',
+        'light-on-surface': '#183126',
+        'light-surface-variant': '#EDEBDD',
+        'light-on-surface-variant': '#285C3F',
+        'light-outline': '#5C7466',
+        'light-outline-variant': '#D8D7C5',
+        'light-inverse-surface': '#092A20',
+        'light-inverse-on-surface': '#F6F4E9',
+        'light-inverse-primary': '#B8C9A6',
+        'light-shadow': '#000000',
+        'light-scrim': '#092A20',
+        'dark-primary': '#C2A56B',
+        'dark-on-primary': '#1A1204',
+        'dark-primary-container': '#285C3F',
+        'dark-on-primary-container': '#F6F4E9',
+        'dark-secondary': '#E0C589',
+        'dark-on-secondary': '#261900',
+        'dark-secondary-container': '#412D00',
+        'dark-on-secondary-container': '#FFDEA4',
+        'dark-tertiary': '#D87652',
+        'dark-on-tertiary': '#2B0800',
+        'dark-tertiary-container': '#5C1A00',
+        'dark-on-tertiary-container': '#FFDBCF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#092A20',
+        'dark-on-background': '#F6F4E9',
+        'dark-surface': '#123D2B',
+        'dark-surface-dim': '#092A20',
+        'dark-surface-bright': '#285C3F',
+        'dark-surface-container-lowest': '#061F17',
+        'dark-surface-container-low': '#123D2B',
+        'dark-surface-container': '#194834',
+        'dark-surface-container-high': '#285C3F',
+        'dark-surface-container-highest': '#326B4B',
+        'dark-on-surface': '#F6F4E9',
+        'dark-surface-variant': '#285C3F',
+        'dark-on-surface-variant': '#BACBA8',
+        'dark-outline': '#B8C9A6',
+        'dark-outline-variant': '#285C3F',
+        'dark-inverse-surface': '#F6F4E9',
+        'dark-inverse-on-surface': '#092A20',
+        'dark-inverse-primary': '#123D2B',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-md': '64px',
+        'section-lg': '96px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"PT Mono"', 'sans-serif'],
+        'mono': ['"PT Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-xl': ['64px', { lineHeight: '70px', letterSpacing: '-1.2px', fontWeight: '600' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.8px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['17px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.8px', fontWeight: '400' }],
+        'mono-metric': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '180ms',
+        'surface-enter': '420ms',
+        'image-reveal': '600ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'image-reveal': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'image-reveal': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=PT+Mono&amp;family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-ivory-warm text-forest-ink font-body antialiased">
+
+  <!-- Shared Shell Header -->
+  <header class="bg-emerald-deep text-ivory-warm border-b border-emerald-moss">
+    <nav aria-label="Primary navigation" class="max-w-[1440px] w-full mx-auto px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-md">
+      <a href="../manvasam-portal-home/ManvasamPortalHome.html" class="flex items-center gap-gutter-sm shrink-0">
+        <span class="font-headline text-headline-sm tracking-widest text-ivory-warm uppercase">MANVASAM</span>
+        <span class="font-body text-body-sm text-ivory-warm">மண் வாசம்</span>
+      </a>
+      <div class="hidden xl:flex items-center gap-gutter-lg">
+        <a href="../manvasam-portal-home/ManvasamPortalHome.html" class="font-body text-body-sm text-ivory-warm/85 hover:text-gold-bright">Home</a>
+        <a href="../village-circuits-explorer/VillageCircuitsExplorer.html" class="font-body text-body-sm text-ivory-warm/85 hover:text-gold-bright">Pilot Villages</a>
+        <a href="../manvasam-mitra-portal/ManvasamMitraPortal.html" class="font-body text-body-sm text-ivory-warm/85 hover:text-gold-bright">MANVASAM Mitra</a>
+        <a href="FarmerHostPortal.html" class="px-gutter-md py-gutter-xs rounded-sm bg-emerald-moss text-ivory-warm font-body text-body-sm font-medium">Farmer &amp; Host</a>
+        <a href="../administration-portal/AdministrationPortal.html" class="font-body text-body-sm text-ivory-warm/85 hover:text-gold-bright">Administration</a>
+      </div>
+      <div class="flex items-center gap-gutter-md text-body-sm">
+        <span class="hidden sm:inline text-ivory-warm">Dev Farmer Custodian</span>
+        <span class="px-gutter-md py-gutter-xs rounded-sm border border-emerald-moss text-ivory-warm">Active</span>
+      </div>
+    </nav>
+  </header>
+
+  <main class="max-w-[1440px] mx-auto px-gutter-xl py-gutter-xl flex flex-col gap-gutter-xl">
+
+    <!-- Evergreen Role Identity Banner with Subtle Heritage Contour Watermark -->
+    <section class="relative overflow-hidden bg-emerald-deep text-ivory-warm rounded-sm p-gutter-xl border border-emerald-moss flex flex-col gap-gutter-md">
+      <svg viewBox="0 0 360 180" class="hidden md:block absolute right-0 bottom-0 w-72 h-36 opacity-20 pointer-events-none" aria-hidden="true">
+        <path d="M20,160 C90,105 165,135 245,75 C290,42 330,65 360,30" fill="none" stroke="#C2A56B" stroke-width="1.5"></path>
+        <path d="M55,175 C130,125 205,150 285,95 C325,68 345,80 360,58" fill="none" stroke="#79A94A" stroke-width="1.2"></path>
+      </svg>
+      <div class="relative z-10 flex flex-wrap items-center justify-between gap-gutter-md">
+        <a href="../manvasam-portal-home/ManvasamPortalHome.html" class="inline-flex items-center gap-gutter-xs font-body text-body-sm text-ivory-warm hover:text-gold-bright">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+          <span>Back to MANVASAM Home</span>
+        </a>
+        <span class="px-gutter-md py-gutter-xs rounded-full border border-emerald-moss bg-emerald-canopy font-mono text-label-sm text-ivory-warm">Account Status: Active</span>
+      </div>
+      <div class="relative z-10 flex flex-col gap-gutter-xs">
+        <span class="font-mono text-label-sm uppercase text-gold-muted">AGRICULTURAL &amp; ACCOMMODATION CUSTODIANS</span>
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-ivory-warm">Farmer &amp; Host Portal</h1>
+      </div>
+      <p class="relative z-10 font-body text-body-lg text-ivory-warm/90 max-w-3xl text-pretty">
+        Accessible bilingual interface where farmers retain full control over capacity, blocked dates, photography rules, and sensitive knowledge.
+      </p>
+    </section>
+
+    <!-- Large Readable Summary Metrics (Prototype Truth: 0 / 0 / ₹0) -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
+      <div class="bg-ivory-cream border border-light-outline-variant border-t-2 border-t-light-tertiary rounded-sm p-gutter-xl flex flex-col gap-gutter-xs">
+        <span class="font-mono text-label-sm uppercase text-light-on-surface-variant">PENDING REQUESTS</span>
+        <span class="font-headline text-display-lg text-light-tertiary tabular-nums">0</span>
+      </div>
+      <div class="bg-ivory-cream border border-light-outline-variant border-t-2 border-t-emerald-canopy rounded-sm p-gutter-xl flex flex-col gap-gutter-xs">
+        <span class="font-mono text-label-sm uppercase text-light-on-surface-variant">ALL VISITS</span>
+        <span class="font-headline text-display-lg text-emerald-canopy tabular-nums">0</span>
+      </div>
+      <div class="bg-ivory-cream border border-light-outline-variant border-t-2 border-t-gold-muted rounded-sm p-gutter-xl flex flex-col gap-gutter-xs">
+        <span class="font-mono text-label-sm uppercase text-light-on-surface-variant">VERIFIED EARNINGS</span>
+        <span class="font-headline text-display-lg text-emerald-canopy tabular-nums">₹ 0</span>
+        <span class="font-body text-body-sm text-light-on-surface-variant">No settlement data recorded</span>
+      </div>
+    </section>
+
+    <!-- Primary Workspace: Incoming Visit Requests + Capacity & Consent Controls -->
+    <section class="grid grid-cols-12 gap-gutter-xl items-start">
+      <div class="col-span-12 lg:col-span-8 bg-ivory-cream border border-light-outline-variant rounded-sm p-gutter-xl flex flex-col gap-gutter-lg">
+        <div class="flex items-center justify-between border-b border-light-outline-variant pb-gutter-md">
+          <div>
+            <span class="font-mono text-label-sm uppercase text-light-tertiary block">WORKSPACE</span>
+            <h2 class="font-headline text-headline-md text-emerald-canopy">Incoming visit requests</h2>
+          </div>
+          <span class="px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant font-body text-body-sm text-emerald-canopy">Profile connected</span>
+        </div>
+
+        <div class="py-section-md text-center flex flex-col items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-display-lg text-light-outline" aria-hidden="true">event_available</span>
+          <h3 class="font-title text-title-lg text-emerald-canopy text-balance">No pending visit requests right now</h3>
+          <p class="font-body text-body-md text-light-on-surface-variant max-w-md text-pretty">
+            When a tourist submits a visit request for your village, clear Accept and Decline actions will appear here. Nothing is confirmed without your explicit consent.
+          </p>
+        </div>
+      </div>
+
+      <aside class="col-span-12 lg:col-span-4 bg-ivory-cream border border-light-outline-variant rounded-sm p-gutter-xl flex flex-col gap-gutter-lg">
+        <h2 class="font-headline text-headline-sm text-emerald-canopy border-b border-light-outline-variant pb-gutter-sm">Host Controls</h2>
+        <div class="flex flex-col gap-gutter-md">
+          <button type="button" class="w-full text-left p-gutter-md rounded-sm border border-light-outline-variant hover:border-emerald-canopy flex items-center justify-between transition-colors">
+            <span class="font-body text-body-md font-semibold text-emerald-canopy">Manage Availability &amp; Blocked Dates</span>
+            <span class="material-symbols-outlined text-title-md text-emerald-canopy" aria-hidden="true">calendar_month</span>
+          </button>
+          <button type="button" class="w-full text-left p-gutter-md rounded-sm border border-light-outline-variant hover:border-emerald-canopy flex items-center justify-between transition-colors">
+            <span class="font-body text-body-md font-semibold text-emerald-canopy">Experience &amp; Harvest Listing</span>
+            <span class="material-symbols-outlined text-title-md text-emerald-canopy" aria-hidden="true">agriculture</span>
+          </button>
+          <button type="button" class="w-full text-left p-gutter-md rounded-sm border border-light-outline-variant hover:border-emerald-canopy flex items-center justify-between transition-colors">
+            <span class="font-body text-body-md font-semibold text-emerald-canopy">Photography &amp; Knowledge Rules</span>
+            <span class="material-symbols-outlined text-title-md text-emerald-canopy" aria-hidden="true">verified_user</span>
+          </button>
+        </div>
+      </aside>
+    </section>
+
+  </main>
+
+
+
+</body></html>

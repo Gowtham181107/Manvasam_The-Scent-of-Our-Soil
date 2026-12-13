@@ -1,0 +1,269 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MANVASAM — 3 Hero Composition Studies</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald-deep': '#092A20',
+        'emerald-canopy': '#123D2B',
+        'emerald-moss': '#285C3F',
+        'leaf-green': '#79A94A',
+        'emerald-sage': '#285C3F',
+        'emerald-mist': '#B8C9A6',
+        'ivory-warm': '#F6F4E9',
+        'ivory-cream': '#FFFEF8',
+        'ivory-sand': '#EDEBDD',
+        'gold-muted': '#C2A56B',
+        'gold-bright': '#E0C589',
+        'gold-deep': '#775A19',
+        'terracotta': '#B86D4C',
+        'terracotta-deep': '#7A2F10',
+        'terracotta-soft': '#FFDBCF',
+        'forest-ink': '#183126',
+        'forest-muted': '#425249',
+        'light-primary': '#123D2B',
+        'light-on-primary': '#F6F4E9',
+        'light-primary-container': '#285C3F',
+        'light-on-primary-container': '#F6F4E9',
+        'light-secondary': '#775A19',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFEFD6',
+        'light-on-secondary-container': '#412D00',
+        'light-tertiary': '#994626',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEDE8',
+        'light-on-tertiary-container': '#5C1A00',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#410002',
+        'light-background': '#F6F4E9',
+        'light-on-background': '#183126',
+        'light-surface': '#F6F4E9',
+        'light-surface-dim': '#EDEBDD',
+        'light-surface-bright': '#FFFEF8',
+        'light-surface-container-lowest': '#FFFEF8',
+        'light-surface-container-low': '#F6F4E9',
+        'light-surface-container': '#EDEBDD',
+        'light-surface-container-high': '#E3DAC8',
+        'light-surface-container-highest': '#D8D7C5',
+        'light-on-surface': '#183126',
+        'light-surface-variant': '#EDEBDD',
+        'light-on-surface-variant': '#285C3F',
+        'light-outline': '#5C7466',
+        'light-outline-variant': '#D8D7C5',
+        'light-inverse-surface': '#092A20',
+        'light-inverse-on-surface': '#F6F4E9',
+        'light-inverse-primary': '#B8C9A6',
+        'light-shadow': '#000000',
+        'light-scrim': '#092A20',
+        'dark-primary': '#C2A56B',
+        'dark-on-primary': '#1A1204',
+        'dark-primary-container': '#285C3F',
+        'dark-on-primary-container': '#F6F4E9',
+        'dark-secondary': '#E0C589',
+        'dark-on-secondary': '#261900',
+        'dark-secondary-container': '#412D00',
+        'dark-on-secondary-container': '#FFDEA4',
+        'dark-tertiary': '#D87652',
+        'dark-on-tertiary': '#2B0800',
+        'dark-tertiary-container': '#5C1A00',
+        'dark-on-tertiary-container': '#FFDBCF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#092A20',
+        'dark-on-background': '#F6F4E9',
+        'dark-surface': '#123D2B',
+        'dark-surface-dim': '#092A20',
+        'dark-surface-bright': '#285C3F',
+        'dark-surface-container-lowest': '#061F17',
+        'dark-surface-container-low': '#123D2B',
+        'dark-surface-container': '#194834',
+        'dark-surface-container-high': '#285C3F',
+        'dark-surface-container-highest': '#326B4B',
+        'dark-on-surface': '#F6F4E9',
+        'dark-surface-variant': '#285C3F',
+        'dark-on-surface-variant': '#BACBA8',
+        'dark-outline': '#B8C9A6',
+        'dark-outline-variant': '#285C3F',
+        'dark-inverse-surface': '#F6F4E9',
+        'dark-inverse-on-surface': '#092A20',
+        'dark-inverse-primary': '#123D2B',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-md': '64px',
+        'section-lg': '96px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"PT Mono"', 'sans-serif'],
+        'mono': ['"PT Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-xl': ['64px', { lineHeight: '70px', letterSpacing: '-1.2px', fontWeight: '600' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.8px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['17px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.8px', fontWeight: '400' }],
+        'mono-metric': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '180ms',
+        'surface-enter': '420ms',
+        'image-reveal': '600ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'image-reveal': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'image-reveal': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;family=PT+Mono&amp;family=PT+Sans:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; overflow: hidden; white-space: nowrap; vertical-align: middle; }</style>
+</head>
+<body class="bg-emerald-deep text-ivory-warm p-gutter-xl font-body">
+
+  <header class="flex items-end justify-between border-b border-emerald-sage pb-gutter-lg mb-gutter-xl">
+    <div class="flex flex-col gap-gutter-xs">
+      <span class="font-mono text-label-sm uppercase text-gold-muted">DIRECTION EXPLORATION · 01 — 03</span>
+      <h1 class="font-headline text-headline-lg text-ivory-warm">Three Hero Compositions for MANVASAM</h1>
+    </div>
+    <p class="font-body text-body-sm text-emerald-mist max-w-md text-right">
+      Exploring spatial hierarchy, photographic scrimming, and editorial serif balance before committing to Direction 01 for the flagship portal.
+    </p>
+  </header>
+
+  <div class="grid grid-cols-3 gap-gutter-xl items-stretch">
+
+    <!-- Composition 01 (Selected) -->
+    <article class="flex flex-col border border-gold-muted bg-emerald-canopy rounded-sm overflow-hidden">
+      <div class="relative h-72 overflow-hidden">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrADCGTwA7QomCslJKIzUzAhp7nMvCXVtwY-nCMOtm6ZBBj9uzhbCvz92HDJTBr7ui17LImXfhpBELUkP7eCc7EquJOUNM-ZLfqyV9OHcsIdXlKz8wqqYxgFEPpUtdUngMEuis0wAGFpMUCBq6wxvNofyVcS6zjM5u1XMT21ZALdWnp3BtVCjXlvp3KFCQ0da5xhYqknh8lWlbTKn6RtLFl3YZtjl2GeI4hB_BvVwH4bH4iyyDfvki9ILAXEdaRRlw" alt="Aerial Tamil Nadu paddy valley" class="w-full h-full object-cover">
+        <div class="absolute inset-0 bg-gradient-to-r from-emerald-deep/90 via-emerald-canopy/55 to-transparent"></div>
+        <div class="absolute inset-x-0 top-0 p-gutter-md flex items-center justify-between">
+          <span class="font-headline text-title-md tracking-widest text-ivory-warm">MANVASAM</span>
+          <span class="font-mono text-label-sm text-gold-bright">EXPLORE · VILLAGES</span>
+        </div>
+        <div class="absolute inset-y-0 left-0 p-gutter-lg flex flex-col justify-center max-w-xs gap-gutter-sm">
+          <span class="font-mono text-label-sm uppercase text-gold-muted">01 · SELECTED</span>
+          <h2 class="font-headline text-headline-md text-ivory-warm leading-tight">Rooted in the Soil. Connected to the World.</h2>
+          <div class="pt-gutter-xs">
+            <span class="inline-block bg-gold-muted text-dark-on-primary px-gutter-md py-gutter-xs font-body text-body-sm font-bold uppercase tracking-wider rounded-sm">Explore Villages</span>
+          </div>
+        </div>
+        <div class="absolute bottom-gutter-sm inset-x-gutter-md flex items-center gap-gutter-xs">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrDreN5ResJc1kTqPrs-mc6-xyE6iERMl-SMsCZnG9kEz27yxCZngQkTXBjwcSsHd8ysYUry2EpRpIuIZRvy7M8U58g2Vywx_93fBmFjdu1okk36Fo95M-c6dU7qq3Ajb-0kFRLFZGqX-rgi9oD5ma2jmDg7ivKTrO3KSbdhcOJJntUDWYv-hYnJO_3liB0517gJzkjKl5G1SlqpiVEEmTBebTFuZkWpQpyM057x8JK635F7VfozON5YHb5z6hd4nqke" alt="Pollachi" class="w-12 h-8 object-cover rounded-sm border border-gold-muted">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBiO7Hm_Ljh6NDaSDPum31AYflHt6vTWPNPUUY5d0hF5DjzEGPUoADSnnyFd9A-yecJbvmMz7TDm0vIqt4HlTzpOC3_RlTeR9FJ2KLg2tynpoq_LpbXyfwNuxQ_IYLj8Gfom7XFWcvWLWX4FwE8IICOo-GOnLoNtRoEKMfwnJONtdai15SOcaY35tiqaT2qZPHx4_sJgxg9DI5JV-kth0U7MoxE2GkBAJbPLGLS2arm3LQiXN-F9YZtKOz8Une8JkV1KwCueg" alt="Chettinad" class="w-12 h-8 object-cover rounded-sm border border-emerald-sage opacity-80">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrA_AIqi880ouVVxGhhDaoiEwzpi8HtOqqN8YNhSYAfOmZts5-DPAmZaM1zEfep7OselSIq1ZSOKIQ746IR7HLYPK7iHuGPZAvPjbhds2Etma0pWYEtotwP64ZqvL4UmBeGrU-RIU7gfvw5VkQpp-YaIxeU8lJON2mcSPGlXMBCkdc0eDRFQCabe7PfhK_t0-vZG0LblChRixLf3sI7wt-FHtx5SckTsh1ap-Oprkwyb66DxMA-2NEVmekV-TA" alt="Kolli Hills" class="w-12 h-8 object-cover rounded-sm border border-emerald-sage opacity-80">
+        </div>
+      </div>
+      <div class="p-gutter-lg flex flex-col gap-gutter-xs flex-1 justify-between">
+        <div>
+          <h3 class="font-headline text-headline-sm text-gold-bright">Direction 01 · Emerald Canopy</h3>
+          <p class="font-body text-body-sm text-emerald-mist mt-gutter-xs">Full-bleed aerial valley with directional dark-green scrim, editorial left-rail typography, and interactive village preview strip.</p>
+        </div>
+        <span class="font-mono text-label-sm uppercase text-gold-muted pt-gutter-sm">CHOSEN FOR FLAGSHIP PORTAL</span>
+      </div>
+    </article>
+
+    <!-- Composition 02 -->
+    <article class="flex flex-col border border-emerald-sage bg-emerald-canopy rounded-sm overflow-hidden">
+      <div class="relative h-72 grid grid-cols-12 overflow-hidden">
+        <div class="col-span-6 bg-ivory-warm text-emerald-canopy p-gutter-lg flex flex-col justify-between">
+          <span class="font-headline text-title-md tracking-widest">MANVASAM</span>
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-mono text-label-sm uppercase text-light-tertiary">02 · SPLIT ATELIER</span>
+            <h2 class="font-headline text-headline-sm text-emerald-canopy">Slow Journeys Across Tamil Nadu</h2>
+          </div>
+          <span class="font-mono text-label-sm uppercase text-emerald-sage">EXPLORE VILLAGES →</span>
+        </div>
+        <div class="col-span-6 relative">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrA8xZkUOtWbwiS7aZzxc6c98kK7_Mgyz-TaLU02b2Bb5o1WCjj1owoNSTDqYD8JyC6awThJz2tZ_w6fqGu9c4RYOmMdX2vZCcebawj_c6Plx0dWlLhmXg0PqtaRnV8cyAN4rktdljSERMvi9fRmnt_9pAMq-NS5mVBJHRba-eAyJ5oC9v94fxSTWPEh63p_HpMZcCRW7A4ZA7wFK7skELe97u0mtj9tOX01kOPmP4dR-6vGbiXgmhA4sX8OFQ" alt="Cauvery Delta paddy harvest" class="w-full h-full object-cover">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrD4aQhZMXMhtdRqdndHgR1Y7sjxRc7k3857yAC_ljZGGWCKL4m7-ITkIus-T794sI0MuUWOuNuVKCkY9ij9urjsYdB6jm8XuppKQ4c7zDWQxJX18JSiwzLGOCXIG7NgOg01H8DPjmEQWHfPDOXnKxu8xHUbsH0DMyAQKenrFz3vOjh3Rd3fcWYZFsK9MRsZ57gPkEeJILb-t4q49yXAOt758liD109iHOBeCwLgcshCDFfuzUwEQswxh3NU9wmz9A" alt="Athangudi tiles" class="absolute bottom-gutter-md -left-gutter-lg w-24 h-20 object-cover border-2 border-ivory-warm rounded-sm">
+        </div>
+      </div>
+      <div class="p-gutter-lg flex flex-col gap-gutter-xs flex-1 justify-between">
+        <div>
+          <h3 class="font-headline text-headline-sm text-ivory-warm">Direction 02 · Ivory Atelier Split</h3>
+          <p class="font-body text-body-sm text-emerald-mist mt-gutter-xs">High-contrast ivory editorial left column paired with overlapping vertical portrait photography. Strong for inner story pages.</p>
+        </div>
+        <span class="font-mono text-label-sm uppercase text-emerald-mist pt-gutter-sm">ADAPTED FOR INNER SECTIONS</span>
+      </div>
+    </article>
+
+    <!-- Composition 03 -->
+    <article class="flex flex-col border border-emerald-sage bg-emerald-canopy rounded-sm overflow-hidden">
+      <div class="relative h-72 overflow-hidden">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrA_AIqi880ouVVxGhhDaoiEwzpi8HtOqqN8YNhSYAfOmZts5-DPAmZaM1zEfep7OselSIq1ZSOKIQ746IR7HLYPK7iHuGPZAvPjbhds2Etma0pWYEtotwP64ZqvL4UmBeGrU-RIU7gfvw5VkQpp-YaIxeU8lJON2mcSPGlXMBCkdc0eDRFQCabe7PfhK_t0-vZG0LblChRixLf3sI7wt-FHtx5SckTsh1ap-Oprkwyb66DxMA-2NEVmekV-TA" alt="Kolli Hills misty ridges" class="w-full h-full object-cover">
+        <div class="absolute inset-0 bg-emerald-deep/65"></div>
+        <div class="absolute inset-0 p-gutter-lg flex flex-col items-center justify-center text-center gap-gutter-sm">
+          <span class="font-mono text-label-sm uppercase text-gold-muted">03 · LAYERED SLICES</span>
+          <h2 class="font-headline text-headline-md text-ivory-warm tracking-wide">TAMIL NADU LIVING HERITAGE</h2>
+          <div class="flex items-center gap-gutter-sm pt-gutter-xs">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCEEIvXVmlaYUg4UuLmFc6c9U1nF-lNYIfpM6F98yZ4BVWIuFtXAJwnImd5TVUPnVhSlXF3rxYWFXtH2cNjzW10qMssClEj7h3hY21TmEr3J-N45I827rAhd0q0FjXj-s9FUL7AowEYPakMMbP6xoy3Z0Ewpvi8wyJqntLl4N-TLbwzJAczku90noAVAXXSz1XKhV1cSDfg_KMxlSvaUnLCPm82Ci9M_x21fuzw840i-gWeuL90JHcarL94zc0_1Nw" alt="Kanchipuram loom" class="w-12 h-20 object-cover border border-gold-muted/60">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrD1UV9MMUh0Mu9yhGbkuDpFCxXF6fUt6XiIX_qbjKdGT3CGvpxbGSqU3_CbSviQEOQBaVCfsdjx784CJh86k4B2r_9H9u7ovRLt-uI3-QnCztpfzmod_9F2GEw34virTlQutXxC3y4EvybZgZCe_e6Sd0tlYFtpySchM8eQ4VmwwlMGBrd9YVJuY_qQlSfsldwWD3mDNeyfU1unPbWmJW5e6TERC8rRzSe0xK0fckMfQTq-JSWDSa3eLg" alt="Mud cottage" class="w-12 h-24 object-cover border border-gold-muted">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAOMF_BmvIYSadaLsFpg7bhOXxgsDzWhfs2xUmJr4LDqF9f7o1b-q11xUSzFJc3F352qYGQEkSIW3WUkdu6q15IIN-nZ_Zs_fa_oYvpR73qH85WbputsXgk-1fWiqI0V6eTZocKkm5M_ZyEMOd6dbjRPQzlTeCosorlyHNGXVh1ZYgmjirXoVktXiicGcjq5AcvNZ6mFFZ1jDXrqPoAB-g_aVZdtF06RqTybzRIIk2XsLq-ascxleuGFg" alt="Banana leaf feast" class="w-12 h-20 object-cover border border-gold-muted/60">
+          </div>
+        </div>
+      </div>
+      <div class="p-gutter-lg flex flex-col gap-gutter-xs flex-1 justify-between">
+        <div>
+          <h3 class="font-headline text-headline-sm text-ivory-warm">Direction 03 · Ridge &amp; Triptych</h3>
+          <p class="font-body text-body-sm text-emerald-mist mt-gutter-xs">Centered monumental typography over misty Eastern Ghats with floating vertical triptych slices. Ideal for micro-circuit showcases.</p>
+        </div>
+        <span class="font-mono text-label-sm uppercase text-emerald-mist pt-gutter-sm">ADAPTED FOR CIRCUIT EXPLORER</span>
+      </div>
+    </article>
+
+  </div>
+
+
+
+</body></html>

@@ -1,0 +1,757 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MANVASAM (மண் வாசம்) — Rooted in the Soil. Connected to the World.</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald-deep': '#092A20',
+        'emerald-canopy': '#123D2B',
+        'emerald-moss': '#285C3F',
+        'leaf-green': '#79A94A',
+        'emerald-sage': '#285C3F',
+        'emerald-mist': '#B8C9A6',
+        'ivory-warm': '#F6F4E9',
+        'ivory-cream': '#FFFEF8',
+        'ivory-sand': '#EDEBDD',
+        'gold-muted': '#C2A56B',
+        'gold-bright': '#E0C589',
+        'gold-deep': '#775A19',
+        'terracotta': '#B86D4C',
+        'terracotta-deep': '#7A2F10',
+        'terracotta-soft': '#FFDBCF',
+        'forest-ink': '#183126',
+        'forest-muted': '#425249',
+        'light-primary': '#123D2B',
+        'light-on-primary': '#F6F4E9',
+        'light-primary-container': '#285C3F',
+        'light-on-primary-container': '#F6F4E9',
+        'light-secondary': '#775A19',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFEFD6',
+        'light-on-secondary-container': '#412D00',
+        'light-tertiary': '#994626',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEDE8',
+        'light-on-tertiary-container': '#5C1A00',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#410002',
+        'light-background': '#F6F4E9',
+        'light-on-background': '#183126',
+        'light-surface': '#F6F4E9',
+        'light-surface-dim': '#EDEBDD',
+        'light-surface-bright': '#FFFEF8',
+        'light-surface-container-lowest': '#FFFEF8',
+        'light-surface-container-low': '#F6F4E9',
+        'light-surface-container': '#EDEBDD',
+        'light-surface-container-high': '#E3DAC8',
+        'light-surface-container-highest': '#D8D7C5',
+        'light-on-surface': '#183126',
+        'light-surface-variant': '#EDEBDD',
+        'light-on-surface-variant': '#285C3F',
+        'light-outline': '#5C7466',
+        'light-outline-variant': '#D8D7C5',
+        'light-inverse-surface': '#092A20',
+        'light-inverse-on-surface': '#F6F4E9',
+        'light-inverse-primary': '#B8C9A6',
+        'light-shadow': '#000000',
+        'light-scrim': '#092A20',
+        'dark-primary': '#C2A56B',
+        'dark-on-primary': '#1A1204',
+        'dark-primary-container': '#285C3F',
+        'dark-on-primary-container': '#F6F4E9',
+        'dark-secondary': '#E0C589',
+        'dark-on-secondary': '#261900',
+        'dark-secondary-container': '#412D00',
+        'dark-on-secondary-container': '#FFDEA4',
+        'dark-tertiary': '#D87652',
+        'dark-on-tertiary': '#2B0800',
+        'dark-tertiary-container': '#5C1A00',
+        'dark-on-tertiary-container': '#FFDBCF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#092A20',
+        'dark-on-background': '#F6F4E9',
+        'dark-surface': '#123D2B',
+        'dark-surface-dim': '#092A20',
+        'dark-surface-bright': '#285C3F',
+        'dark-surface-container-lowest': '#061F17',
+        'dark-surface-container-low': '#123D2B',
+        'dark-surface-container': '#194834',
+        'dark-surface-container-high': '#285C3F',
+        'dark-surface-container-highest': '#326B4B',
+        'dark-on-surface': '#F6F4E9',
+        'dark-surface-variant': '#285C3F',
+        'dark-on-surface-variant': '#BACBA8',
+        'dark-outline': '#B8C9A6',
+        'dark-outline-variant': '#285C3F',
+        'dark-inverse-surface': '#F6F4E9',
+        'dark-inverse-on-surface': '#092A20',
+        'dark-inverse-primary': '#123D2B',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-md': '64px',
+        'section-lg': '96px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"PT Mono"', 'sans-serif'],
+        'mono': ['"PT Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-xl': ['64px', { lineHeight: '70px', letterSpacing: '-1.2px', fontWeight: '600' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.8px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['17px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.8px', fontWeight: '400' }],
+        'mono-metric': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '180ms',
+        'surface-enter': '420ms',
+        'image-reveal': '600ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'image-reveal': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'image-reveal': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=PT+Mono&amp;family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    @keyframes fadeUpGentle {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes cloudDrift {
+      0%, 100% { transform: translateX(0px); }
+      50% { transform: translateX(18px); }
+    }
+    @keyframes wheelSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes busBounce {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-2.5px); }
+    }
+    @keyframes busArrive {
+      from { transform: translateX(-90px); opacity: 0; }
+      to { transform: translateX(48px); opacity: 1; }
+    }
+    .animate-editorial-in {
+      animation: fadeUpGentle 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .cloud-drift-slow {
+      animation: cloudDrift 9s ease-in-out infinite;
+    }
+    .cloud-drift-alt {
+      animation: cloudDrift 12s ease-in-out infinite reverse;
+    }
+    .bus-mover {
+      transition: transform 950ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bus-mover.is-driving .bus-body-group {
+      animation: busBounce 260ms ease-in-out infinite;
+    }
+    .bus-mover.is-driving .bus-wheel {
+      animation: wheelSpin 380ms linear infinite;
+    }
+    .bus-mover.is-driving .bus-wind {
+      opacity: 1;
+    }
+    .bus-wind {
+      opacity: 0;
+      transition: opacity 220ms ease;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .animate-editorial-in,
+      .cloud-drift-slow,
+      .cloud-drift-alt,
+      .bus-mover.is-driving .bus-body-group,
+      .bus-mover.is-driving .bus-wheel { animation: none; }
+      .bus-mover { transition: none; }
+    }
+  </style>
+</head>
+<body class="bg-ivory-warm text-forest-ink font-body antialiased selection:bg-gold-muted selection:text-emerald-deep">
+
+  <!-- =========================================================
+       SHARED PROTOTYPE HEADER + CINEMATIC NATURE HERO
+  ========================================================== -->
+  <header class="relative min-h-[1024px] w-full overflow-hidden flex flex-col justify-between bg-emerald-deep text-ivory-warm" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <img id="hero-bg-img" src="https://lh3.googleusercontent.com/aida/ALJJyrCeEeXEcA9vb0BmtPLa7PcRpYb6oC9AbpZO7wrl0Q-sAMt5z1lOQ2ny73h69TakgMB9bwTdn_fB1rJ1rOQCp9qP_cNJYn00t2ohLgqJrE6Jjpm-71smmoY1S3QJJuwxZQ_zhU-warZQrheul0Fs3kFyI8sF0SFQ2p82uaGCvKgrQTYSFk7TRhC_4fpKSvyFkPdiJeRSLRcvknqhVSbWWmF6_ZpzB-hzx9iWPyf3mRVGtbeJWeqoQ66Tvk1FXsWZ" alt="Misty green mountain slopes of Kalrayan Hills in Tamil Nadu" class="absolute inset-0 w-full h-full object-cover transition-opacity duration-image-reveal ease-image-reveal">
+    <!-- Balanced Golden-Hour Mist & Deep Evergreen Scrim -->
+    <div class="absolute inset-0 bg-gradient-to-r from-emerald-deep/90 via-emerald-canopy/55 to-emerald-deep/25"></div>
+    <div class="absolute inset-0 bg-gradient-to-t from-emerald-deep via-transparent to-emerald-deep/50"></div>
+
+    <!-- Prototype-Compatible Top Navigation -->
+    <nav aria-label="Primary navigation" class="relative z-20 max-w-[1440px] w-full mx-auto px-gutter-xl py-gutter-md flex items-center justify-between gap-gutter-md border-b border-ivory-warm/15 bg-emerald-deep/65">
+      <a href="ManvasamPortalHome.html" class="flex items-center gap-gutter-sm shrink-0">
+        <span class="w-8 h-8 rounded-sm border border-gold-muted/60 bg-emerald-canopy flex items-center justify-center text-gold-bright">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">eco</span>
+        </span>
+        <span class="flex items-baseline gap-gutter-sm">
+          <span data-design-text-token="headline-sm" class="font-headline text-headline-sm tracking-widest text-ivory-warm uppercase">MANVASAM</span>
+          <span class="font-body text-body-sm text-ivory-warm">மண் வாசம்</span>
+        </span>
+      </a>
+
+      <div class="hidden xl:flex items-center gap-gutter-lg">
+        <a href="ManvasamPortalHome.html" class="px-gutter-md py-gutter-xs rounded-sm bg-emerald-moss text-ivory-warm font-body text-body-sm font-medium">Home</a>
+        <a href="../village-circuits-explorer/VillageCircuitsExplorer.html" class="font-body text-body-sm text-ivory-warm/90 hover:text-gold-bright transition-colors">Pilot Villages</a>
+        <a href="../manvasam-mitra-portal/ManvasamMitraPortal.html" class="font-body text-body-sm text-ivory-warm/90 hover:text-gold-bright transition-colors">MANVASAM Mitra</a>
+        <a href="../farmer-host-portal/FarmerHostPortal.html" class="font-body text-body-sm text-ivory-warm/90 hover:text-gold-bright transition-colors">Farmer &amp; Host</a>
+        <a href="../administration-portal/AdministrationPortal.html" class="font-body text-body-sm text-ivory-warm/90 hover:text-gold-bright transition-colors">Administration</a>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <div class="hidden md:inline-flex items-center gap-gutter-xs rounded-full border border-ivory-warm/25 bg-emerald-deep/70 px-gutter-sm py-gutter-xs text-body-sm">
+          <span class="material-symbols-outlined text-body-md text-ivory-warm" aria-hidden="true">language</span>
+          <button type="button" class="px-gutter-sm py-gutter-xs rounded-full bg-emerald-moss text-ivory-warm font-medium">English</button>
+          <button type="button" class="px-gutter-sm py-gutter-xs text-ivory-warm/80 hover:text-ivory-warm">தமிழ்</button>
+          <button type="button" class="px-gutter-sm py-gutter-xs text-ivory-warm/80 hover:text-ivory-warm">हिन्दी</button>
+        </div>
+        <a href="../farmer-host-portal/FarmerHostPortal.html" class="hidden sm:inline-block px-gutter-md py-gutter-xs font-body text-body-sm text-ivory-warm hover:text-gold-bright">Sign in</a>
+        <a href="../village-stay-immersion/VillageStayImmersion.html" class="inline-flex items-center gap-gutter-xs bg-light-tertiary text-ivory-warm px-gutter-md py-gutter-xs rounded-sm font-body text-label-lg hover:bg-terracotta-deep transition-colors">
+          <span data-design-text-token="label-lg">Register</span>
+        </a>
+      </div>
+    </nav>
+
+    <!-- Cinematic Editorial Hero Centerpiece -->
+    <div class="relative z-10 max-w-[1440px] w-full mx-auto px-gutter-xl pt-section-md pb-section-lg grid grid-cols-12 items-end gap-gutter-xl animate-editorial-in">
+      <div class="col-span-12 lg:col-span-8 flex flex-col gap-gutter-lg">
+        <div class="flex flex-wrap items-center gap-gutter-md">
+          <span class="px-gutter-md py-gutter-xs rounded-full border border-gold-muted/60 bg-emerald-deep/75 font-mono text-label-sm text-gold-bright">
+            PILOT PHASE · 3 TAMIL NADU VILLAGES
+          </span>
+          <span class="font-mono text-label-sm uppercase text-ivory-warm/90">மண் வாசம் · SCENT OF SOIL</span>
+        </div>
+
+        <h1 data-design-text-token="display-xl" class="font-display text-display-xl-mobile lg:text-display-xl text-ivory-warm text-balance">
+          Where living soil, ancestral seed wisdom, and dignified livelihoods meet.
+        </h1>
+
+        <p data-design-text-token="body-lg" class="font-body text-body-lg text-ivory-warm/95 max-w-prose text-pretty">
+          MANVASAM connects travellers with Tamil Nadu&#39;s farming families, local youth Mitras, rural hosts, and field administrators on a consent-led, transparent platform.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
+          <a href="#pilot-villages" class="inline-flex items-center gap-gutter-sm bg-light-tertiary text-ivory-warm px-gutter-xl py-gutter-md rounded-sm font-body text-label-lg hover:bg-terracotta-deep transition-colors">
+            <span data-design-text-token="label-lg">Explore Pilot Villages</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+          </a>
+          <a href="#ecosystem-portals" class="inline-flex items-center gap-gutter-sm border border-ivory-warm/40 bg-emerald-deep/50 text-ivory-warm px-gutter-lg py-gutter-md rounded-sm font-body text-label-lg hover:border-gold-muted transition-colors">
+            <span data-design-text-token="label-lg">View Portal Architecture</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Quiet-Luxury Pilot Index & Verification Anchor -->
+      <div class="col-span-12 lg:col-span-4 flex flex-col lg:items-end gap-gutter-md">
+        <div class="w-full max-w-sm border-l-2 border-gold-muted/70 pl-gutter-lg py-gutter-xs bg-emerald-deep/70 backdrop-blur-none rounded-r-sm pr-gutter-md">
+          <div class="flex items-baseline justify-between mb-gutter-xs">
+            <span id="hero-pilot-index" class="font-mono text-label-sm text-gold-bright tabular-nums">01 / 03</span>
+            <span class="font-mono text-label-sm uppercase text-ivory-warm/90">PENDING VERIFICATION</span>
+          </div>
+          <p id="hero-pilot-caption" class="font-headline text-title-lg text-ivory-warm mb-gutter-xs">Kalrayan Hills · Eastern Ghats</p>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-ivory-warm/90 text-pretty">
+            Preliminary capacities and partner details remain marked pending verification until local field validation is completed.
+          </p>
+        </div>
+
+        <div class="w-full max-w-sm grid grid-cols-3 gap-gutter-sm">
+          <button type="button" onclick="setHeroPilot(0)" class="pilot-thumb text-left p-gutter-sm rounded-sm border border-gold-muted bg-emerald-canopy/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-muted transition-colors">
+            <span class="font-mono text-label-sm text-gold-bright block">01</span>
+            <span class="font-body text-body-sm text-ivory-warm font-semibold block">Kalrayan</span>
+          </button>
+          <button type="button" onclick="setHeroPilot(1)" class="pilot-thumb text-left p-gutter-sm rounded-sm border border-ivory-warm/25 bg-emerald-deep/75 hover:border-gold-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-muted transition-colors">
+            <span class="font-mono text-label-sm text-ivory-warm block">02</span>
+            <span class="font-body text-body-sm text-ivory-warm font-semibold block">Sitheri</span>
+          </button>
+          <button type="button" onclick="setHeroPilot(2)" class="pilot-thumb text-left p-gutter-sm rounded-sm border border-ivory-warm/25 bg-emerald-deep/75 hover:border-gold-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-muted transition-colors">
+            <span class="font-mono text-label-sm text-ivory-warm block">03</span>
+            <span class="font-body text-body-sm text-ivory-warm font-semibold block">Raghunathapuram</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hand-Drawn Illustrated Ridge Horizon Divider (Reference B Motif) -->
+    <div class="relative z-10 w-full pointer-events-none" aria-hidden="true">
+      <svg viewBox="0 0 1440 56" preserveAspectRatio="none" class="w-full h-10 md:h-14 block">
+        <path d="M0,48 C220,14 420,52 680,26 C920,4 1180,44 1440,18 L1440,56 L0,56 Z" fill="#F6F4E9"></path>
+        <path d="M0,42 C240,10 430,46 690,22 C930,2 1190,38 1440,14" fill="none" stroke="#C2A56B" stroke-width="1.2" stroke-opacity="0.55"></path>
+      </svg>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- =========================================================
+         SECTION 1: THREE PILOT DESTINATIONS (ASYMMETRICAL EDITORIAL)
+    ========================================================== -->
+    <section id="pilot-villages" class="bg-ivory-warm text-forest-ink py-section-lg">
+      <div class="max-w-[1440px] mx-auto px-gutter-xl">
+        <div class="grid grid-cols-12 gap-gutter-xl items-end mb-section-md border-b border-light-outline-variant pb-gutter-xl">
+          <div class="col-span-12 lg:col-span-7 flex flex-col gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <!-- Delicate Botanical Leaf Line-Art Motif -->
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true" class="text-light-tertiary shrink-0">
+                <path d="M5 19C5 11 11 5 19 5C19 13 13 19 5 19Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path>
+                <path d="M5 19L14 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path>
+              </svg>
+              <span data-design-text-token="label-sm" class="font-mono text-label-sm uppercase text-light-tertiary">PILOT DESTINATIONS · TAMIL NADU</span>
+            </div>
+            <h2 data-design-text-token="display-lg" class="font-display text-display-lg-mobile lg:text-display-lg text-emerald-canopy text-balance">
+              Three villages where MANVASAM begins.
+            </h2>
+          </div>
+          <div class="col-span-12 lg:col-span-5">
+            <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
+              Our pilot launches exclusively across Kalrayan Hills, Sitheri Hills, and Raghunathapuram. Every experience, host, and capacity detail is published only after local validation.
+            </p>
+          </div>
+        </div>
+
+        <!-- Asymmetrical Composition: 1 Featured Editorial Canvas + 2 Staggered Panels -->
+        <div class="grid grid-cols-12 gap-gutter-xl items-start">
+
+          <!-- Featured Pilot 01: Kalrayan Hills -->
+          <article class="col-span-12 lg:col-span-7 flex flex-col gap-gutter-lg">
+            <div class="relative aspect-[16/10] overflow-hidden rounded-sm bg-emerald-canopy group">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCeEeXEcA9vb0BmtPLa7PcRpYb6oC9AbpZO7wrl0Q-sAMt5z1lOQ2ny73h69TakgMB9bwTdn_fB1rJ1rOQCp9qP_cNJYn00t2ohLgqJrE6Jjpm-71smmoY1S3QJJuwxZQ_zhU-warZQrheul0Fs3kFyI8sF0SFQ2p82uaGCvKgrQTYSFk7TRhC_4fpKSvyFkPdiJeRSLRcvknqhVSbWWmF6_ZpzB-hzx9iWPyf3mRVGtbeJWeqoQ66Tvk1FXsWZ" alt="Kalrayan Hills misty Eastern Ghats landscape" class="w-full h-full object-cover transition-transform duration-image-reveal ease-image-reveal group-hover:scale-105">
+              <div class="absolute top-gutter-md left-gutter-md flex items-center gap-gutter-sm">
+                <span class="px-gutter-md py-gutter-xs rounded-full bg-emerald-deep/90 text-ivory-warm font-mono text-label-sm uppercase">PILOT 01 · EASTERN GHATS</span>
+                <span class="px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container border border-gold-muted font-mono text-label-sm uppercase">Pending Verification</span>
+              </div>
+            </div>
+            <div class="flex flex-col gap-gutter-md">
+              <div class="flex flex-col gap-gutter-sm">
+                <h3 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-emerald-canopy">Kalrayan Hills</h3>
+                <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant text-pretty max-w-prose">
+                  Highland forest slopes and hillside farming settlements in the Eastern Ghats. Agricultural, food, and host details will be updated after local validation.
+                </p>
+              </div>
+              <div class="border-t border-light-outline-variant pt-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+                <div class="flex flex-wrap gap-gutter-lg font-mono text-label-sm text-light-on-surface-variant">
+                  <span>EXPERIENCES: BEING VERIFIED</span>
+                  <span>HOSTS: TO BE CONFIRMED</span>
+                </div>
+                <a href="../village-stay-immersion/VillageStayImmersion.html" class="inline-flex items-center gap-gutter-sm bg-light-primary text-light-on-primary px-gutter-lg py-gutter-sm rounded-sm font-body text-label-lg hover:bg-emerald-moss transition-colors">
+                  <span data-design-text-token="label-lg">Explore Kalrayan Hills</span>
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+                </a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Complementary Pilots 02 & 03 (Staggered Editorial Split) -->
+          <div class="col-span-12 lg:col-span-5 flex flex-col gap-gutter-xl lg:pl-gutter-lg lg:border-l border-light-outline-variant">
+
+            <!-- Pilot 02: Sitheri Hills -->
+            <article class="flex flex-col gap-gutter-md pb-gutter-xl border-b border-light-outline-variant group">
+              <div class="grid grid-cols-12 gap-gutter-md items-center">
+                <div class="col-span-5 aspect-[4/3] overflow-hidden rounded-sm bg-emerald-canopy">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrB4vPh_jw71zTe9924RsWGTIw-sNtRs_zGRB0Bggzy1lyOnhyxXA8VLieAAbAhLzZoH77SaVlmMlRpyI_NmQtDPGRrE-yrVoXul3i-MmM8cLQTDX4pl_ObRaYFcP08UKYbNrp6sAQx2dVRRZ0YA2werCWvjDp1K_k4C0gucrybSsBAgLDUfAnqTR-dpaCIx3bnFbtFNa9s8UfAn7o6DG_fN8We6Y30yOXHzuq8IngxpLRZzMMIpbNdnqCXRjg" alt="Sitheri Hills terraced valley in Tamil Nadu" class="w-full h-full object-cover transition-transform duration-image-reveal ease-image-reveal group-hover:scale-105">
+                </div>
+                <div class="col-span-7 flex flex-col gap-gutter-xs">
+                  <span class="font-mono text-label-sm uppercase text-light-tertiary">PILOT 02 · PENDING VERIFICATION</span>
+                  <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-emerald-canopy">Sitheri Hills</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-pretty">
+                    Misty highland valley. Experience categories, local food notes, and host availability to be confirmed.
+                  </p>
+                  <a href="../sitheri-hills-destination/SitheriHillsDestination.html" class="inline-flex items-center gap-gutter-xs font-body text-label-lg text-emerald-canopy hover:text-light-tertiary pt-gutter-xs">
+                    <span>Explore Sitheri Hills</span>
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">north_east</span>
+                  </a>
+                </div>
+              </div>
+            </article>
+
+            <!-- Pilot 03: Raghunathapuram -->
+            <article class="flex flex-col gap-gutter-md group">
+              <div class="grid grid-cols-12 gap-gutter-md items-center">
+                <div class="col-span-5 aspect-[4/3] overflow-hidden rounded-sm bg-emerald-canopy">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrDmrIwnDsJdr75nbqjS4ClbpCcKPpM6lDTC-XnPbshM-1GzhPHA5AKg6mUpX_AXO8j_dLgZWtpTYxJBezlC8WuPAGWAjymWSUu-oR1ypL42FVMdwR5HDDMGFsCGhfwRImfwbubm3-lYlMdvhmfqlKgYxhnCt3oPyfyqjLugPX5ZyhNq70MGHMtYwO_oT7BbyRoL1GViZ1KcZXWEy8LgSpR2SCoh3S9oCOVFE4KZ1Ea9Q9TgPN074n41sDFGnuzy" alt="Raghunathapuram rural agrarian fields in Tamil Nadu" class="w-full h-full object-cover transition-transform duration-image-reveal ease-image-reveal group-hover:scale-105">
+                </div>
+                <div class="col-span-7 flex flex-col gap-gutter-xs">
+                  <span class="font-mono text-label-sm uppercase text-light-tertiary">PILOT 03 · PENDING VERIFICATION</span>
+                  <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-emerald-canopy">Raghunathapuram</h3>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-pretty">
+                    Rural agrarian settlement. Livelihood activities, accommodation, and capacity details pending local validation.
+                  </p>
+                  <a href="../raghunathapuram-destination/RaghunathapuramDestination.html" class="inline-flex items-center gap-gutter-xs font-body text-label-lg text-emerald-canopy hover:text-light-tertiary pt-gutter-xs">
+                    <span>Explore Raghunathapuram</span>
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">north_east</span>
+                  </a>
+                </div>
+              </div>
+            </article>
+
+            <!-- Editorial Transparency Note -->
+            <div class="bg-ivory-sand p-gutter-lg rounded-sm border border-light-outline-variant flex items-start gap-gutter-md">
+              <span class="material-symbols-outlined text-title-lg text-light-tertiary shrink-0" aria-hidden="true">verified_user</span>
+              <p class="font-body text-body-sm text-light-on-surface-variant text-pretty">
+                All three pilot destinations follow community-first onboarding. No unverified host profiles or speculative itineraries are published.
+              </p>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SECTION 2: ILLUSTRATED PILOT CORRIDOR MAP (REFERENCE B INSPIRATION)
+    ========================================================== -->
+    <section class="bg-emerald-canopy text-ivory-warm py-section-lg relative overflow-hidden">
+      <div class="max-w-[1440px] mx-auto px-gutter-xl grid grid-cols-12 gap-gutter-xl items-center">
+        <div class="col-span-12 lg:col-span-5 flex flex-col gap-gutter-lg">
+          <span data-design-text-token="label-sm" class="font-mono text-label-sm uppercase text-gold-muted">TAMIL NADU PILOT CORRIDOR</span>
+          <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-ivory-warm text-balance">
+            Three pilot anchors, built to scale responsibly.
+          </h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-ivory-warm/90 text-pretty">
+            Each pilot village undergoes community consent, host readiness, and Mitra onboarding before opening bookings. Future villages will join this registry only after field validation.
+          </p>
+          <div class="border-t border-emerald-moss pt-gutter-md flex flex-col gap-gutter-sm">
+            <button type="button" onclick="selectCorridorStop(0)" class="corridor-stop-btn flex items-center justify-between text-body-sm text-left px-gutter-sm py-gutter-xs rounded-sm bg-emerald-deep/70 border border-gold-muted/70 hover:border-gold-bright transition-colors">
+              <span class="text-ivory-warm font-medium">01 · Kalrayan Hills</span>
+              <span class="font-mono text-label-sm text-gold-bright">PILOT DESTINATION</span>
+            </button>
+            <button type="button" onclick="selectCorridorStop(1)" class="corridor-stop-btn flex items-center justify-between text-body-sm text-left px-gutter-sm py-gutter-xs rounded-sm border border-transparent hover:border-gold-muted/50 transition-colors">
+              <span class="text-ivory-warm font-medium">02 · Sitheri Hills</span>
+              <span class="font-mono text-label-sm text-gold-bright">PILOT DESTINATION</span>
+            </button>
+            <button type="button" onclick="selectCorridorStop(2)" class="corridor-stop-btn flex items-center justify-between text-body-sm text-left px-gutter-sm py-gutter-xs rounded-sm border border-transparent hover:border-gold-muted/50 transition-colors">
+              <span class="text-ivory-warm font-medium">03 · Raghunathapuram</span>
+              <span class="font-mono text-label-sm text-gold-bright">PILOT DESTINATION</span>
+            </button>
+            <div class="flex items-center justify-between text-body-sm opacity-75 px-gutter-sm pt-gutter-xs border-t border-emerald-moss/60">
+              <span class="text-ivory-warm">Additional Tamil Nadu Villages</span>
+              <span class="font-mono text-label-sm text-ivory-warm">COMING SOON</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bespoke Travel-Journal Illustrated Corridor & Animated Bus Journey -->
+        <div class="col-span-12 lg:col-span-7 flex flex-col gap-gutter-md">
+          <!-- Warm Ivory Travel-Journal Illustrated Journey Strip (Reference C Inspiration) -->
+          <div class="bg-ivory-warm text-forest-ink border border-gold-muted/60 rounded-sm p-gutter-lg overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm mb-gutter-sm">
+              <span id="corridor-bus-status" class="font-mono text-label-sm uppercase text-light-tertiary">
+                ROUTE ACTIVE · EN ROUTE TO KALRAYAN HILLS
+              </span>
+              <span class="font-mono text-label-sm uppercase text-emerald-canopy">SELECT A STOP BELOW</span>
+            </div>
+
+            <svg viewBox="0 0 640 210" class="w-full h-auto block" role="img" aria-label="Animated travel-journal illustration of a MANVASAM rural bus travelling between Kalrayan Hills, Sitheri Hills, and Raghunathapuram">
+              <rect width="640" height="210" fill="#F6F4E9"></rect>
+
+              <!-- Drifting hand-drawn ink clouds -->
+              <g class="cloud-drift-slow" style="transform-box: fill-box; transform-origin: center;">
+                <path d="M46,38 Q62,28 80,36 Q96,26 114,38" fill="none" stroke="#183126" stroke-width="1.8" stroke-linecap="round"></path>
+                <path d="M58,46 Q78,42 98,46" fill="none" stroke="#183126" stroke-width="1.4" stroke-linecap="round"></path>
+              </g>
+              <g class="cloud-drift-alt" style="transform-box: fill-box; transform-origin: center;">
+                <path d="M495,34 Q515,24 532,33 Q548,25 564,36" fill="none" stroke="#183126" stroke-width="1.8" stroke-linecap="round"></path>
+              </g>
+
+              <!-- Distant Eastern Ghats silhouettes -->
+              <path d="M0,132 L45,102 L92,124 L148,84 L208,122 L272,94 L336,126 L402,88 L466,120 L535,96 L602,126 L640,108 L640,148 L0,148 Z" fill="#B8C9A6" fill-opacity="0.55"></path>
+              <path d="M0,148 L640,148" stroke="#285C3F" stroke-width="1.5"></path>
+
+              <!-- Road & dashed markings -->
+              <rect x="0" y="148" width="640" height="62" fill="#EDEBDD"></rect>
+              <line x1="20" y1="168" x2="620" y2="168" stroke="#183126" stroke-width="1.6" stroke-dasharray="14 12" stroke-opacity="0.45"></line>
+              <line x1="32" y1="186" x2="112" y2="186" stroke="#183126" stroke-width="1.8" stroke-linecap="round"></line>
+              <line x1="280" y1="192" x2="365" y2="192" stroke="#183126" stroke-width="1.8" stroke-linecap="round"></line>
+              <line x1="520" y1="186" x2="598" y2="186" stroke="#183126" stroke-width="1.8" stroke-linecap="round"></line>
+
+              <!-- 3 Destination Milestones along the road -->
+              <g transform="translate(95,148)" class="cursor-pointer" onclick="selectCorridorStop(0)">
+                <line x1="0" y1="0" x2="0" y2="-28" stroke="#123D2B" stroke-width="1.8"></line>
+                <circle cx="0" cy="-32" r="6" fill="#994626" stroke="#183126" stroke-width="1.5"></circle>
+                <text x="-38" y="-44" fill="#123D2B" font-family="PT Mono, monospace" font-size="10" font-weight="600">01 KALRAYAN</text>
+              </g>
+              <g transform="translate(310,148)" class="cursor-pointer" onclick="selectCorridorStop(1)">
+                <line x1="0" y1="0" x2="0" y2="-28" stroke="#123D2B" stroke-width="1.8"></line>
+                <circle cx="0" cy="-32" r="6" fill="#C2A56B" stroke="#183126" stroke-width="1.5"></circle>
+                <text x="-30" y="-44" fill="#123D2B" font-family="PT Mono, monospace" font-size="10" font-weight="600">02 SITHERI</text>
+              </g>
+              <g transform="translate(525,148)" class="cursor-pointer" onclick="selectCorridorStop(2)">
+                <line x1="0" y1="0" x2="0" y2="-28" stroke="#123D2B" stroke-width="1.8"></line>
+                <circle cx="0" cy="-32" r="6" fill="#285C3F" stroke="#183126" stroke-width="1.5"></circle>
+                <text x="-54" y="-44" fill="#123D2B" font-family="PT Mono, monospace" font-size="10" font-weight="600">03 RAGHUNATHAPURAM</text>
+              </g>
+
+              <!-- Hand-Drawn Illustrated MANVASAM Traveller Bus -->
+              <g id="corridor-bus" class="bus-mover" style="transform: translateX(35px);">
+                <!-- Ground shadow -->
+                <ellipse cx="62" cy="156" rx="52" ry="5" fill="#183126" fill-opacity="0.22"></ellipse>
+                <!-- Motion wind lines behind bus -->
+                <g class="bus-wind">
+                  <line x1="-22" y1="116" x2="-4" y2="116" stroke="#994626" stroke-width="2" stroke-linecap="round"></line>
+                  <line x1="-30" y1="128" x2="-8" y2="128" stroke="#183126" stroke-width="1.6" stroke-linecap="round"></line>
+                </g>
+                <g class="bus-body-group" style="transform-box: fill-box; transform-origin: center;">
+                  <!-- Luggage roof rack -->
+                  <path d="M26,90 L92,90" stroke="#183126" stroke-width="2" stroke-linecap="round"></path>
+                  <rect x="42" y="81" width="24" height="8" rx="2" fill="#C2A56B" stroke="#183126" stroke-width="1.6"></rect>
+                  <!-- Bus upper cabin (Warm Ivory) -->
+                  <path d="M16,118 L22,93 Q24,89 30,89 L98,89 Q104,89 107,96 L112,118 Z" fill="#FFFEF8" stroke="#183126" stroke-width="2.2" stroke-linejoin="round"></path>
+                  <!-- Bus lower body (Terracotta) -->
+                  <path d="M12,118 L114,118 L115,142 Q115,146 109,146 L17,146 Q12,146 12,140 Z" fill="#B86D4C" stroke="#183126" stroke-width="2.2" stroke-linejoin="round"></path>
+                  <!-- Ivory beltline stripe -->
+                  <line x1="14" y1="126" x2="113" y2="126" stroke="#F6F4E9" stroke-width="2"></line>
+                  <!-- Windows -->
+                  <rect x="27" y="95" width="21" height="17" rx="2" fill="#123D2B" stroke="#183126" stroke-width="1.5"></rect>
+                  <rect x="53" y="95" width="22" height="17" rx="2" fill="#123D2B" stroke="#183126" stroke-width="1.5"></rect>
+                  <path d="M80,95 L98,95 Q101,95 103,100 L106,112 L80,112 Z" fill="#123D2B" stroke="#183126" stroke-width="1.5"></path>
+                  <!-- Tiny wordmark -->
+                  <text x="24" y="139" fill="#FFFEF8" font-family="PT Mono, monospace" font-size="8" font-weight="700">MANVASAM</text>
+                  <!-- Headlight -->
+                  <circle cx="111" cy="133" r="3" fill="#E0C589" stroke="#183126" stroke-width="1.2"></circle>
+                </g>
+                <!-- Spinning Wheels -->
+                <g class="bus-wheel" style="transform-box: fill-box; transform-origin: center;">
+                  <circle cx="34" cy="146" r="10.5" fill="#183126"></circle>
+                  <circle cx="34" cy="146" r="5" fill="#EDEBDD"></circle>
+                  <line x1="34" y1="141" x2="34" y2="151" stroke="#183126" stroke-width="1.4"></line>
+                  <line x1="29" y1="146" x2="39" y2="146" stroke="#183126" stroke-width="1.4"></line>
+                </g>
+                <g class="bus-wheel" style="transform-box: fill-box; transform-origin: center;">
+                  <circle cx="91" cy="146" r="10.5" fill="#183126"></circle>
+                  <circle cx="91" cy="146" r="5" fill="#EDEBDD"></circle>
+                  <line x1="91" y1="141" x2="91" y2="151" stroke="#183126" stroke-width="1.4"></line>
+                  <line x1="86" y1="146" x2="96" y2="146" stroke="#183126" stroke-width="1.4"></line>
+                </g>
+              </g>
+            </svg>
+          </div>
+
+          <div class="bg-emerald-deep border border-emerald-moss rounded-sm p-gutter-lg">
+            <div class="flex items-center justify-between mb-gutter-sm">
+              <span class="font-mono text-label-sm uppercase text-gold-muted">ILLUSTRATED PILOT CORRIDOR · NOT TO SCALE</span>
+              <span class="font-mono text-label-sm uppercase text-ivory-warm">TAMIL NADU</span>
+            </div>
+            <svg viewBox="0 0 640 240" class="w-full h-auto" role="img" aria-label="Illustrated travel-journal corridor map of Kalrayan Hills, Sitheri Hills, and Raghunathapuram pilot villages">
+              <rect width="640" height="240" fill="#092A20"></rect>
+              <path d="M20,195 C110,165 180,185 270,145 C360,105 440,130 610,75" fill="none" stroke="#194834" stroke-width="1.5"></path>
+              <path d="M120,175 Q205,120 245,88 T435,148" fill="none" stroke="#C2A56B" stroke-width="1.75" strokedasharray="5 6" stroke-opacity="0.7"></path>
+              <g transform="translate(245,88)">
+                <circle r="14" fill="#123D2B" stroke="#C2A56B" stroke-width="1.75"></circle>
+                <circle r="4.5" fill="#C2A56B"></circle>
+                <text x="22" y="-2" fill="#F6F4E9" font-family="Playfair Display, serif" font-size="16" font-weight="600">Kalrayan Hills</text>
+                <text x="22" y="14" fill="#BACBA8" font-family="PT Mono, monospace" font-size="10">01 · EASTERN GHATS · PENDING</text>
+              </g>
+              <g transform="translate(120,175)">
+                <circle r="14" fill="#123D2B" stroke="#79A94A" stroke-width="1.75"></circle>
+                <circle r="4.5" fill="#79A94A"></circle>
+                <text x="22" y="-2" fill="#F6F4E9" font-family="Playfair Display, serif" font-size="16" font-weight="600">Sitheri Hills</text>
+                <text x="22" y="14" fill="#BACBA8" font-family="PT Mono, monospace" font-size="10">02 · HIGHLAND VALLEY · PENDING</text>
+              </g>
+              <g transform="translate(435,148)">
+                <circle r="14" fill="#123D2B" stroke="#D87652" stroke-width="1.75"></circle>
+                <circle r="4.5" fill="#D87652"></circle>
+                <text x="-16" y="30" fill="#F6F4E9" font-family="Playfair Display, serif" font-size="16" font-weight="600">Raghunathapuram</text>
+                <text x="-16" y="46" fill="#BACBA8" font-family="PT Mono, monospace" font-size="10">03 · AGRARIAN · PENDING</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         SECTION 3: FOUR-PORTAL ECOSYSTEM DIRECTORY (WARM IVORY)
+    ========================================================== -->
+    <section id="ecosystem-portals" class="bg-ivory-sand text-forest-ink py-section-lg">
+      <div class="max-w-[1440px] mx-auto px-gutter-xl">
+        <div class="max-w-2xl mb-section-md">
+          <span data-design-text-token="label-sm" class="font-mono text-label-sm uppercase text-light-tertiary block mb-gutter-sm">ECOSYSTEM ARCHITECTURE</span>
+          <h2 data-design-text-token="display-lg" class="font-display text-display-lg-mobile lg:text-display-lg text-emerald-canopy text-balance">
+            Four connected portals, one consent-led truth.
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+          <a href="../village-circuits-explorer/VillageCircuitsExplorer.html" class="group bg-ivory-cream border border-light-outline-variant border-t-2 border-t-emerald-canopy rounded-sm p-gutter-xl flex flex-col justify-between gap-gutter-lg hover:border-emerald-canopy transition-colors">
+            <div class="flex flex-col gap-gutter-sm">
+              <span class="font-mono text-label-sm uppercase text-light-tertiary">PORTAL 01</span>
+              <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-emerald-canopy group-hover:text-light-tertiary transition-colors">Tourist Discovery</h3>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-pretty">Explore pilot villages, verified safeguards, and submit visit requests.</p>
+            </div>
+            <span class="font-mono text-label-sm uppercase text-emerald-canopy">Open Portal →</span>
+          </a>
+
+          <a href="../farmer-host-portal/FarmerHostPortal.html" class="group bg-ivory-cream border border-light-outline-variant border-t-2 border-t-gold-muted rounded-sm p-gutter-xl flex flex-col justify-between gap-gutter-lg hover:border-emerald-canopy transition-colors">
+            <div class="flex flex-col gap-gutter-sm">
+              <span class="font-mono text-label-sm uppercase text-light-tertiary">PORTAL 02</span>
+              <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-emerald-canopy group-hover:text-light-tertiary transition-colors">Farmer &amp; Host</h3>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-pretty">Full custodian control over visit requests, capacity, and verified earnings.</p>
+            </div>
+            <span class="font-mono text-label-sm uppercase text-emerald-canopy">Open Portal →</span>
+          </a>
+
+          <a href="../manvasam-mitra-portal/ManvasamMitraPortal.html" class="group bg-ivory-cream border border-light-outline-variant border-t-2 border-t-leaf-green rounded-sm p-gutter-xl flex flex-col justify-between gap-gutter-lg hover:border-emerald-canopy transition-colors">
+            <div class="flex flex-col gap-gutter-sm">
+              <span class="font-mono text-label-sm uppercase text-light-tertiary">PORTAL 03</span>
+              <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-emerald-canopy group-hover:text-light-tertiary transition-colors">MANVASAM Mitra</h3>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-pretty">Local youth field coordination, translation support, and attributed farmer decisions.</p>
+            </div>
+            <span class="font-mono text-label-sm uppercase text-emerald-canopy">Open Portal →</span>
+          </a>
+
+          <a href="../administration-portal/AdministrationPortal.html" class="group bg-ivory-cream border border-light-outline-variant border-t-2 border-t-light-tertiary rounded-sm p-gutter-xl flex flex-col justify-between gap-gutter-lg hover:border-emerald-canopy transition-colors">
+            <div class="flex flex-col gap-gutter-sm">
+              <span class="font-mono text-label-sm uppercase text-light-tertiary">PORTAL 04</span>
+              <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-emerald-canopy group-hover:text-light-tertiary transition-colors">Administration</h3>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-pretty">Field readiness oversight, live registry monitoring, and grievance resolution.</p>
+            </div>
+            <span class="font-mono text-label-sm uppercase text-emerald-canopy">Open Portal →</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-emerald-deep text-ivory-warm border-t border-emerald-moss py-gutter-xl">
+    <div class="max-w-[1440px] mx-auto px-gutter-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-lg">
+      <div class="flex flex-col gap-gutter-xs">
+        <span class="font-headline text-headline-sm tracking-widest text-ivory-warm uppercase">MANVASAM · மண் வாசம்</span>
+        <span class="font-mono text-label-sm text-gold-muted">Rooted in the Soil. Connected to the World.</span>
+      </div>
+      <div class="flex flex-wrap gap-gutter-xl font-body text-body-sm">
+        <a href="../village-circuits-explorer/VillageCircuitsExplorer.html" class="hover:text-gold-bright">Pilot Villages</a>
+        <a href="../farmer-host-portal/FarmerHostPortal.html" class="hover:text-gold-bright">Farmer &amp; Host</a>
+        <a href="../manvasam-mitra-portal/ManvasamMitraPortal.html" class="hover:text-gold-bright">MANVASAM Mitra</a>
+        <a href="../administration-portal/AdministrationPortal.html" class="hover:text-gold-bright">Administration</a>
+      </div>
+    </div>
+  </footer>
+
+  <script data-stitch-original-script="e57194099e8e7fb7===../../images/pilot_kalrayan_hills.jpg|||70c601ded363b2f1===../../images/pilot_sitheri_hills.jpg|||9c8e7b1d05c1485e===../../images/pilot_raghunathapuram.jpg">
+    const pilotSlides = [
+      {
+        src: 'https://lh3.googleusercontent.com/aida/ALJJyrCeEeXEcA9vb0BmtPLa7PcRpYb6oC9AbpZO7wrl0Q-sAMt5z1lOQ2ny73h69TakgMB9bwTdn_fB1rJ1rOQCp9qP_cNJYn00t2ohLgqJrE6Jjpm-71smmoY1S3QJJuwxZQ_zhU-warZQrheul0Fs3kFyI8sF0SFQ2p82uaGCvKgrQTYSFk7TRhC_4fpKSvyFkPdiJeRSLRcvknqhVSbWWmF6_ZpzB-hzx9iWPyf3mRVGtbeJWeqoQ66Tvk1FXsWZ',
+        alt: 'Misty green mountain slopes of Kalrayan Hills in Tamil Nadu',
+        index: '01 / 03',
+        caption: 'Kalrayan Hills · Eastern Ghats',
+        busX: 35,
+        status: 'ROUTE ACTIVE · EN ROUTE TO KALRAYAN HILLS'
+      },
+      {
+        src: 'https://lh3.googleusercontent.com/aida/ALJJyrB4vPh_jw71zTe9924RsWGTIw-sNtRs_zGRB0Bggzy1lyOnhyxXA8VLieAAbAhLzZoH77SaVlmMlRpyI_NmQtDPGRrE-yrVoXul3i-MmM8cLQTDX4pl_ObRaYFcP08UKYbNrp6sAQx2dVRRZ0YA2werCWvjDp1K_k4C0gucrybSsBAgLDUfAnqTR-dpaCIx3bnFbtFNa9s8UfAn7o6DG_fN8We6Y30yOXHzuq8IngxpLRZzMMIpbNdnqCXRjg',
+        alt: 'Sitheri Hills terraced valley in Tamil Nadu',
+        index: '02 / 03',
+        caption: 'Sitheri Hills · Highland Valley',
+        busX: 250,
+        status: 'ROUTE ACTIVE · EN ROUTE TO SITHERI HILLS'
+      },
+      {
+        src: 'https://lh3.googleusercontent.com/aida/ALJJyrDmrIwnDsJdr75nbqjS4ClbpCcKPpM6lDTC-XnPbshM-1GzhPHA5AKg6mUpX_AXO8j_dLgZWtpTYxJBezlC8WuPAGWAjymWSUu-oR1ypL42FVMdwR5HDDMGFsCGhfwRImfwbubm3-lYlMdvhmfqlKgYxhnCt3oPyfyqjLugPX5ZyhNq70MGHMtYwO_oT7BbyRoL1GViZ1KcZXWEy8LgSpR2SCoh3S9oCOVFE4KZ1Ea9Q9TgPN074n41sDFGnuzy',
+        alt: 'Raghunathapuram rural agrarian fields in Tamil Nadu',
+        index: '03 / 03',
+        caption: 'Raghunathapuram · Agrarian Heartland',
+        busX: 465,
+        status: 'ROUTE ACTIVE · EN ROUTE TO RAGHUNATHAPURAM'
+      }
+    ];
+    let busDriveTimer = null;
+    function selectCorridorStop(idx) {
+      const slide = pilotSlides[idx];
+      const bus = document.getElementById('corridor-bus');
+      const statusEl = document.getElementById('corridor-bus-status');
+      if (bus) {
+        bus.classList.add('is-driving');
+        bus.style.transform = `translateX(${slide.busX}px)`;
+        clearTimeout(busDriveTimer);
+        busDriveTimer = setTimeout(() => bus.classList.remove('is-driving'), 950);
+      }
+      if (statusEl) statusEl.textContent = slide.status;
+      document.querySelectorAll('.corridor-stop-btn').forEach((btn, i) => {
+        if (i === idx) {
+          btn.classList.add('bg-emerald-deep/70', 'border-gold-muted/70');
+          btn.classList.remove('border-transparent');
+        } else {
+          btn.classList.remove('bg-emerald-deep/70', 'border-gold-muted/70');
+          btn.classList.add('border-transparent');
+        }
+      });
+    }
+    function setHeroPilot(idx) {
+      const slide = pilotSlides[idx];
+      const img = document.getElementById('hero-bg-img');
+      img.src = slide.src;
+      img.alt = slide.alt;
+      document.getElementById('hero-pilot-index').textContent = slide.index;
+      document.getElementById('hero-pilot-caption').textContent = slide.caption;
+      document.querySelectorAll('.pilot-thumb').forEach((el, i) => {
+        if (i === idx) {
+          el.classList.remove('border-ivory-warm/25', 'bg-emerald-deep/75');
+          el.classList.add('border-gold-muted', 'bg-emerald-canopy/90');
+        } else {
+          el.classList.remove('border-gold-muted', 'bg-emerald-canopy/90');
+          el.classList.add('border-ivory-warm/25', 'bg-emerald-deep/75');
+        }
+      });
+      selectCorridorStop(idx);
+    }
+  </script>
+
+
+
+</body></html>

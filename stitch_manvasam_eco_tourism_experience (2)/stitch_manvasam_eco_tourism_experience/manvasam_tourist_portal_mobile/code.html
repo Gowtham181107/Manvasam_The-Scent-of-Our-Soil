@@ -1,0 +1,317 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MANVASAM — Mobile Tourist Portal</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'emerald-deep': '#092A20',
+        'emerald-canopy': '#123D2B',
+        'emerald-moss': '#285C3F',
+        'leaf-green': '#79A94A',
+        'emerald-sage': '#285C3F',
+        'emerald-mist': '#B8C9A6',
+        'ivory-warm': '#F6F4E9',
+        'ivory-cream': '#FFFEF8',
+        'ivory-sand': '#EDEBDD',
+        'gold-muted': '#C2A56B',
+        'gold-bright': '#E0C589',
+        'gold-deep': '#775A19',
+        'terracotta': '#B86D4C',
+        'terracotta-deep': '#7A2F10',
+        'terracotta-soft': '#FFDBCF',
+        'forest-ink': '#183126',
+        'forest-muted': '#425249',
+        'light-primary': '#123D2B',
+        'light-on-primary': '#F6F4E9',
+        'light-primary-container': '#285C3F',
+        'light-on-primary-container': '#F6F4E9',
+        'light-secondary': '#775A19',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FFEFD6',
+        'light-on-secondary-container': '#412D00',
+        'light-tertiary': '#994626',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFEDE8',
+        'light-on-tertiary-container': '#5C1A00',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#410002',
+        'light-background': '#F6F4E9',
+        'light-on-background': '#183126',
+        'light-surface': '#F6F4E9',
+        'light-surface-dim': '#EDEBDD',
+        'light-surface-bright': '#FFFEF8',
+        'light-surface-container-lowest': '#FFFEF8',
+        'light-surface-container-low': '#F6F4E9',
+        'light-surface-container': '#EDEBDD',
+        'light-surface-container-high': '#E3DAC8',
+        'light-surface-container-highest': '#D8D7C5',
+        'light-on-surface': '#183126',
+        'light-surface-variant': '#EDEBDD',
+        'light-on-surface-variant': '#285C3F',
+        'light-outline': '#5C7466',
+        'light-outline-variant': '#D8D7C5',
+        'light-inverse-surface': '#092A20',
+        'light-inverse-on-surface': '#F6F4E9',
+        'light-inverse-primary': '#B8C9A6',
+        'light-shadow': '#000000',
+        'light-scrim': '#092A20',
+        'dark-primary': '#C2A56B',
+        'dark-on-primary': '#1A1204',
+        'dark-primary-container': '#285C3F',
+        'dark-on-primary-container': '#F6F4E9',
+        'dark-secondary': '#E0C589',
+        'dark-on-secondary': '#261900',
+        'dark-secondary-container': '#412D00',
+        'dark-on-secondary-container': '#FFDEA4',
+        'dark-tertiary': '#D87652',
+        'dark-on-tertiary': '#2B0800',
+        'dark-tertiary-container': '#5C1A00',
+        'dark-on-tertiary-container': '#FFDBCF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#092A20',
+        'dark-on-background': '#F6F4E9',
+        'dark-surface': '#123D2B',
+        'dark-surface-dim': '#092A20',
+        'dark-surface-bright': '#285C3F',
+        'dark-surface-container-lowest': '#061F17',
+        'dark-surface-container-low': '#123D2B',
+        'dark-surface-container': '#194834',
+        'dark-surface-container-high': '#285C3F',
+        'dark-surface-container-highest': '#326B4B',
+        'dark-on-surface': '#F6F4E9',
+        'dark-surface-variant': '#285C3F',
+        'dark-on-surface-variant': '#BACBA8',
+        'dark-outline': '#B8C9A6',
+        'dark-outline-variant': '#285C3F',
+        'dark-inverse-surface': '#F6F4E9',
+        'dark-inverse-on-surface': '#092A20',
+        'dark-inverse-primary': '#123D2B',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '2px',
+        'DEFAULT': '4px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section-md': '64px',
+        'section-lg': '96px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"PT Mono"', 'sans-serif'],
+        'mono': ['"PT Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-xl': ['64px', { lineHeight: '70px', letterSpacing: '-1.2px', fontWeight: '600' }],
+        'display-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.8px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-sm': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['17px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.8px', fontWeight: '400' }],
+        'mono-metric': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '180ms',
+        'surface-enter': '420ms',
+        'image-reveal': '600ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'image-reveal': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'image-reveal': 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=PT+Mono&amp;family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-ivory-warm text-forest-ink font-body antialiased">
+
+  <header class="relative min-h-[884px] w-full overflow-hidden flex flex-col justify-between bg-emerald-deep text-ivory-warm" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <img id="m-hero-img" src="https://lh3.googleusercontent.com/aida/ALJJyrC95Uaa-3tYSZvg0oKSe4pZm3JpUJWWs0WpuCprOENRl4lxkukAfqDTarUKoGpegkj8nPR0CkKMj9AKSmV4IZfFddhDilkVnQqyxOHsrcUY8N3t-FQXYGq848LT8LWgNPR7K0Rf66wujOVAFTuK35kRKZexyjvBHu6PxPczw9MCBrqE9Loy6pzeJD_drpDYSN0k3626qv3kJQsOcfWHF80HfrESom0gTB69Uz2n2e92_pUo0AUwC9wDGnuXjCbJ" alt="Kalrayan Hills landscape" class="absolute inset-0 w-full h-full object-cover">
+    <div class="absolute inset-0 bg-gradient-to-b from-emerald-deep/80 via-emerald-canopy/55 to-emerald-deep"></div>
+
+    <nav aria-label="Mobile navigation" class="relative z-20 px-gutter-lg py-gutter-md flex items-center justify-between border-b border-ivory-warm/15">
+      <a href="ManvasamPortalMobile.html" class="flex items-center gap-gutter-xs">
+        <span class="font-headline text-headline-sm tracking-widest text-ivory-warm uppercase">MANVASAM</span>
+        <span class="font-body text-body-sm text-ivory-warm">மண் வாசம்</span>
+      </a>
+      <button type="button" onclick="document.getElementById(&#39;mobile-drawer&#39;).classList.toggle(&#39;hidden&#39;)" aria-label="Open menu" class="p-gutter-xs text-ivory-warm">
+        <span class="material-symbols-outlined text-headline-sm" aria-hidden="true">menu</span>
+      </button>
+    </nav>
+
+    <div id="mobile-drawer" class="hidden relative z-30 bg-emerald-canopy border-b border-emerald-moss px-gutter-lg py-gutter-lg flex flex-col gap-gutter-md">
+      <a href="#m-pilots" class="font-headline text-headline-sm text-ivory-warm">Pilot Villages</a>
+      <a href="../village-stay-mobile/VillageStayMobile.html" class="font-headline text-headline-sm text-gold-bright">Kalrayan Hills</a>
+      <a href="../farmer-host-portal/FarmerHostPortal.html" class="font-body text-body-md text-ivory-warm">Farmer &amp; Host</a>
+      <a href="../manvasam-mitra-portal/ManvasamMitraPortal.html" class="font-body text-body-md text-ivory-warm">MANVASAM Mitra</a>
+      <a href="../administration-portal/AdministrationPortal.html" class="font-body text-body-md text-ivory-warm">Administration</a>
+    </div>
+
+    <div class="relative z-10 px-gutter-lg pt-gutter-xl pb-gutter-md flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <span class="px-gutter-sm py-gutter-xs rounded-full bg-emerald-deep/80 border border-gold-muted/60 font-mono text-label-sm uppercase text-gold-bright">PILOT PHASE · 3 VILLAGES</span>
+        <span id="m-pilot-index" class="font-mono text-label-sm text-ivory-warm tabular-nums">01 / 03</span>
+      </div>
+      <h1 data-design-text-token="display-xl-mobile" class="font-display text-display-xl-mobile text-ivory-warm text-balance">
+        Where living soil, ancestral seed wisdom, and dignified livelihoods meet.
+      </h1>
+      <p data-design-text-token="body-md" class="font-body text-body-md text-ivory-warm/95 text-pretty">
+        Consent-led rural tourism across Kalrayan Hills, Sitheri Hills, and Raghunathapuram.
+      </p>
+      <div class="grid grid-cols-3 gap-gutter-xs">
+        <button type="button" onclick="setMobileHero(0)" class="m-thumb p-gutter-xs rounded-sm border border-gold-muted bg-emerald-canopy/90 text-left">
+          <span class="font-mono text-label-sm text-gold-bright block">01</span>
+          <span class="font-body text-body-sm text-ivory-warm font-medium block">Kalrayan</span>
+        </button>
+        <button type="button" onclick="setMobileHero(1)" class="m-thumb p-gutter-xs rounded-sm border border-ivory-warm/25 bg-emerald-deep/75 text-left">
+          <span class="font-mono text-label-sm text-ivory-warm block">02</span>
+          <span class="font-body text-body-sm text-ivory-warm font-medium block">Sitheri</span>
+        </button>
+        <button type="button" onclick="setMobileHero(2)" class="m-thumb p-gutter-xs rounded-sm border border-ivory-warm/25 bg-emerald-deep/75 text-left">
+          <span class="font-mono text-label-sm text-ivory-warm block">03</span>
+          <span class="font-body text-body-sm text-ivory-warm font-medium block">Raghunathapuram</span>
+        </button>
+      </div>
+      <a href="#m-pilots" class="w-full text-center bg-light-tertiary text-ivory-warm py-gutter-md rounded-sm font-body text-label-lg">
+        <span data-design-text-token="label-lg">Explore Pilot Villages</span>
+      </a>
+    </div>
+
+    <div class="relative z-10 w-full pointer-events-none" aria-hidden="true">
+      <svg viewBox="0 0 390 28" preserveAspectRatio="none" class="w-full h-7 block">
+        <path d="M0,24 C85,6 175,26 265,12 C320,4 360,18 390,10 L390,28 L0,28 Z" fill="#F6F4E9"></path>
+      </svg>
+    </div>
+  </header>
+
+  <main>
+    <section id="m-pilots" class="bg-ivory-warm text-forest-ink px-gutter-lg py-section-md flex flex-col gap-gutter-xl">
+      <div>
+        <span class="font-mono text-label-sm uppercase text-light-tertiary">PILOT DESTINATIONS</span>
+        <h2 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-emerald-canopy mt-gutter-xs">Three pilot villages.</h2>
+      </div>
+
+      <article class="flex flex-col gap-gutter-md pb-gutter-lg border-b border-light-outline-variant">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrC95Uaa-3tYSZvg0oKSe4pZm3JpUJWWs0WpuCprOENRl4lxkukAfqDTarUKoGpegkj8nPR0CkKMj9AKSmV4IZfFddhDilkVnQqyxOHsrcUY8N3t-FQXYGq848LT8LWgNPR7K0Rf66wujOVAFTuK35kRKZexyjvBHu6PxPczw9MCBrqE9Loy6pzeJD_drpDYSN0k3626qv3kJQsOcfWHF80HfrESom0gTB69Uz2n2e92_pUo0AUwC9wDGnuXjCbJ" alt="Kalrayan Hills" class="aspect-[16/10] w-full object-cover rounded-sm">
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-mono text-label-sm text-light-tertiary uppercase">PILOT 01 · PENDING VERIFICATION</span>
+          <h3 class="font-headline text-headline-sm text-emerald-canopy">Kalrayan Hills</h3>
+          <p class="font-body text-body-sm text-light-on-surface-variant">Details will be updated after local validation.</p>
+          <a href="../village-stay-mobile/VillageStayMobile.html" class="font-body text-label-lg text-emerald-canopy pt-gutter-xs">Explore Kalrayan Hills →</a>
+        </div>
+      </article>
+
+      <article class="flex flex-col gap-gutter-md pb-gutter-lg border-b border-light-outline-variant">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCx1YI7o7Lba84fVbbadgEX65Sax5aFATT_S2sldxYbnogtCDVFO4dvap7qhrJ7X7m_Gv1uJn-nO6jwLZikv1qFl9EAtmqVuHQ3NePNdfba6OuufWAjk4GwxqRby4lUk4Jtq2caGbyGaixI3RTS2DKtdUrCswq9-hK8OX7wL1oQJx9tnt-uUJe5liysoLGHDjdfa68-5FKzx26EHvUO_P5-ur8xiEspOwf9CCnds8gze3J6U8o-irkh4msi7w" alt="Sitheri Hills" class="aspect-[16/10] w-full object-cover rounded-sm">
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-mono text-label-sm text-light-tertiary uppercase">PILOT 02 · PENDING VERIFICATION</span>
+          <h3 class="font-headline text-headline-sm text-emerald-canopy">Sitheri Hills</h3>
+          <p class="font-body text-body-sm text-light-on-surface-variant">Host availability to be confirmed.</p>
+          <a href="../sitheri-hills-destination/SitheriHillsDestination.html" class="font-body text-label-lg text-emerald-canopy pt-gutter-xs">Explore Sitheri Hills →</a>
+        </div>
+      </article>
+
+      <article class="flex flex-col gap-gutter-md">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrAwNkmvvxgIIfjwTLH-QNalRTId4tWkuYSrdkzX1-zk3LyKQBkCumAxghjt0DtOUF7r_UFrTva0_73SItOlIxCQJ0-IlxYS6444tDdpOwkyB89nwWu16WFBumaaoAoNrUyI59l04jglbAkazuNlYdIRaIvtAJ8VOr-NuKV5DSJDIOz4dCTqZdlcEsCFClXuVjnwwpysDBAO_DUzkYGFQcZOH4NL6n92RngI_2YducPvQVnEDzkVEKueotd0vdq7" alt="Raghunathapuram" class="aspect-[16/10] w-full object-cover rounded-sm">
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-mono text-label-sm text-light-tertiary uppercase">PILOT 03 · PENDING VERIFICATION</span>
+          <h3 class="font-headline text-headline-sm text-emerald-canopy">Raghunathapuram</h3>
+          <p class="font-body text-body-sm text-light-on-surface-variant">Experience details being verified.</p>
+          <a href="../raghunathapuram-destination/RaghunathapuramDestination.html" class="font-body text-label-lg text-emerald-canopy pt-gutter-xs">Explore Raghunathapuram →</a>
+        </div>
+      </article>
+    </section>
+
+    <section class="bg-ivory-sand px-gutter-lg py-gutter-xl border-t border-light-outline-variant flex flex-col gap-gutter-md">
+      <span class="font-mono text-label-sm uppercase text-light-tertiary">ECOSYSTEM PORTALS</span>
+      <div class="grid grid-cols-1 gap-gutter-sm">
+        <a href="../farmer-host-portal/FarmerHostPortal.html" class="p-gutter-md bg-ivory-cream border border-light-outline-variant rounded-sm flex items-center justify-between">
+          <span class="font-headline text-title-md text-emerald-canopy">Farmer &amp; Host Portal</span>
+          <span class="font-mono text-label-sm text-light-tertiary">→</span>
+        </a>
+        <a href="../manvasam-mitra-portal/ManvasamMitraPortal.html" class="p-gutter-md bg-ivory-cream border border-light-outline-variant rounded-sm flex items-center justify-between">
+          <span class="font-headline text-title-md text-emerald-canopy">MANVASAM Mitra</span>
+          <span class="font-mono text-label-sm text-light-tertiary">→</span>
+        </a>
+        <a href="../administration-portal/AdministrationPortal.html" class="p-gutter-md bg-ivory-cream border border-light-outline-variant rounded-sm flex items-center justify-between">
+          <span class="font-headline text-title-md text-emerald-canopy">Administration</span>
+          <span class="font-mono text-label-sm text-light-tertiary">→</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-emerald-deep text-ivory-warm px-gutter-lg py-gutter-xl border-t border-emerald-moss">
+    <span class="font-headline text-headline-sm tracking-widest text-ivory-warm uppercase block">MANVASAM · மண் வாசம்</span>
+    <span class="font-mono text-label-sm text-gold-muted">Rooted in the Soil. Connected to the World.</span>
+  </footer>
+
+  <script data-stitch-original-script="75cb7c94f93608ba===../../images/pilot_kalrayan_hills.jpg|||98ab2501e165d54e===../../images/pilot_sitheri_hills.jpg|||ee9545c3957f1234===../../images/pilot_raghunathapuram.jpg">
+    const mSlides = [
+      { src: 'https://lh3.googleusercontent.com/aida/ALJJyrC95Uaa-3tYSZvg0oKSe4pZm3JpUJWWs0WpuCprOENRl4lxkukAfqDTarUKoGpegkj8nPR0CkKMj9AKSmV4IZfFddhDilkVnQqyxOHsrcUY8N3t-FQXYGq848LT8LWgNPR7K0Rf66wujOVAFTuK35kRKZexyjvBHu6PxPczw9MCBrqE9Loy6pzeJD_drpDYSN0k3626qv3kJQsOcfWHF80HfrESom0gTB69Uz2n2e92_pUo0AUwC9wDGnuXjCbJ', idx: '01 / 03' },
+      { src: 'https://lh3.googleusercontent.com/aida/ALJJyrCx1YI7o7Lba84fVbbadgEX65Sax5aFATT_S2sldxYbnogtCDVFO4dvap7qhrJ7X7m_Gv1uJn-nO6jwLZikv1qFl9EAtmqVuHQ3NePNdfba6OuufWAjk4GwxqRby4lUk4Jtq2caGbyGaixI3RTS2DKtdUrCswq9-hK8OX7wL1oQJx9tnt-uUJe5liysoLGHDjdfa68-5FKzx26EHvUO_P5-ur8xiEspOwf9CCnds8gze3J6U8o-irkh4msi7w', idx: '02 / 03' },
+      { src: 'https://lh3.googleusercontent.com/aida/ALJJyrAwNkmvvxgIIfjwTLH-QNalRTId4tWkuYSrdkzX1-zk3LyKQBkCumAxghjt0DtOUF7r_UFrTva0_73SItOlIxCQJ0-IlxYS6444tDdpOwkyB89nwWu16WFBumaaoAoNrUyI59l04jglbAkazuNlYdIRaIvtAJ8VOr-NuKV5DSJDIOz4dCTqZdlcEsCFClXuVjnwwpysDBAO_DUzkYGFQcZOH4NL6n92RngI_2YducPvQVnEDzkVEKueotd0vdq7', idx: '03 / 03' }
+    ];
+    function setMobileHero(i) {
+      document.getElementById('m-hero-img').src = mSlides[i].src;
+      document.getElementById('m-pilot-index').textContent = mSlides[i].idx;
+      document.querySelectorAll('.m-thumb').forEach((el, k) => {
+        if (k === i) {
+          el.classList.remove('border-ivory-warm/25', 'bg-emerald-deep/75');
+          el.classList.add('border-gold-muted', 'bg-emerald-canopy/90');
+        } else {
+          el.classList.remove('border-gold-muted', 'bg-emerald-canopy/90');
+          el.classList.add('border-ivory-warm/25', 'bg-emerald-deep/75');
+        }
+      });
+    }
+  </script>
+
+
+
+</body></html>
