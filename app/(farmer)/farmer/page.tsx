@@ -3,7 +3,6 @@ import Link from "next/link";
 import { PortalShell } from "@/components/shared/PortalShell";
 import { FarmerNav } from "@/components/shared/PortalNav";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert } from "@/components/ui/alert";
 import { requirePortalRole } from "@/lib/rbac/guards";
 import { getServerLocale } from "@/lib/i18n/locale-cookie";
@@ -46,130 +45,145 @@ async function FarmerDashboard() {
     <PortalShell portalKey="farmer" user={ctx.profile}>
       <FarmerNav />
 
-      <div className="mb-6">
-        <h2 className="font-serif text-2xl font-bold text-foreground">
+      <div className="mb-10 max-w-[65ch]">
+        <p className="font-label text-terracotta-deep">{t.farmer.dashboard.profileHeading}</p>
+        <h2 className="mt-2 font-serif text-[1.9rem] leading-tight font-semibold tracking-[-0.5px] text-foreground">
           {t.farmer.dashboard.title}
         </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">
           {t.farmer.dashboard.subtitle}
         </p>
       </div>
 
       {!workspace.farmerProfileId ? (
-        <Alert variant="warning" className="mb-6">
+        <Alert variant="warning" className="mb-8">
           {t.farmer.dashboard.profileMissing}
         </Alert>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm text-muted-foreground">
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
+        {/* Incoming requests — the custodian's first job, given the widest column. */}
+        <section className="lg:col-span-7">
+          <div className="flex items-baseline justify-between gap-4 border-b border-border pb-3">
+            <h3 className="font-serif text-[1.35rem] font-semibold text-foreground">
               {t.farmer.dashboard.incomingRequests}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold text-forest">{awaiting}</p>
-            <Link href="/farmer/requests" className="mt-1 inline-block text-xs font-semibold text-forest hover:underline">
-              {t.farmer.nav.requests} →
-            </Link>
-          </CardContent>
-        </Card>
+            </h3>
+            <span className="font-metric text-forest">{awaiting}</span>
+          </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm text-muted-foreground">
-              {t.farmer.dashboard.knowledgeEntries}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold text-forest">{knowledge.length}</p>
-            <Link href="/farmer/knowledge" className="mt-1 inline-block text-xs font-semibold text-forest hover:underline">
-              {t.farmer.nav.knowledge} →
-            </Link>
-          </CardContent>
-        </Card>
+          {bookings.filter((b) => b.status === "awaiting_host_response").length === 0 ? (
+            <p className="mt-6 max-w-[55ch] text-sm leading-6 text-muted-foreground">
+              {t.farmer.requests.empty}
+            </p>
+          ) : (
+            <ul className="mt-2 divide-y divide-border">
+              {bookings
+                .filter((b) => b.status === "awaiting_host_response")
+                .slice(0, 4)
+                .map((booking) => (
+                  <li key={booking.id} className="flex flex-wrap items-baseline justify-between gap-3 py-4">
+                    <div>
+                      <p className="font-label text-muted-foreground">{booking.bookingReference}</p>
+                      <p className="mt-1 text-sm text-foreground">
+                        {booking.arrivalDate} → {booking.departureDate} · {booking.visitorCount}{" "}
+                        {t.farmer.requests.visitors.toLowerCase()}
+                      </p>
+                    </div>
+                    <Link
+                      href="/farmer/requests"
+                      className="font-label text-terracotta-deep transition-botanical hover:text-terracotta"
+                    >
+                      {t.farmer.requests.accept} →
+                    </Link>
+                  </li>
+                ))}
+            </ul>
+          )}
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm text-muted-foreground">
-              {t.farmer.dashboard.activeExperiences}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold text-forest">
-              {experiences.filter((item) => item.isActive).length}
-            </p>
-            <Link href="/farmer/experiences" className="mt-1 inline-block text-xs font-semibold text-forest hover:underline">
-              {t.farmer.nav.experiences} →
-            </Link>
-          </CardContent>
-        </Card>
+          <div className="mt-8 grid grid-cols-3 gap-6 border-t border-border pt-6">
+            <div>
+              <p className="font-label text-muted-foreground">{t.farmer.dashboard.knowledgeEntries}</p>
+              <p className="mt-1 font-metric text-foreground">{knowledge.length}</p>
+            </div>
+            <div>
+              <p className="font-label text-muted-foreground">{t.farmer.dashboard.activeExperiences}</p>
+              <p className="mt-1 font-metric text-foreground">
+                {experiences.filter((item) => item.isActive).length}
+              </p>
+            </div>
+            <div>
+              <p className="font-label text-muted-foreground">{t.farmer.dashboard.upcomingStays}</p>
+              <p className="mt-1 font-metric text-foreground">
+                {countUpcomingConfirmed(bookings, today)}
+              </p>
+            </div>
+          </div>
+        </section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm text-muted-foreground">
-              {t.farmer.dashboard.upcomingStays}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-3xl font-bold text-forest">
-              {countUpcomingConfirmed(bookings, today)}
-            </p>
-            <Link href="/farmer/earnings" className="mt-1 inline-block text-xs font-semibold text-forest hover:underline">
-              {t.farmer.nav.earnings} →
-            </Link>
-          </CardContent>
-        </Card>
-      </div>
+        {/* Host controls — quiet facts on hairlines, never a stat-card grid. */}
+        <aside className="lg:col-span-5 lg:border-l lg:border-border lg:pl-10">
+          <h3 className="border-b border-border pb-3 font-serif text-[1.35rem] font-semibold text-foreground">
+            {t.farmer.dashboard.accepting}
+          </h3>
 
-      <div className="mt-6 grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t.farmer.dashboard.profileHeading}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm text-muted-foreground">
-            <p>
-              <span className="font-semibold text-foreground">{t.farmer.dashboard.village}:</span>{" "}
-              {workspace.villageName ?? "—"}
-            </p>
-            <p>
-              <span className="font-semibold text-foreground">{t.farmer.dashboard.verification}:</span>{" "}
-              <Badge variant={workspace.verificationStatus === "verified" ? "forest" : "gold"}>
-                {workspace.verificationStatus ?? "not_onboarded"}
-              </Badge>
-            </p>
-            <p>
-              <span className="font-semibold text-foreground">{t.farmer.dashboard.capacity}:</span>{" "}
-              {workspace.maxVisitorsPerSession ?? "—"}
-            </p>
-            <p>
-              <span className="font-semibold text-foreground">{t.farmer.dashboard.accepting}:</span>{" "}
-              {workspace.isAcceptingBookings
-                ? t.farmer.dashboard.acceptingYes
-                : t.farmer.dashboard.acceptingNo}
-            </p>
-          </CardContent>
-        </Card>
+          <dl className="mt-4 space-y-3">
+            <div className="flex items-baseline justify-between gap-4">
+              <dt className="font-label text-muted-foreground">{t.farmer.dashboard.village}</dt>
+              <dd className="text-sm text-foreground">{workspace.villageName ?? "—"}</dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-4">
+              <dt className="font-label text-muted-foreground">{t.farmer.dashboard.verification}</dt>
+              <dd>
+                <Badge variant={workspace.verificationStatus === "verified" ? "forest" : "gold"}>
+                  {workspace.verificationStatus ?? "not_onboarded"}
+                </Badge>
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-4">
+              <dt className="font-label text-muted-foreground">{t.farmer.dashboard.capacity}</dt>
+              <dd className="font-label text-foreground">
+                {workspace.maxVisitorsPerSession ?? "—"}
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-4">
+              <dt className="font-label text-muted-foreground">{t.farmer.dashboard.accepting}</dt>
+              <dd className="font-label text-foreground">
+                {workspace.isAcceptingBookings
+                  ? t.farmer.dashboard.acceptingYes
+                  : t.farmer.dashboard.acceptingNo}
+              </dd>
+            </div>
+          </dl>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>{t.farmer.earnings.title}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm text-muted-foreground">
-            <p>
-              <span className="font-semibold text-foreground">{t.farmer.earnings.settledTotal}:</span>{" "}
+          <div className="mt-8 border-t border-border pt-6">
+            <p className="font-label text-muted-foreground">{t.farmer.earnings.settledTotal}</p>
+            <p className="mt-1 font-metric text-foreground">
               {formatLocalizedCurrencyINR(earnings.completedInr, locale)}
             </p>
-            <p>
-              <span className="font-semibold text-foreground">{t.farmer.earnings.pendingTotal}:</span>{" "}
+            <p className="mt-4 font-label text-muted-foreground">{t.farmer.earnings.pendingTotal}</p>
+            <p className="mt-1 font-metric text-muted-foreground">
               {formatLocalizedCurrencyINR(earnings.pendingInr, locale)}
             </p>
-            <Link href="/farmer/earnings" className="inline-block text-xs font-semibold text-forest hover:underline">
+            <Link
+              href="/farmer/earnings"
+              className="mt-4 inline-block font-label text-terracotta-deep transition-botanical hover:text-terracotta"
+            >
               {t.farmer.earnings.perBooking} →
             </Link>
-          </CardContent>
-        </Card>
+          </div>
+
+          <div className="mt-8 space-y-2 border-t border-border pt-6">
+            <Link href="/farmer/availability" className="block font-label text-foreground transition-botanical hover:text-terracotta">
+              {t.farmer.nav.availability} →
+            </Link>
+            <Link href="/farmer/experiences" className="block font-label text-foreground transition-botanical hover:text-terracotta">
+              {t.farmer.nav.experiences} →
+            </Link>
+            <Link href="/farmer/knowledge" className="block font-label text-foreground transition-botanical hover:text-terracotta">
+              {t.farmer.nav.knowledge} →
+            </Link>
+          </div>
+        </aside>
       </div>
     </PortalShell>
   );

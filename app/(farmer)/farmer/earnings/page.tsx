@@ -30,7 +30,7 @@ async function FarmerEarnings() {
     <PortalShell portalKey="farmer" user={ctx.profile}>
       <FarmerNav />
 
-      <h2 className="font-serif text-2xl font-bold text-foreground">{t.farmer.earnings.title}</h2>
+      <h2 className="font-serif text-[1.9rem] leading-tight font-semibold tracking-[-0.5px] text-foreground">{t.farmer.earnings.title}</h2>
       <p className="mt-1 mb-6 text-sm text-muted-foreground">{t.farmer.earnings.subtitle}</p>
 
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
