@@ -75,14 +75,14 @@ async function AssignmentDetail({ reference }: { reference: string }) {
     <PortalShell portalKey="mitra" user={ctx.profile}>
       <Link
         href="/mitra/assignments"
-        className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-forest hover:underline"
+        className="inline-flex items-center gap-1.5 font-label text-muted-foreground transition-botanical hover:text-terracotta-deep"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         {t.mitra.assignments.backToList}
       </Link>
 
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-serif text-2xl font-bold text-foreground">
+        <h2 className="font-serif text-[1.9rem] leading-tight font-semibold tracking-[-0.5px] text-foreground">
           {assignment.bookingReference}
         </h2>
         <Badge variant={assignment.status === "completed" ? "forest" : "gold"}>
