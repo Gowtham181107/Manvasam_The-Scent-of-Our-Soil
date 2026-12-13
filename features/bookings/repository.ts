@@ -478,3 +478,80 @@ export async function getBookingDetail(
     assignmentStatus: assignments[0]?.status ?? null,
   };
 }
+
+export interface ItineraryItem {
+  slot: "morning" | "afternoon" | "evening" | "night";
+  title: string;
+  detail: string | null;
+  isVerified: boolean;
+}
+
+/** The itinerary an administrator has actually issued for this booking. */
+export async function getIssuedItinerary(
+  bookingId: string
+): Promise<ItineraryItem[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("booking_itinerary_items")
+    .select("slot, title, detail, is_verified")
+    .eq("booking_id", bookingId);
+
+  if (error || !data) return [];
+
+  const order: ItineraryItem["slot"][] = ["morning", "afternoon", "evening", "night"];
+  return data
+    .map((row) => ({
+      slot: row.slot,
+      title: row.title,
+      detail: row.detail,
+      isVerified: row.is_verified,
+    }))
+    .sort((a, b) => order.indexOf(a.slot) - order.indexOf(b.slot));
+}
+
+/**
+ * Replaces the issued itinerary for a booking. Administrator-only in the
+ * database: the RLS policy refuses anyone else, so this cannot be reached from
+ * a farmer, Mitra or tourist session even if the action were called directly.
+ */
+export async function issueItinerary(input: {
+  bookingId: string;
+  adminUserId: string;
+  items: ItineraryItem[];
+}): Promise<DataResult<ItineraryItem[]>> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return failure("Supabase is not configured.", "not_configured");
+
+  const { error: clearError } = await supabase
+    .from("booking_itinerary_items")
+    .delete()
+    .eq("booking_id", input.bookingId);
+
+  if (clearError) {
+    return failure(clearError.message, "itinerary_failed");
+  }
+
+  const { error } = await supabase.from("booking_itinerary_items").insert(
+    input.items.map((item) => ({
+      booking_id: input.bookingId,
+      slot: item.slot,
+      title: item.title,
+      detail: item.detail,
+      is_verified: true,
+      issued_by: input.adminUserId,
+    }))
+  );
+
+  if (error) {
+    return failure(
+      error.message.includes("row-level security")
+        ? "Only an administrator can issue an itinerary."
+        : error.message,
+      "itinerary_failed"
+    );
+  }
+
+  return success(await getIssuedItinerary(input.bookingId));
+}

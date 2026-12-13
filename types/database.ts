@@ -1312,6 +1312,34 @@ export interface Database {
         };
         Relationships: [];
       };
+      booking_itinerary_items: {
+        Row: {
+          id: string;
+          booking_id: string;
+          slot: "morning" | "afternoon" | "evening" | "night";
+          title: string;
+          detail: string | null;
+          is_verified: boolean;
+          issued_by: string | null;
+          issued_at: string;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          slot: "morning" | "afternoon" | "evening" | "night";
+          title: string;
+          detail?: string | null;
+          is_verified?: boolean;
+          issued_by?: string | null;
+        };
+        Update: {
+          title?: string;
+          detail?: string | null;
+          is_verified?: boolean;
+          issued_by?: string | null;
+        };
+        Relationships: [];
+      };
       booking_capacity_holds: {
         Row: {
           id: string;

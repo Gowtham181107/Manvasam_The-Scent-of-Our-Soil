@@ -53,6 +53,8 @@ export interface VillageImpact {
   verifiedStays: number;
   knowledgeEntries: number;
   custodians: number;
+  reviews: number;
+  avgRating: number | null;
 }
 
 export interface ImpactSummary {
@@ -401,7 +403,7 @@ export async function getImpactSummary(): Promise<ImpactSummary> {
   };
   if (!supabase) return empty;
 
-  const [villages, bookings, experiences, stays, knowledge, farmers, grievances] =
+  const [villages, bookings, experiences, stays, knowledge, farmers, grievances, reviews] =
     await Promise.all([
       supabase.from("villages").select("id, name_en").is("deleted_at", null),
       supabase.from("bookings").select("village_id, visitor_count, status"),
@@ -410,6 +412,7 @@ export async function getImpactSummary(): Promise<ImpactSummary> {
       supabase.from("knowledge_entries").select("village_id, is_published").is("deleted_at", null),
       supabase.from("farmer_profiles").select("village_id, verification_status").is("deleted_at", null),
       supabase.from("grievances").select("status"),
+      supabase.from("reviews").select("village_id, rating").eq("is_published", true),
     ]);
 
   const list = villages.data ?? [];
@@ -436,6 +439,13 @@ export async function getImpactSummary(): Promise<ImpactSummary> {
       custodians: (farmers.data ?? []).filter(
         (row) => row.village_id === village.id && row.verification_status === "verified"
       ).length,
+      reviews: (reviews.data ?? []).filter((row) => row.village_id === village.id).length,
+      avgRating: (() => {
+        const rated = (reviews.data ?? []).filter((row) => row.village_id === village.id);
+        if (rated.length === 0) return null;
+        const total = rated.reduce((sum, row) => sum + row.rating, 0);
+        return Math.round((total / rated.length) * 10) / 10;
+      })(),
     };
   });
 

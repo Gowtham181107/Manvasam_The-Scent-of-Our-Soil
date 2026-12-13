@@ -66,3 +66,18 @@ export async function markNotificationRead(id: string): Promise<boolean> {
 
   return !error;
 }
+
+/** Marks every unread notification of the signed-in user as read. */
+export async function markAllNotificationsRead(): Promise<number> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return 0;
+
+  const { data, error } = await supabase
+    .from("notifications")
+    .update({ is_read: true, read_at: new Date().toISOString() })
+    .eq("is_read", false)
+    .select("id");
+
+  if (error) return 0;
+  return data?.length ?? 0;
+}

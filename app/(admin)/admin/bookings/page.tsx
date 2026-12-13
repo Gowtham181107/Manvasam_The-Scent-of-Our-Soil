@@ -9,7 +9,7 @@ import { getServerLocale } from "@/lib/i18n/locale-cookie";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { formatLocalizedDate } from "@/lib/i18n/format";
 import { listAllBookings, listMitraOptions } from "@/features/admin/repository";
-import { AssignMitraForm } from "@/features/admin/AdminForms";
+import { AssignMitraForm, IssueItineraryForm } from "@/features/admin/AdminForms";
 
 async function BookingOversight() {
   const ctx = await requirePortalRole(["field_admin", "super_admin"], "/admin/bookings");
@@ -68,6 +68,7 @@ async function BookingOversight() {
                     farmerId={booking.farmerId}
                     mitras={mitras}
                   />
+                  <IssueItineraryForm bookingId={booking.id} />
                 </div>
               </CardContent>
             </Card>

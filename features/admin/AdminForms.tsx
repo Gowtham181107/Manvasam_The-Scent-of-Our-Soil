@@ -6,7 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { VerifiableKind, MitraOption } from "./repository";
-import { assignMitraAction, recordVerificationAction, updateGrievanceAction, type AdminActionState } from "./actions";
+import {
+  assignMitraAction,
+  issueItineraryAction,
+  recordVerificationAction,
+  updateGrievanceAction,
+  type AdminActionState,
+} from "./actions";
 
 const INITIAL: AdminActionState = {};
 
@@ -146,6 +152,44 @@ export function GrievanceUpdateForm({
 
         <Button type="submit" size="sm" variant="outline" disabled={pending}>
           {copy.update}
+        </Button>
+      </form>
+      <Feedback state={state} />
+    </div>
+  );
+}
+
+export function IssueItineraryForm({ bookingId }: { bookingId: string }) {
+  const { t } = useTranslation();
+  const copy = t.admin.itinerary;
+  const [state, action, pending] = useActionState(issueItineraryAction, INITIAL);
+
+  const slots = [
+    { name: "morning", label: copy.morning },
+    { name: "afternoon", label: copy.afternoon },
+    { name: "evening", label: copy.evening },
+    { name: "night", label: copy.night },
+  ] as const;
+
+  return (
+    <div className="mt-4 border-t border-border pt-3">
+      <form action={action} className="space-y-2">
+        <input type="hidden" name="bookingId" value={bookingId} />
+        {slots.map((slot) => (
+          <div key={slot.name} className="space-y-1">
+            <Label htmlFor={`${bookingId}-${slot.name}`} className="text-xs">
+              {slot.label}
+            </Label>
+            <Input
+              id={`${bookingId}-${slot.name}`}
+              name={slot.name}
+              maxLength={200}
+              placeholder={slot.label}
+            />
+          </div>
+        ))}
+        <Button type="submit" size="sm" disabled={pending}>
+          {copy.issueAction}
         </Button>
       </form>
       <Feedback state={state} />

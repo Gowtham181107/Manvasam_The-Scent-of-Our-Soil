@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requirePortalRole } from "@/lib/rbac/guards";
+import { issueItinerary } from "@/features/bookings/repository";
 import {
   assignMitra,
   recordVerification,
@@ -126,4 +127,49 @@ export async function updateGrievanceAction(
   revalidatePath("/admin/grievances");
   revalidatePath("/admin");
   return { successMessage: "Grievance updated." };
+}
+
+/**
+ * Issues the verified itinerary for a booking. Administrator-only: the RLS
+ * policy on booking_itinerary_items refuses any other writer.
+ */
+export async function issueItineraryAction(
+  _prevState: AdminActionState,
+  formData: FormData
+): Promise<AdminActionState> {
+  const ctx = await requirePortalRole([...ADMIN_ROLES], "/admin/bookings");
+
+  const bookingId = formData.get("bookingId")?.toString();
+  if (!bookingId) return { error: "Missing booking." };
+
+  const slots = ["morning", "afternoon", "evening", "night"] as const;
+  const items = slots
+    .map((slot) => ({
+      slot,
+      title: (formData.get(slot)?.toString() ?? "").trim(),
+      detail: null,
+      isVerified: true,
+    }))
+    .filter((item) => item.title.length > 0);
+
+  if (items.length === 0) {
+    return { error: "Fill in at least one part of the day." };
+  }
+
+  if (items.some((item) => item.title.length > 200)) {
+    return { error: "Keep each part of the day under 200 characters." };
+  }
+
+  const result = await issueItinerary({
+    bookingId,
+    adminUserId: ctx.userId,
+    items,
+  });
+
+  if (!result.ok) return { error: result.error };
+
+  revalidatePath("/admin/bookings");
+  revalidatePath("/bookings");
+  revalidatePath("/mitra");
+  return { successMessage: "Itinerary issued. The visitor and the Mitra now see it." };
 }

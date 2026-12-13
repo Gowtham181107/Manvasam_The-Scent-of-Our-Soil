@@ -13,6 +13,7 @@ import { availableAssignmentActions } from "@/lib/bookings/assignment-machine";
 import { buildItinerary } from "@/lib/bookings/itinerary";
 import { getMitraAssignment, getMitraWorkspace } from "@/features/mitra/repository";
 import { getVillageBookingOptions } from "@/features/tourist/repository";
+import { getIssuedItinerary } from "@/features/bookings/repository";
 import { CoordinationForm, AssignmentStatusForm } from "@/features/mitra/MitraForms";
 
 async function AssignmentDetail({ reference }: { reference: string }) {
@@ -45,6 +46,8 @@ async function AssignmentDetail({ reference }: { reference: string }) {
   const options = workspace.villageId
     ? await getVillageBookingOptions(workspace.villageId)
     : { experiences: [], stays: [], food: [], circuit: null, attractions: [], custodians: [] };
+
+  const issued = await getIssuedItinerary(assignment.bookingId);
 
   const itinerary = buildItinerary({
     circuit: options.circuit
@@ -122,7 +125,15 @@ async function AssignmentDetail({ reference }: { reference: string }) {
             <CardTitle className="text-base">{t.mitra.assignments.itinerary}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm">
-            {itinerary.map((stop) => (
+            {(issued.length > 0
+              ? issued.map((item) => ({
+                  slot: item.slot,
+                  title: item.title,
+                  detail: item.detail,
+                  isVerified: item.isVerified,
+                }))
+              : itinerary
+            ).map((stop) => (
               <div key={stop.slot} className="border-b border-border pb-2 last:border-0">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   {slotLabel[stop.slot]}

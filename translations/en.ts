@@ -441,6 +441,22 @@ export const enDictionary = {
       active: "Active",
       inactive: "Not active",
     },
+    impact: {
+      title: "Village impact",
+      subtitle: "Counted from stored rows only. An empty village reports zero, never an estimate.",
+      reviews: "Reviews",
+      avgRating: "Average rating",
+    },
+    itinerary: {
+      issue: "Issue itinerary",
+      morning: "Morning",
+      afternoon: "Afternoon",
+      evening: "Evening",
+      night: "Night",
+      issued: "Itinerary issued. The visitor and the Mitra now see it.",
+      issuedNote: "Issued itinerary",
+      issueAction: "Issue",
+    },
     grievances: {
       title: "Grievances",
       subtitle: "Issues raised by tourists, hosts and Mitras, and how they were closed.",
@@ -450,6 +466,13 @@ export const enDictionary = {
       reporter: "Reporter",
       severity: "Severity",
     },
+  },
+  notifications: {
+    title: "Notifications",
+    subtitle: "Updates about your requests, decisions and visits.",
+    empty: "Nothing here yet.",
+    markAll: "Mark all as read",
+    unread: "unread",
   },
 } as const;
 

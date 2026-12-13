@@ -10,7 +10,11 @@ import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { formatLocalizedCurrencyINR, formatLocalizedDate } from "@/lib/i18n/format";
 import { buildItinerary, itineraryIsFullyVerified } from "@/lib/bookings/itinerary";
 import { buildStatusTimeline, isStoppedStatus } from "@/lib/bookings/status-machine";
-import { getBookingDetail, getBookingFinancials } from "@/features/bookings/repository";
+import {
+  getBookingDetail,
+  getBookingFinancials,
+  getIssuedItinerary,
+} from "@/features/bookings/repository";
 import { CancelBookingForm } from "@/features/bookings/BookingRequestForm";
 import { listNotifications } from "@/features/notifications/repository";
 import { getVillageBookingOptions } from "@/features/tourist/repository";
@@ -41,6 +45,8 @@ async function BookingDetail({ reference }: { reference: string }) {
   const { booking } = detail;
   const options = await getVillageBookingOptions(booking.villageId);
   const notifications = await listNotifications(10);
+
+  const issued = await getIssuedItinerary(booking.id);
 
   const itinerary = buildItinerary({
     circuit: options.circuit
@@ -141,10 +147,20 @@ async function BookingDetail({ reference }: { reference: string }) {
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">{t.tourist.detail.itinerary}</CardTitle>
+            <CardTitle className="text-base">
+              {issued.length > 0 ? t.admin.itinerary.issuedNote : t.tourist.detail.itinerary}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
-            {itinerary.map((stop) => (
+            {(issued.length > 0
+              ? issued.map((item) => ({
+                  slot: item.slot,
+                  title: item.title,
+                  detail: item.detail,
+                  isVerified: item.isVerified,
+                }))
+              : itinerary
+            ).map((stop) => (
               <div key={stop.slot} className="border-b border-border pb-2 last:border-0">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   {slotLabel[stop.slot]}

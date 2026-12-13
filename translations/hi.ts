@@ -443,6 +443,22 @@ export const hiDictionary: TranslationDictionary = {
       active: "सक्रिय",
       inactive: "निष्क्रिय",
     },
+    impact: {
+      title: "गाँव पर प्रभाव",
+      subtitle: "केवल संग्रहीत पंक्तियों से गिना गया। खाली गाँव शून्य दिखाता है, अनुमान नहीं।",
+      reviews: "समीक्षाएँ",
+      avgRating: "औसत रेटिंग",
+    },
+    itinerary: {
+      issue: "यात्रा क्रम जारी करें",
+      morning: "सुबह",
+      afternoon: "दोपहर",
+      evening: "शाम",
+      night: "रात",
+      issued: "यात्रा क्रम जारी हुआ। आगंतुक और मित्र अब इसे देख सकते हैं।",
+      issuedNote: "जारी यात्रा क्रम",
+      issueAction: "जारी करें",
+    },
     grievances: {
       title: "शिकायतें",
       subtitle: "पर्यटकों, मेज़बानों और मित्रों द्वारा उठाए गए मुद्दे।",
@@ -452,5 +468,12 @@ export const hiDictionary: TranslationDictionary = {
       reporter: "दर्ज करने वाला",
       severity: "गंभीरता",
     },
+  },
+  notifications: {
+    title: "सूचनाएँ",
+    subtitle: "आपके अनुरोधों, निर्णयों और यात्राओं के अपडेट।",
+    empty: "अभी कुछ नहीं।",
+    markAll: "सभी को पढ़ा हुआ चिह्नित करें",
+    unread: "अपठित",
   },
 };
