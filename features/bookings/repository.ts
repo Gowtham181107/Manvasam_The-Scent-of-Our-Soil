@@ -1,5 +1,6 @@
 import "server-only";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { isDuplicateSubmission } from "@/lib/bookings/idempotency";
 import { failure, success, type DataResult } from "@/lib/data/result";
 import { buildBreakdown, stayNights } from "@/lib/bookings/capacity";
 import type { Database } from "@/types/database";
@@ -184,11 +185,13 @@ export async function createBookingRequest(
   if (error || !data) {
     // A retried submit reuses its key; the unique index refuses the duplicate and
     // we return the request that already exists rather than a second one.
-    if (error?.code === "23505" && input.idempotencyKey) {
+    const submissionKey = input.idempotencyKey ?? null;
+
+    if (isDuplicateSubmission(error, submissionKey) && submissionKey) {
       const { data: existing } = await supabase
         .from("bookings")
         .select("*")
-        .eq("idempotency_key", input.idempotencyKey)
+        .eq("idempotency_key", submissionKey)
         .maybeSingle();
 
       if (existing) {

@@ -39,6 +39,7 @@ Tamil Nadu Heritage, Unified Livelihoods and Immersive Rural Tourism.
    | `202612140006_phase2_expiry_remediation` | Legacy backfill, sweep authorisation, one notice per expiry |
    | `202612140007_phase2_issued_itinerary` | Issued itinerary records |
    | `202612150001_pilot_capacity_hardening` | Capacity must be configured before confirmation, host integrity, booking idempotency, audited capacity and village verification |
+   | `202612150002_function_grants` | Narrows `EXECUTE` on internal functions: admin RPCs to `authenticated`, capacity internals and the sweep to `service_role` |
 
    Then run `supabase/seed.sql` and `supabase/seed_phase2.sql`. They seed roles, permissions, the three preliminary pilot villages (Kalrayan Hills, Sitheri Hills, Raghunathapuram), the role grants, and pilot catalogue rows — all `pending_verification`, with no invented capacity or prices.
 
@@ -138,6 +139,18 @@ A village's `daily_visitor_capacity` is a field decision, never a default.
   of silently skipping the paused check and the visitor limit.
 - Submissions carry an idempotency key, unique per tourist, so a retried submit
   returns the original request rather than creating a second one.
+
+### Migration history
+
+The live project records migrations under the versions generated when they were
+first pushed (`20261213072856` …), not the repository filenames. Until the two are
+reconciled, `supabase db push` treats every repository migration as unapplied:
+
+```bash
+supabase migration repair --status applied 202612090001 202612090002 202612130001 \
+  202612140001 202612140002 202612140003 202612140004 202612140005 202612140006 \
+  202612140007 202612150001 202612150002
+```
 
 ## Scheduled maintenance
 

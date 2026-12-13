@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { useTranslation } from "@/hooks/useTranslation";
 import { isAwaitingCapacityConfiguration } from "@/lib/bookings/capacity-policy";
+import { idempotencyKeyFromFormId } from "@/lib/bookings/idempotency";
 import type { SupportedLocale } from "@/types/i18n";
 import type { CapacitySnapshot } from "@/types/domain";
 import {
@@ -57,7 +58,7 @@ export function BookingRequestForm({
   // so the database returns the original request instead of creating a second
   // one. A fresh render is a fresh attempt and gets a new key.
   const formId = useId();
-  const idempotencyKey = `bk-${formId.replace(/[^a-zA-Z0-9]/g, "")}`;
+  const idempotencyKey = idempotencyKeyFromFormId(formId);
   const [checking, startChecking] = useTransition();
 
   const [arrival, setArrival] = useState("");
