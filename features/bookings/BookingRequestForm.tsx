@@ -18,7 +18,7 @@ import {
 const INITIAL: BookingActionState = {};
 
 const fieldClass =
-  "flex h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/40";
+  "flex h-11 w-full rounded border border-border bg-surface-elevated px-3 py-2 text-[15px] text-foreground focus-visible:border-forest-soft focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-forest/30";
 
 export interface BookingOption {
   id: string;
@@ -78,7 +78,7 @@ export function BookingRequestForm({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>
+        <CardTitle className="font-serif text-[1.25rem] font-semibold">
           {copy.title} · {villageName}
         </CardTitle>
       </CardHeader>

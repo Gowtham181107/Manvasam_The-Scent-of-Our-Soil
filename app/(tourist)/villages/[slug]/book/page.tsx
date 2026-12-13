@@ -61,11 +61,21 @@ async function BookVillage({ params }: { params: Promise<{ slug: string }> }) {
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
       <Link
         href={`/villages/${slug}`}
-        className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-forest hover:underline"
+        className="inline-flex items-center gap-1.5 font-label text-muted-foreground transition-botanical hover:text-terracotta-deep"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         {village.nameEn}
       </Link>
+
+      <div className="mb-10 mt-8 max-w-[52ch]">
+        <p className="font-label text-terracotta-deep">{village.villageCode}</p>
+        <h1 className="mt-2 font-serif text-[2rem] leading-[1.1] font-semibold tracking-[-0.6px] text-foreground sm:text-[2.6rem] sm:tracking-[-1px]">
+          {t.tourist.book.title}
+        </h1>
+        <p className="mt-3 text-sm leading-6 text-muted-foreground">
+          {t.tourist.book.subtitle}
+        </p>
+      </div>
 
       {hosts.length === 0 ? (
         <Alert variant="warning" className="mb-4">
