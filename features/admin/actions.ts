@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requirePortalRole } from "@/lib/rbac/guards";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { issueItinerary } from "@/features/bookings/repository";
 import {
   assignMitra,
@@ -172,4 +173,125 @@ export async function issueItineraryAction(
   revalidatePath("/bookings");
   revalidatePath("/mitra");
   return { successMessage: "Itinerary issued. The visitor and the Mitra now see it." };
+}
+
+/**
+ * Configures a village's daily visitor capacity.
+ *
+ * The value is a field decision, never a default: the form starts empty and the
+ * database refuses zero. The RPC writes an audit row in the same transaction, so
+ * who changed what, and why, is recorded with the change.
+ */
+export async function configureVillageCapacityAction(
+  _prevState: AdminActionState,
+  formData: FormData
+): Promise<AdminActionState> {
+  await requirePortalRole([...ADMIN_ROLES], "/admin");
+
+  const villageId = formData.get("villageId")?.toString();
+  const rawCapacity = formData.get("capacity")?.toString().trim() ?? "";
+  const reason = formData.get("reason")?.toString().trim() ?? "";
+
+  if (!villageId) {
+    return { error: "Missing village." };
+  }
+
+  const capacity = rawCapacity === "" ? null : Number(rawCapacity);
+
+  if (capacity !== null && (!Number.isInteger(capacity) || capacity <= 0)) {
+    return { error: "Enter a whole number of visitors greater than zero." };
+  }
+
+  if (reason.length < 5) {
+    return { error: "Record why this capacity was approved (at least 5 characters)." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return { error: "The database is not configured, so capacity cannot be saved." };
+  }
+
+  const { error } = await supabase.rpc("configure_village_capacity", {
+    p_village_id: villageId,
+    p_capacity: capacity,
+    p_reason: reason,
+  });
+
+  if (error) {
+    return { error: readableAdminError(error.message) };
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/impact");
+  revalidatePath("/villages");
+
+  return {
+    successMessage:
+      capacity === null
+        ? "Capacity cleared. Bookings cannot be confirmed until it is set."
+        : `Daily capacity set to ${capacity} visitors.`,
+  };
+}
+
+/** Moves a village between verification states. Audited by the database. */
+export async function setVillageVerificationAction(
+  _prevState: AdminActionState,
+  formData: FormData
+): Promise<AdminActionState> {
+  await requirePortalRole([...ADMIN_ROLES], "/admin");
+
+  const villageId = formData.get("villageId")?.toString();
+  const status = formData.get("status")?.toString() as VerificationStatus | undefined;
+  const note = formData.get("note")?.toString().trim() ?? "";
+
+  if (!villageId || !status) {
+    return { error: "Missing village or status." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return { error: "The database is not configured, so verification cannot be saved." };
+  }
+
+  const { error } = await supabase.rpc("set_village_verification", {
+    p_village_id: villageId,
+    p_status: status,
+    p_note: note === "" ? null : note,
+  });
+
+  if (error) {
+    return { error: readableAdminError(error.message) };
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/villages");
+
+  return { successMessage: `Village marked ${status.replace(/_/g, " ")}.` };
+}
+
+/**
+ * Turns a database refusal into a sentence an administrator can act on, without
+ * repeating the rule here.
+ */
+function readableAdminError(message: string): string {
+  if (message.includes("MANVASAM_FORBIDDEN")) {
+    return "Only a field or super administrator can do this.";
+  }
+  if (message.includes("MANVASAM_CAPACITY_UNCONFIGURED")) {
+    return "Set a daily visitor capacity before marking this village verified.";
+  }
+  if (message.includes("MANVASAM_CAPACITY_INVALID")) {
+    return message.split("MANVASAM_CAPACITY_INVALID:").pop()?.trim() ?? "That value was refused.";
+  }
+  if (
+    message.includes("Could not find the function") ||
+    message.includes("schema cache") ||
+    message.includes("does not exist")
+  ) {
+    return "This deployment is missing migration 202612150001_pilot_capacity_hardening. Apply it, then try again.";
+  }
+  if (message.includes("row-level security")) {
+    return "You do not have permission to change this village.";
+  }
+  return "That change could not be saved.";
 }

@@ -61,6 +61,8 @@ export interface VillageImpact {
    * surfaces that rather than implying a cap exists.
    */
   dailyVisitorCapacity: number | null;
+  /** Village-level readiness, distinct from each row's own verification. */
+  verificationStatus: string;
 }
 
 export interface ImpactSummary {
@@ -411,7 +413,7 @@ export async function getImpactSummary(): Promise<ImpactSummary> {
 
   const [villages, bookings, experiences, stays, knowledge, farmers, grievances, reviews] =
     await Promise.all([
-      supabase.from("villages").select("id, name_en, daily_visitor_capacity").is("deleted_at", null),
+      supabase.from("villages").select("id, name_en, daily_visitor_capacity, verification_status").is("deleted_at", null),
       supabase.from("bookings").select("village_id, visitor_count, status"),
       supabase.from("village_experiences").select("village_id, verification_status").is("deleted_at", null),
       supabase.from("accommodations").select("village_id, verification_status").is("deleted_at", null),
@@ -450,6 +452,8 @@ export async function getImpactSummary(): Promise<ImpactSummary> {
         "daily_visitor_capacity" in village && village.daily_visitor_capacity !== null
           ? Number(village.daily_visitor_capacity)
           : null,
+      verificationStatus:
+        "verification_status" in village ? String(village.verification_status) : "pending_verification",
       avgRating: (() => {
         const rated = (reviews.data ?? []).filter((row) => row.village_id === village.id);
         if (rated.length === 0) return null;

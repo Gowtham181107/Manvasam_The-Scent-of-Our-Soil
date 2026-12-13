@@ -17,6 +17,7 @@ import {
 } from "@/features/admin/repository";
 import { Metric } from "@/components/shared/Editorial";
 import { EmptyState, RegistrySection, StateChip } from "@/components/shared/Registry";
+import { CapacityConfigForm, VillageVerificationForm } from "@/features/admin/AdminForms";
 import { MarkerBadge } from "@/components/shared/StatusBadge";
 
 async function AdminDashboard() {
@@ -167,6 +168,31 @@ async function AdminDashboard() {
                     </dd>
                   </div>
                 </dl>
+
+                <details className="group mt-3 border-t border-outline/20 pt-2">
+                  <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 text-[11px] font-semibold text-terracotta-deep [&::-webkit-details-marker]:hidden">
+                    <span
+                      aria-hidden="true"
+                      className="text-[10px] transition-transform group-open:rotate-90"
+                    >
+                      ›
+                    </span>
+                    {t.admin.capacity.dailyLimit} · {t.admin.verifications.status}
+                  </summary>
+
+                  <div className="mt-3 space-y-5">
+                    <CapacityConfigForm
+                      villageId={village.villageId}
+                      currentCapacity={village.dailyVisitorCapacity}
+                    />
+                    <div className="border-t border-outline/20 pt-4">
+                      <VillageVerificationForm
+                        villageId={village.villageId}
+                        currentStatus={village.verificationStatus}
+                      />
+                    </div>
+                  </div>
+                </details>
               </li>
             ))}
           </ul>

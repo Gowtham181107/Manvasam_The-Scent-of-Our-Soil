@@ -52,6 +52,7 @@ export async function createBookingRequestAction(
     languageAssistanceRequired: formData.get("languageAssistanceRequired") ?? undefined,
     dietaryNotes: formData.get("dietaryNotes"),
     specialRequests: formData.get("specialRequests"),
+    idempotencyKey: formData.get("idempotencyKey"),
   });
 
   if (!parsed.success) {
@@ -76,6 +77,7 @@ export async function createBookingRequestAction(
     languageAssistanceRequired: parsed.data.languageAssistanceRequired === "on",
     dietaryNotes: parsed.data.dietaryNotes || null,
     specialRequests: parsed.data.specialRequests || null,
+    idempotencyKey: parsed.data.idempotencyKey || null,
     selections: {
       experiences: experienceIds.map((experienceId) => ({
         experienceId,

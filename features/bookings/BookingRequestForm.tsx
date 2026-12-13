@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useActionState, useId, useState, useTransition } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { useTranslation } from "@/hooks/useTranslation";
+import { isAwaitingCapacityConfiguration } from "@/lib/bookings/capacity-policy";
 import type { SupportedLocale } from "@/types/i18n";
 import type { CapacitySnapshot } from "@/types/domain";
 import {
@@ -51,6 +52,12 @@ export function BookingRequestForm({
   const [state, action, pending] = useActionState(createBookingRequestAction, INITIAL);
   const [availability, setAvailability] = useState<CapacitySnapshot[] | null>(null);
   const [checked, setChecked] = useState(false);
+
+  // Stable per rendered form: a retried submit of this same form reuses the key,
+  // so the database returns the original request instead of creating a second
+  // one. A fresh render is a fresh attempt and gets a new key.
+  const formId = useId();
+  const idempotencyKey = `bk-${formId.replace(/[^a-zA-Z0-9]/g, "")}`;
   const [checking, startChecking] = useTransition();
 
   const [arrival, setArrival] = useState("");
@@ -71,6 +78,8 @@ export function BookingRequestForm({
     });
   }
 
+  const capacityUnconfigured = isAwaitingCapacityConfiguration(null, availability ?? []);
+
   const blockedNights = (availability ?? []).filter(
     (night) => night.isBlocked || (night.remaining !== null && night.remaining < 1)
   );
@@ -87,6 +96,7 @@ export function BookingRequestForm({
 
         <form action={action} className="space-y-5">
           <input type="hidden" name="villageId" value={villageId} />
+          <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
 
           {hosts.length > 0 ? (
             <div className="space-y-1.5">
@@ -161,6 +171,12 @@ export function BookingRequestForm({
                 )
               ) : null}
             </div>
+
+            {checked && capacityUnconfigured ? (
+              <Alert variant="warning">
+                {t.explore.pendingVerificationNote}
+              </Alert>
+            ) : null}
 
             {checked && availability ? (
               <ul className="space-y-1 text-xs text-muted-foreground">

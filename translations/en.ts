@@ -412,6 +412,10 @@ export const enDictionary = {
       title: "Verification queue",
       subtitle:
         "Confirm what a custodian actually offers before it can be booked or published.",
+      status: "Status",
+      note: "Note",
+      noteHint: "What the field officer saw",
+      record: "Record decision",
       empty: "Nothing is waiting for verification.",
       verify: "Verify",
       reject: "Reject",
@@ -464,6 +468,15 @@ export const enDictionary = {
       issueAction: "Issue",
     },
       capacityUnset: "No daily capacity configured",
+    capacity: {
+      dailyLimit: "Daily visitor capacity",
+      notConfigured: "Not configured — bookings cannot be confirmed",
+      reason: "Why this capacity",
+      reasonHint: "e.g. community meeting on 14 Dec approved 12 visitors a day",
+      save: "Save capacity",
+      saving: "Saving",
+      current: "Current",
+    },
     audit: {
       title: "Accountability trail",
       subtitle:

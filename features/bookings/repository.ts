@@ -15,6 +15,7 @@ export type BookingErrorCode =
   | "capacity_exceeded"
   | "capacity_blocked"
   | "capacity_invalid"
+  | "capacity_unconfigured"
   | "transition_invalid"
   | "decision_unauthorised"
   | "not_permitted"
@@ -27,6 +28,7 @@ const ERROR_CODES: Record<string, BookingErrorCode> = {
   MANVASAM_CAPACITY_INVALID: "capacity_invalid",
   MANVASAM_BOOKING_TRANSITION_INVALID: "transition_invalid",
   MANVASAM_BOOKING_DECISION_UNAUTHORISED: "decision_unauthorised",
+  MANVASAM_CAPACITY_UNCONFIGURED: "capacity_unconfigured",
 };
 
 /**
@@ -47,6 +49,20 @@ export function classifyBookingError(message?: string): {
       const detail = message.split(`${prefix}:`)[1]?.trim();
       return { code, message: detail ?? message };
     }
+  }
+
+  // A deployment that has not had the capacity-hardening migration applied
+  // reports a missing column or function. That is an operational fact, not
+  // something to show a visitor.
+  if (
+    message.includes("idempotency_key") ||
+    message.includes("Could not find the function") ||
+    message.includes("schema cache")
+  ) {
+    return {
+      code: "not_configured",
+      message: "Booking is not available on this deployment yet. Please try later.",
+    };
   }
 
   if (message.includes("row-level security")) {
@@ -119,6 +135,8 @@ export interface CreateBookingInput {
   languageAssistanceRequired: boolean;
   dietaryNotes: string | null;
   specialRequests: string | null;
+  /** One key per submission attempt; makes a retried submit idempotent. */
+  idempotencyKey?: string | null;
   selections?: BookingSelections;
 }
 
@@ -154,6 +172,7 @@ export async function createBookingRequest(
     language_assistance_required: input.languageAssistanceRequired,
     dietary_notes: input.dietaryNotes,
     special_requests: input.specialRequests,
+    idempotency_key: input.idempotencyKey ?? null,
   };
 
   const { data, error } = await supabase
@@ -163,6 +182,20 @@ export async function createBookingRequest(
     .single();
 
   if (error || !data) {
+    // A retried submit reuses its key; the unique index refuses the duplicate and
+    // we return the request that already exists rather than a second one.
+    if (error?.code === "23505" && input.idempotencyKey) {
+      const { data: existing } = await supabase
+        .from("bookings")
+        .select("*")
+        .eq("idempotency_key", input.idempotencyKey)
+        .maybeSingle();
+
+      if (existing) {
+        return success(mapBookingRow(existing));
+      }
+    }
+
     const classified = classifyBookingError(error?.message);
     return failure(classified.message, classified.code);
   }

@@ -38,6 +38,7 @@ Tamil Nadu Heritage, Unified Livelihoods and Immersive Rural Tourism.
    | `202612140005_phase2_capacity_hold_expiry` | Hold expiry window and sweep |
    | `202612140006_phase2_expiry_remediation` | Legacy backfill, sweep authorisation, one notice per expiry |
    | `202612140007_phase2_issued_itinerary` | Issued itinerary records |
+   | `202612150001_pilot_capacity_hardening` | Capacity must be configured before confirmation, host integrity, booking idempotency, audited capacity and village verification |
 
    Then run `supabase/seed.sql` and `supabase/seed_phase2.sql`. They seed roles, permissions, the three preliminary pilot villages (Kalrayan Hills, Sitheri Hills, Raghunathapuram), the role grants, and pilot catalogue rows — all `pending_verification`, with no invented capacity or prices.
 
@@ -121,6 +122,22 @@ state chip. Rows are definition lists, so a value never loses its label on a pho
 Server requests are bounded: `lib/supabase/fetch-timeout.ts` aborts a query after
 6s (4s in middleware), so a database that is configured but unreachable degrades to
 the empty state in seconds instead of hanging the render.
+
+## Capacity safeguards
+
+A village's `daily_visitor_capacity` is a field decision, never a default.
+
+- A request can be recorded while capacity is unset — a visitor asking is
+  harmless — but `assert_village_capacity_configured()` refuses any transition into
+  `confirmed`, and `set_village_verification()` refuses `verified`, until an
+  administrator records a number and the reason behind it.
+- Capacity is set through `configure_village_capacity()`, which accepts positive
+  integers only, requires a reason, and writes an audit row in the same transaction.
+- Seats are still reserved per night under a `FOR UPDATE` lock on the village row.
+- A named host profile that is missing or withdrawn now refuses the request instead
+  of silently skipping the paused check and the visitor limit.
+- Submissions carry an idempotency key, unique per tourist, so a retried submit
+  returns the original request rather than creating a second one.
 
 ## Scheduled maintenance
 

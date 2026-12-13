@@ -414,6 +414,10 @@ export const hiDictionary: TranslationDictionary = {
       title: "सत्यापन सूची",
       subtitle:
         "संरक्षक वास्तव में क्या देता है, यह पुष्ट करें — उसके बाद ही बुकिंग या प्रकाशन।",
+      status: "स्थिति",
+      note: "टिप्पणी",
+      noteHint: "क्षेत्र अधिकारी ने क्या देखा",
+      record: "निर्णय दर्ज करें",
       empty: "सत्यापन के लिए कुछ नहीं।",
       verify: "सत्यापित करें",
       reject: "अस्वीकारें",
@@ -466,6 +470,15 @@ export const hiDictionary: TranslationDictionary = {
       issueAction: "जारी करें",
     },
       capacityUnset: "दैनिक क्षमता निर्धारित नहीं",
+    capacity: {
+      dailyLimit: "दैनिक आगंतुक क्षमता",
+      notConfigured: "निर्धारित नहीं — बुकिंग पुष्ट नहीं की जा सकती",
+      reason: "यह क्षमता क्यों",
+      reasonHint: "जैसे 14 दिसंबर की सामुदायिक बैठक में प्रतिदिन 12 आगंतुक स्वीकृत",
+      save: "क्षमता सहेजें",
+      saving: "सहेजा जा रहा है",
+      current: "वर्तमान",
+    },
     audit: {
       title: "जवाबदेही रिकॉर्ड",
       subtitle:

@@ -8,8 +8,10 @@ import { useTranslation } from "@/hooks/useTranslation";
 import type { VerifiableKind, MitraOption } from "./repository";
 import {
   assignMitraAction,
+  configureVillageCapacityAction,
   issueItineraryAction,
   recordVerificationAction,
+  setVillageVerificationAction,
   updateGrievanceAction,
   type AdminActionState,
 } from "./actions";
@@ -194,5 +196,127 @@ export function IssueItineraryForm({ bookingId }: { bookingId: string }) {
       </form>
       <Feedback state={state} />
     </div>
+  );
+}
+
+/**
+ * Village capacity configuration.
+ *
+ * Capacity is a field decision, so the field starts empty and the reason is
+ * mandatory: an administrator has to say why this number was approved. Leaving
+ * it empty clears the configuration, and bookings then cannot be confirmed.
+ */
+export function CapacityConfigForm({
+  villageId,
+  currentCapacity,
+}: {
+  villageId: string;
+  currentCapacity: number | null;
+}) {
+  const { t } = useTranslation();
+  const [state, action, pending] = useActionState(configureVillageCapacityAction, INITIAL);
+
+  return (
+    <form action={action} className="space-y-3">
+      <input type="hidden" name="villageId" value={villageId} />
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor={`capacity-${villageId}`}>
+            {t.admin.capacity.dailyLimit}
+          </Label>
+          <Input
+            id={`capacity-${villageId}`}
+            name="capacity"
+            type="number"
+            min={1}
+            max={500}
+            inputMode="numeric"
+            defaultValue={currentCapacity ?? ""}
+            placeholder={t.admin.capacity.notConfigured}
+            className="field"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor={`reason-${villageId}`}>{t.admin.capacity.reason}</Label>
+          <Input
+            id={`reason-${villageId}`}
+            name="reason"
+            required
+            minLength={5}
+            maxLength={200}
+            placeholder={t.admin.capacity.reasonHint}
+            className="field"
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" size="sm" disabled={pending}>
+          {pending ? t.admin.capacity.saving : t.admin.capacity.save}
+        </Button>
+        <span className="text-[11px] leading-5 text-muted-foreground">
+          {currentCapacity === null
+            ? t.admin.capacity.notConfigured
+            : `${t.admin.capacity.current}: ${currentCapacity}`}
+        </span>
+      </div>
+
+      <Feedback state={state} />
+    </form>
+  );
+}
+
+/** Village verification state, refused while capacity is unconfigured. */
+export function VillageVerificationForm({
+  villageId,
+  currentStatus,
+}: {
+  villageId: string;
+  currentStatus: string;
+}) {
+  const { t } = useTranslation();
+  const [state, action, pending] = useActionState(setVillageVerificationAction, INITIAL);
+
+  return (
+    <form action={action} className="space-y-3">
+      <input type="hidden" name="villageId" value={villageId} />
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <Label htmlFor={`status-${villageId}`}>{t.admin.verifications.status}</Label>
+          <select
+            id={`status-${villageId}`}
+            name="status"
+            defaultValue={currentStatus}
+            className="field"
+          >
+            <option value="pending_verification">
+              {t.villages.verificationBadge.pending_verification}
+            </option>
+            <option value="under_review">{t.villages.verificationBadge.under_review}</option>
+            <option value="verified">{t.villages.verificationBadge.verified}</option>
+            <option value="rejected">{t.villages.verificationBadge.rejected}</option>
+            <option value="suspended">{t.villages.verificationBadge.suspended}</option>
+          </select>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor={`note-${villageId}`}>{t.admin.verifications.note}</Label>
+          <Input
+            id={`note-${villageId}`}
+            name="note"
+            maxLength={400}
+            placeholder={t.admin.verifications.noteHint}
+            className="field"
+          />
+        </div>
+      </div>
+
+      <Button type="submit" size="sm" variant="outline" disabled={pending}>
+        {pending ? t.admin.capacity.saving : t.admin.verifications.record}
+      </Button>
+
+      <Feedback state={state} />
+    </form>
   );
 }

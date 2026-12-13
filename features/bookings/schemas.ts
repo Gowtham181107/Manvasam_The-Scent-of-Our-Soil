@@ -21,6 +21,10 @@ export const bookingRequestSchema = z
     languageAssistanceRequired: z.literal("on").optional(),
     dietaryNotes: z.string().trim().max(500).optional().or(z.literal("")),
     specialRequests: z.string().trim().max(1000).optional().or(z.literal("")),
+    // One key per submission attempt. A retried submit (double click, refresh,
+    // flaky network) carries the same key, so the database returns the original
+    // request instead of creating a second one.
+    idempotencyKey: z.string().trim().min(8).max(64).optional().or(z.literal("")),
   })
   .refine(
     (value) => new Date(value.departureDate) > new Date(value.arrivalDate),

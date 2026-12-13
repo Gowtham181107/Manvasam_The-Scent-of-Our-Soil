@@ -414,6 +414,10 @@ export const taDictionary: TranslationDictionary = {
       title: "சரிபார்ப்பு வரிசை",
       subtitle:
         "பாதுகாவலர் உண்மையில் என்ன வழங்குகிறார் என்பதை உறுதி செய்த பிறகே முன்பதிவு அல்லது வெளியீடு.",
+      status: "நிலை",
+      note: "குறிப்பு",
+      noteHint: "கள அலுவலர் கண்டது",
+      record: "முடிவைப் பதிவு செய்",
       empty: "சரிபார்ப்புக்கு எதுவும் காத்திருக்கவில்லை.",
       verify: "சரிபார்",
       reject: "நிராகரி",
@@ -466,6 +470,15 @@ export const taDictionary: TranslationDictionary = {
       issueAction: "வழங்கு",
     },
       capacityUnset: "தினசரி திறன் அமைக்கப்படவில்லை",
+    capacity: {
+      dailyLimit: "தினசரி பார்வையாளர் திறன்",
+      notConfigured: "அமைக்கப்படவில்லை — முன்பதிவுகளை உறுதி செய்ய முடியாது",
+      reason: "இந்தத் திறனுக்கான காரணம்",
+      reasonHint: "எ.கா. டிசம்பர் 14 சமூகக் கூட்டத்தில் நாளொன்றுக்கு 12 பேர் ஒப்புதல்",
+      save: "திறனைச் சேமி",
+      saving: "சேமிக்கிறது",
+      current: "தற்போதைய",
+    },
     audit: {
       title: "பொறுப்புணர்வுப் பதிவு",
       subtitle:

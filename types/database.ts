@@ -836,6 +836,7 @@ export interface Database {
       bookings: {
         Row: {
           id: string;
+          idempotency_key: string | null;
           booking_reference: string;
           tourist_user_id: string;
           village_id: string;
@@ -872,6 +873,7 @@ export interface Database {
         };
         Insert: {
           id?: string;
+          idempotency_key?: string | null;
           booking_reference: string;
           tourist_user_id: string;
           village_id: string;
@@ -1388,6 +1390,22 @@ export interface Database {
       };
     };
     Functions: {
+      assert_village_capacity_configured: {
+        Args: { p_village_id: string };
+        Returns: undefined;
+      };
+      configure_village_capacity: {
+        Args: { p_village_id: string; p_capacity: number | null; p_reason: string };
+        Returns: number | null;
+      };
+      set_village_verification: {
+        Args: {
+          p_village_id: string;
+          p_status: Database["public"]["Enums"]["verification_status"];
+          p_note: string | null;
+        };
+        Returns: undefined;
+      };
       has_role: {
         Args: { required_role: AppRole };
         Returns: boolean;
