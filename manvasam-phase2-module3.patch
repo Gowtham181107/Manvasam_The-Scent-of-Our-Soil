@@ -1,0 +1,2401 @@
+From 5dde63ee04b848215f12a20bfcdd8570f012465b Mon Sep 17 00:00:00 2001
+From: KAILESH <k9816747@gmail.com>
+Date: Sun, 13 Dec 2026 06:18:52 +0000
+Subject: [PATCH] feat(phase2): tourist booking journey from discovery to
+ verified itinerary
+
+Module 3. A visitor can now go from a village page to a sent request and follow
+it to a decision, on top of the Module 1 capacity engine.
+
+Tourist journey:
+- Village page now lists verified experiences, stays, food, custodians,
+  published knowledge and nearby attractions, with a "request a visit" entry.
+- /villages/[slug]/book: dates, visitors, host, experiences, stay, meals,
+  language and assistance preference, dietary notes. "Check availability" calls
+  the capacity RPC per night before submitting, so a full or blocked date is
+  visible before the request is sent.
+- /bookings: every request the visitor has sent, with its status.
+- /bookings/[reference]: status timeline, derived itinerary, chosen lines, the
+  stored payment breakdown (sandbox-labelled), Mitra assignment state, in-app
+  notifications, and cancellation.
+
+Database (migration 202612140004, additive):
+- Public catalogue now requires verification_status = 'verified' for
+  experiences, stays, food and circuits. The Phase 1 policies gated only on
+  is_active, and an administrator activating a pending row would have exposed it.
+- Verified custodian profiles are no longer readable by anonymous callers.
+  "farmer_profiles_verified_public_read" had no TO clause, so anon could select
+  every column including user_id, contact preferences and verification_metadata.
+  It is replaced by curated views village_custodian_public and
+  village_host_public. RLS cannot hide columns; a view can.
+- village_capacity_snapshot() takes an optional host id, so a custodian's own
+  block or a paused host shows as unavailable to the visitor in advance.
+
+Supporting:
+- lib/bookings/itinerary.ts: four-part day derived from the verified circuit or
+  the booking itself; slots never invent a stop.
+- lib/bookings/status-machine.ts: visitor-facing timeline.
+- features/tourist/repository.ts, features/bookings/BookingRequestForm.tsx,
+  features/villages/VillageOfferingSection.tsx.
+- createBookingRequest now records booking_experiences and
+  booking_food_selections, and reports a partial failure instead of hiding it.
+- translations en/ta/hi: full tourist copy.
+
+Verified: typecheck, lint, build (18 routes) and 25 unit tests pass; PostgreSQL
+16 suites give 23/23 (Module 3), 18/18 (Module 2) and 42/42 (Module 1).
+Payments remain sandbox-only. Migrations are not applied to any hosted project.
+---
+ app/(tourist)/bookings/[reference]/page.tsx   | 265 ++++++++++++++
+ app/(tourist)/bookings/page.tsx               |  93 +++++
+ app/(tourist)/villages/[slug]/book/page.tsx   | 101 ++++++
+ app/(tourist)/villages/[slug]/page.tsx        |  18 +-
+ features/bookings/BookingRequestForm.tsx      | 337 ++++++++++++++++++
+ features/bookings/actions.ts                  |  18 +-
+ features/bookings/repository.ts               | 141 +++++++-
+ features/tourist/repository.ts                | 223 ++++++++++++
+ features/villages/VillageOfferingSection.tsx  | 202 +++++++++++
+ lib/bookings/itinerary.ts                     | 186 ++++++++++
+ lib/bookings/status-machine.ts                |  61 ++++
+ ...202612140004_phase2_tourist_visibility.sql | 211 +++++++++++
+ tests/phase2.test.ts                          |  25 ++
+ translations/en.ts                            |  67 ++++
+ translations/hi.ts                            |  67 ++++
+ translations/ta.ts                            |  67 ++++
+ types/database.ts                             |  35 +-
+ 17 files changed, 2110 insertions(+), 7 deletions(-)
+ create mode 100644 app/(tourist)/bookings/[reference]/page.tsx
+ create mode 100644 app/(tourist)/bookings/page.tsx
+ create mode 100644 app/(tourist)/villages/[slug]/book/page.tsx
+ create mode 100644 features/bookings/BookingRequestForm.tsx
+ create mode 100644 features/tourist/repository.ts
+ create mode 100644 features/villages/VillageOfferingSection.tsx
+ create mode 100644 lib/bookings/itinerary.ts
+ create mode 100644 supabase/migrations/202612140004_phase2_tourist_visibility.sql
+
+diff --git a/app/(tourist)/bookings/[reference]/page.tsx b/app/(tourist)/bookings/[reference]/page.tsx
+new file mode 100644
+index 0000000..c4f3790
+--- /dev/null
++++ b/app/(tourist)/bookings/[reference]/page.tsx
+@@ -0,0 +1,265 @@
++import { Suspense } from "react";
++import Link from "next/link";
++import { ArrowLeft } from "lucide-react";
++import { Badge } from "@/components/ui/badge";
++import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
++import { Alert } from "@/components/ui/alert";
++import { requirePortalRole } from "@/lib/rbac/guards";
++import { getServerLocale } from "@/lib/i18n/locale-cookie";
++import { getDictionary } from "@/lib/i18n/get-dictionary";
++import { formatLocalizedCurrencyINR, formatLocalizedDate } from "@/lib/i18n/format";
++import { buildItinerary, itineraryIsFullyVerified } from "@/lib/bookings/itinerary";
++import { buildStatusTimeline, isStoppedStatus } from "@/lib/bookings/status-machine";
++import { getBookingDetail, getBookingFinancials } from "@/features/bookings/repository";
++import { CancelBookingForm } from "@/features/bookings/BookingRequestForm";
++import { listNotifications } from "@/features/notifications/repository";
++import { getVillageBookingOptions } from "@/features/tourist/repository";
++
++async function BookingDetail({ reference }: { reference: string }) {
++  const ctx = await requirePortalRole(
++    ["tourist", "farmer", "host", "field_admin", "super_admin"],
++    `/bookings/${reference}`
++  );
++  const locale = await getServerLocale();
++  const t = getDictionary(locale);
++
++  const detail = await getBookingDetail(reference);
++
++  // RLS already hides other people's bookings; this also stops a host or Mitra
++  // from seeing a booking here as if it were their own trip.
++  if (!detail || detail.booking.touristUserId !== ctx.userId) {
++    return (
++      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-16">
++        <Alert variant="warning">{t.tourist.detail.notFound}</Alert>
++        <Link href="/bookings" className="mt-4 inline-block text-sm text-forest hover:underline">
++          {t.tourist.detail.backToList}
++        </Link>
++      </main>
++    );
++  }
++
++  const { booking } = detail;
++  const options = await getVillageBookingOptions(booking.villageId);
++  const notifications = await listNotifications(10);
++
++  const itinerary = buildItinerary({
++    circuit: options.circuit
++      ? {
++          morningPlan: options.circuit.morningPlan,
++          afternoonPlan: options.circuit.afternoonPlan,
++          eveningPlan: options.circuit.eveningPlan,
++          nightPlan: options.circuit.nightPlan,
++          verificationStatus: options.circuit.verificationStatus,
++        }
++      : null,
++    experiences: detail.experiences,
++    attractions: options.attractions,
++    hasStay: booking.accommodationId !== null,
++  });
++
++  const timeline = buildStatusTimeline(booking.status);
++  const financials = getBookingFinancials(booking);
++  const stopped = isStoppedStatus(booking.status);
++
++  const slotLabel: Record<string, string> = {
++    morning: "Morning",
++    afternoon: "Afternoon",
++    evening: "Evening",
++    night: "Night",
++  };
++
++  return (
++    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
++      <Link
++        href="/bookings"
++        className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-forest hover:underline"
++      >
++        <ArrowLeft className="h-3.5 w-3.5" />
++        {t.tourist.detail.backToList}
++      </Link>
++
++      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
++        <h1 className="font-serif text-2xl font-bold text-foreground">
++          {booking.bookingReference}
++        </h1>
++        <Badge variant={stopped ? "neutral" : "forest"}>
++          {booking.status.replace(/_/g, " ")}
++        </Badge>
++      </div>
++
++      <p className="mb-6 text-sm text-muted-foreground">
++        {formatLocalizedDate(booking.arrivalDate, locale)} →{" "}
++        {formatLocalizedDate(booking.departureDate, locale)} · {booking.visitorCount}{" "}
++        {t.tourist.book.visitors.toLowerCase()}
++      </p>
++
++      {stopped ? (
++        <Alert variant="warning" className="mb-6">
++          {booking.status === "cancelled" ? t.tourist.detail.cancel : booking.status}
++        </Alert>
++      ) : null}
++
++      <div className="space-y-6">
++        <Card>
++          <CardHeader>
++            <CardTitle className="text-base">{t.tourist.detail.timeline}</CardTitle>
++          </CardHeader>
++          <CardContent>
++            <ol className="space-y-2 text-sm">
++              {timeline.map((step) => (
++                <li key={step.status} className="flex items-center gap-2">
++                  <span
++                    aria-hidden
++                    className={
++                      step.state === "done"
++                        ? "h-2 w-2 rounded-full bg-forest"
++                        : step.state === "current"
++                          ? "h-2 w-2 rounded-full bg-terracotta"
++                          : "h-2 w-2 rounded-full bg-border"
++                    }
++                  />
++                  <span
++                    className={
++                      step.state === "current"
++                        ? "font-semibold text-foreground"
++                        : "text-muted-foreground"
++                    }
++                  >
++                    {step.status.replace(/_/g, " ")}
++                  </span>
++                </li>
++              ))}
++            </ol>
++          </CardContent>
++        </Card>
++
++        <Card>
++          <CardHeader>
++            <CardTitle className="text-base">{t.tourist.detail.itinerary}</CardTitle>
++          </CardHeader>
++          <CardContent className="space-y-3 text-sm">
++            {itinerary.map((stop) => (
++              <div key={stop.slot} className="border-b border-border pb-2 last:border-0">
++                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
++                  {slotLabel[stop.slot]}
++                </p>
++                <p className="font-medium text-foreground">{stop.title}</p>
++                {stop.detail ? (
++                  <p className="text-xs text-muted-foreground">{stop.detail}</p>
++                ) : null}
++                {!stop.isVerified ? (
++                  <p className="text-xs text-terracotta-deep">{t.tourist.detail.pending}</p>
++                ) : null}
++              </div>
++            ))}
++            {!itineraryIsFullyVerified(itinerary) ? (
++              <p className="text-xs text-muted-foreground">{t.tourist.book.priceNote}</p>
++            ) : null}
++          </CardContent>
++        </Card>
++
++        <Card>
++          <CardHeader>
++            <CardTitle className="text-base">{t.tourist.detail.selection}</CardTitle>
++          </CardHeader>
++          <CardContent className="space-y-2 text-sm text-muted-foreground">
++            {detail.experiences.length === 0 && detail.food.length === 0 ? (
++              <p>—</p>
++            ) : null}
++            {detail.experiences.map((experience) => (
++              <p key={experience.titleEn}>
++                {experience.titleEn} · {experience.participantCount}
++              </p>
++            ))}
++            {detail.food.map((meal) => (
++              <p key={meal.name}>
++                {meal.name} · ×{meal.mealCount}
++              </p>
++            ))}
++          </CardContent>
++        </Card>
++
++        <Card>
++          <CardHeader>
++            <CardTitle className="text-base">{t.tourist.detail.breakdown}</CardTitle>
++          </CardHeader>
++          <CardContent className="text-sm">
++            <ul className="space-y-1">
++              {financials.lines.map((line) => (
++                <li key={line.key} className="flex justify-between gap-4">
++                  <span className="text-muted-foreground">{line.label}</span>
++                  <span className="font-medium text-foreground">
++                    {formatLocalizedCurrencyINR(line.amountInr, locale)}
++                  </span>
++                </li>
++              ))}
++            </ul>
++            <p className="mt-3 flex justify-between gap-4 border-t border-border pt-2 font-semibold">
++              <span>{t.farmer.earnings.total}</span>
++              <span>{formatLocalizedCurrencyINR(financials.totalInr, locale)}</span>
++            </p>
++            <p className="mt-2 text-xs text-muted-foreground">{t.tourist.detail.pending}</p>
++            <Alert variant="info" className="mt-3">
++              {t.tourist.detail.sandboxNote}
++            </Alert>
++          </CardContent>
++        </Card>
++
++        <Card>
++          <CardHeader>
++            <CardTitle className="text-base">{t.tourist.detail.mitra}</CardTitle>
++          </CardHeader>
++          <CardContent className="text-sm text-muted-foreground">
++            {detail.mitraAssigned
++              ? t.tourist.detail.mitraAssigned
++              : t.tourist.detail.mitraPending}
++          </CardContent>
++        </Card>
++
++        <Card>
++          <CardHeader>
++            <CardTitle className="text-base">{t.tourist.detail.notifications}</CardTitle>
++          </CardHeader>
++          <CardContent className="space-y-2 text-sm">
++            {notifications.length === 0 ? (
++              <p className="text-muted-foreground">{t.tourist.detail.noNotifications}</p>
++            ) : (
++              notifications
++                .filter((note) => note.bookingId === booking.id)
++                .map((note) => (
++                  <div key={note.id} className="border-b border-border pb-2 last:border-0">
++                    <p className="font-medium text-foreground">{note.title}</p>
++                    <p className="text-muted-foreground">{note.body}</p>
++                    <p className="text-xs text-muted-foreground">
++                      {formatLocalizedDate(note.createdAt, locale)}
++                    </p>
++                  </div>
++                ))
++            )}
++          </CardContent>
++        </Card>
++
++        {!stopped ? <CancelBookingForm bookingReference={booking.bookingReference} /> : null}
++      </div>
++    </main>
++  );
++}
++
++export default function Page({ params }: { params: Promise<{ reference: string }> }) {
++  return (
++    <Suspense
++      fallback={
++        <div className="mx-auto max-w-3xl px-4 py-16 text-sm text-muted-foreground">
++          Loading booking…
++        </div>
++      }
++    >
++      <BookingDetailRoute params={params} />
++    </Suspense>
++  );
++}
++
++async function BookingDetailRoute({ params }: { params: Promise<{ reference: string }> }) {
++  const { reference } = await params;
++  return <BookingDetail reference={reference} />;
++}
+diff --git a/app/(tourist)/bookings/page.tsx b/app/(tourist)/bookings/page.tsx
+new file mode 100644
+index 0000000..9e154e3
+--- /dev/null
++++ b/app/(tourist)/bookings/page.tsx
+@@ -0,0 +1,93 @@
++import { Suspense } from "react";
++import Link from "next/link";
++import { Badge } from "@/components/ui/badge";
++import { buttonVariants } from "@/components/ui/button";
++import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
++import { Alert } from "@/components/ui/alert";
++import { requirePortalRole } from "@/lib/rbac/guards";
++import { getServerLocale } from "@/lib/i18n/locale-cookie";
++import { getDictionary } from "@/lib/i18n/get-dictionary";
++import { formatLocalizedDate } from "@/lib/i18n/format";
++import { listVisibleBookings } from "@/features/bookings/repository";
++
++async function MyTrips() {
++  const ctx = await requirePortalRole(
++    ["tourist", "farmer", "host", "field_admin", "super_admin"],
++    "/bookings"
++  );
++  const locale = await getServerLocale();
++  const t = getDictionary(locale);
++
++  const bookings = await listVisibleBookings();
++  const mine = bookings.filter(
++    (booking) => booking.touristUserId === ctx.userId
++  );
++
++  return (
++    <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
++      <h1 className="font-serif text-3xl font-bold text-foreground">
++        {t.tourist.list.title}
++      </h1>
++      <p className="mt-1 mb-6 text-sm text-muted-foreground">{t.tourist.list.subtitle}</p>
++
++      {mine.length === 0 ? (
++        <div className="space-y-4">
++          <Alert variant="info">{t.tourist.list.empty}</Alert>
++          <Link href="/" className={buttonVariants({ variant: "outline" })}>
++            {t.tourist.list.browse}
++          </Link>
++        </div>
++      ) : (
++        <div className="space-y-4">
++          {mine.map((booking) => (
++            <Card key={booking.id}>
++              <CardHeader>
++                <div className="flex flex-wrap items-center justify-between gap-2">
++                  <CardTitle className="text-base">{booking.bookingReference}</CardTitle>
++                  <Badge
++                    variant={
++                      booking.status === "cancelled"
++                        ? "neutral"
++                        : booking.status === "awaiting_host_response"
++                          ? "gold"
++                          : "forest"
++                    }
++                  >
++                    {booking.status.replace(/_/g, " ")}
++                  </Badge>
++                </div>
++              </CardHeader>
++              <CardContent className="text-sm text-muted-foreground">
++                <p>
++                  {formatLocalizedDate(booking.arrivalDate, locale)} →{" "}
++                  {formatLocalizedDate(booking.departureDate, locale)} ·{" "}
++                  {booking.visitorCount} {t.tourist.book.visitors.toLowerCase()}
++                </p>
++                <Link
++                  href={`/bookings/${booking.bookingReference}`}
++                  className="mt-2 inline-block text-xs font-semibold text-forest hover:underline"
++                >
++                  {t.tourist.detail.title} →
++                </Link>
++              </CardContent>
++            </Card>
++          ))}
++        </div>
++      )}
++    </main>
++  );
++}
++
++export default function Page() {
++  return (
++    <Suspense
++      fallback={
++        <div className="mx-auto max-w-4xl px-4 py-16 text-sm text-muted-foreground">
++          Loading your trips…
++        </div>
++      }
++    >
++      <MyTrips />
++    </Suspense>
++  );
++}
+diff --git a/app/(tourist)/villages/[slug]/book/page.tsx b/app/(tourist)/villages/[slug]/book/page.tsx
+new file mode 100644
+index 0000000..a9d00ab
+--- /dev/null
++++ b/app/(tourist)/villages/[slug]/book/page.tsx
+@@ -0,0 +1,101 @@
++import { Suspense } from "react";
++import { notFound } from "next/navigation";
++import Link from "next/link";
++import { ArrowLeft } from "lucide-react";
++import { getPublishedVillageBySlug } from "@/features/villages/repository";
++import { getVillageBookingOptions } from "@/features/tourist/repository";
++import { BookingRequestForm } from "@/features/bookings/BookingRequestForm";
++import { getServerLocale } from "@/lib/i18n/locale-cookie";
++import { getDictionary } from "@/lib/i18n/get-dictionary";
++import { formatLocalizedCurrencyINR } from "@/lib/i18n/format";
++import { requirePortalRole } from "@/lib/rbac/guards";
++import { Alert } from "@/components/ui/alert";
++
++async function BookVillage({ params }: { params: Promise<{ slug: string }> }) {
++  const { slug } = await params;
++  const locale = await getServerLocale();
++  const t = getDictionary(locale);
++
++  // A visitor must be signed in before a request can be attributed to them.
++  await requirePortalRole(
++    ["tourist", "farmer", "host", "field_admin", "super_admin"],
++    `/villages/${slug}/book`
++  );
++
++  const { village } = await getPublishedVillageBySlug(slug);
++  if (!village) notFound();
++
++  const options = await getVillageBookingOptions(village.id);
++
++  const hosts = options.custodians.map((custodian) => ({
++    id: custodian.id,
++    label: custodian.farmName ?? custodian.agriculturalSpeciality,
++    meta: custodian.languagesSpoken.join(", "),
++  }));
++
++  const experiences = options.experiences.map((experience) => ({
++    id: experience.id,
++    label: experience.titleEn,
++    meta:
++      experience.pricePerPersonInr !== null && experience.isPriceVerified
++        ? formatLocalizedCurrencyINR(experience.pricePerPersonInr, locale)
++        : t.tourist.detail.pending,
++  }));
++
++  const stays = options.stays.map((stay) => ({
++    id: stay.id,
++    label: stay.name,
++    meta:
++      stay.nightlyRateInr !== null && stay.isPriceVerified
++        ? formatLocalizedCurrencyINR(stay.nightlyRateInr, locale)
++        : t.tourist.detail.pending,
++  }));
++
++  const food = options.food.map((meal) => ({
++    id: meal.id,
++    label: meal.name,
++    meta: meal.mealType,
++  }));
++
++  return (
++    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
++      <Link
++        href={`/villages/${slug}`}
++        className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-forest hover:underline"
++      >
++        <ArrowLeft className="h-3.5 w-3.5" />
++        {village.nameEn}
++      </Link>
++
++      {hosts.length === 0 ? (
++        <Alert variant="warning" className="mb-4">
++          {t.tourist.discover.none}
++        </Alert>
++      ) : null}
++
++      <BookingRequestForm
++        villageId={village.id}
++        villageName={village.nameEn}
++        locale={locale}
++        hosts={hosts}
++        experiences={experiences}
++        stays={stays}
++        food={food}
++      />
++    </main>
++  );
++}
++
++export default function Page({ params }: { params: Promise<{ slug: string }> }) {
++  return (
++    <Suspense
++      fallback={
++        <div className="mx-auto max-w-3xl px-4 py-16 text-sm text-muted-foreground">
++          Loading the request form…
++        </div>
++      }
++    >
++      <BookVillage params={params} />
++    </Suspense>
++  );
++}
+diff --git a/app/(tourist)/villages/[slug]/page.tsx b/app/(tourist)/villages/[slug]/page.tsx
+index 562131b..caf7712 100644
+--- a/app/(tourist)/villages/[slug]/page.tsx
++++ b/app/(tourist)/villages/[slug]/page.tsx
+@@ -2,6 +2,9 @@ import { Suspense } from "react";
+ import { notFound } from "next/navigation";
+ import { getPublishedVillageBySlug } from "@/features/villages/repository";
+ import { VillageDetailView } from "@/features/villages/VillageDetailView";
++import { VillageOfferingSection } from "@/features/villages/VillageOfferingSection";
++import { getVillageBookingOptions } from "@/features/tourist/repository";
++import { getServerLocale } from "@/lib/i18n/locale-cookie";
+ 
+ async function VillageDetailContent({
+   params,
+@@ -15,7 +18,20 @@ async function VillageDetailContent({
+     notFound();
+   }
+ 
+-  return <VillageDetailView village={village} dataSource={source} />;
++  const locale = await getServerLocale();
++  const options = await getVillageBookingOptions(village.id);
++
++  return (
++    <>
++      <VillageDetailView village={village} dataSource={source} />
++      <VillageOfferingSection
++        villageId={village.id}
++        slug={slug}
++        locale={locale}
++        options={options}
++      />
++    </>
++  );
+ }
+ 
+ export default function VillagePage({
+diff --git a/features/bookings/BookingRequestForm.tsx b/features/bookings/BookingRequestForm.tsx
+new file mode 100644
+index 0000000..a047244
+--- /dev/null
++++ b/features/bookings/BookingRequestForm.tsx
+@@ -0,0 +1,337 @@
++"use client";
++
++import { useActionState, useState, useTransition } from "react";
++import { Alert } from "@/components/ui/alert";
++import { Button } from "@/components/ui/button";
++import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
++import { Input, Label } from "@/components/ui/input";
++import { useTranslation } from "@/hooks/useTranslation";
++import type { SupportedLocale } from "@/types/i18n";
++import type { CapacitySnapshot } from "@/types/domain";
++import {
++  cancelBookingAction,
++  checkAvailabilityAction,
++  createBookingRequestAction,
++  type BookingActionState,
++} from "./actions";
++
++const INITIAL: BookingActionState = {};
++
++const fieldClass =
++  "flex h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/40";
++
++export interface BookingOption {
++  id: string;
++  label: string;
++  meta?: string;
++}
++
++export interface BookingFormProps {
++  villageId: string;
++  villageName: string;
++  locale: SupportedLocale;
++  hosts: BookingOption[];
++  experiences: BookingOption[];
++  stays: BookingOption[];
++  food: BookingOption[];
++}
++
++export function BookingRequestForm({
++  villageId,
++  villageName,
++  locale,
++  hosts,
++  experiences,
++  stays,
++  food,
++}: BookingFormProps) {
++  const { t } = useTranslation();
++  const copy = t.tourist.book;
++
++  const [state, action, pending] = useActionState(createBookingRequestAction, INITIAL);
++  const [availability, setAvailability] = useState<CapacitySnapshot[] | null>(null);
++  const [checked, setChecked] = useState(false);
++  const [checking, startChecking] = useTransition();
++
++  const [arrival, setArrival] = useState("");
++  const [departure, setDeparture] = useState("");
++  const [hostId, setHostId] = useState(hosts[0]?.id ?? "");
++
++  function onCheck() {
++    if (!arrival || !departure) return;
++    startChecking(async () => {
++      const snapshot = await checkAvailabilityAction(
++        villageId,
++        arrival,
++        departure,
++        hostId || null
++      );
++      setAvailability(snapshot);
++      setChecked(true);
++    });
++  }
++
++  const blockedNights = (availability ?? []).filter(
++    (night) => night.isBlocked || (night.remaining !== null && night.remaining < 1)
++  );
++
++  return (
++    <Card>
++      <CardHeader>
++        <CardTitle>
++          {copy.title} · {villageName}
++        </CardTitle>
++      </CardHeader>
++      <CardContent>
++        <p className="mb-4 text-sm text-muted-foreground">{copy.subtitle}</p>
++
++        <form action={action} className="space-y-5">
++          <input type="hidden" name="villageId" value={villageId} />
++
++          {hosts.length > 0 ? (
++            <div className="space-y-1.5">
++              <Label htmlFor="host">{t.tourist.discover.custodians}</Label>
++              <select
++                id="host"
++                name="farmerId"
++                className={fieldClass}
++                value={hostId}
++                onChange={(event) => setHostId(event.target.value)}
++              >
++                {hosts.map((host) => (
++                  <option key={host.id} value={host.id}>
++                    {host.label}
++                    {host.meta ? ` · ${host.meta}` : ""}
++                  </option>
++                ))}
++              </select>
++            </div>
++          ) : null}
++
++          <fieldset className="space-y-3">
++            <legend className="text-sm font-medium text-foreground">{copy.dates}</legend>
++            <div className="grid gap-4 sm:grid-cols-2">
++              <div className="space-y-1.5">
++                <Label htmlFor="arrival">{copy.arrival}</Label>
++                <Input
++                  id="arrival"
++                  name="arrivalDate"
++                  type="date"
++                  required
++                  value={arrival}
++                  onChange={(event) => {
++                    setArrival(event.target.value);
++                    setChecked(false);
++                  }}
++                />
++              </div>
++              <div className="space-y-1.5">
++                <Label htmlFor="departure">{copy.departure}</Label>
++                <Input
++                  id="departure"
++                  name="departureDate"
++                  type="date"
++                  required
++                  value={departure}
++                  onChange={(event) => {
++                    setDeparture(event.target.value);
++                    setChecked(false);
++                  }}
++                />
++              </div>
++            </div>
++
++            <div className="flex flex-wrap items-center gap-3">
++              <Button
++                type="button"
++                variant="outline"
++                size="sm"
++                onClick={onCheck}
++                disabled={checking || !arrival || !departure}
++              >
++                {checking ? copy.checking : copy.check}
++              </Button>
++              {checked ? (
++                blockedNights.length === 0 ? (
++                  <span className="text-sm font-semibold text-forest">{copy.available}</span>
++                ) : (
++                  <span className="text-sm font-semibold text-terracotta-deep">
++                    {copy.unavailable}
++                  </span>
++                )
++              ) : null}
++            </div>
++
++            {checked && availability ? (
++              <ul className="space-y-1 text-xs text-muted-foreground">
++                {availability.map((night) => (
++                  <li key={night.holdDate} className="flex justify-between gap-4">
++                    <span>{night.holdDate}</span>
++                    <span>
++                      {night.isBlocked
++                        ? copy.unavailable
++                        : night.remaining === null
++                          ? copy.available
++                          : `${night.remaining} / ${night.capacity ?? "—"}`}
++                    </span>
++                  </li>
++                ))}
++              </ul>
++            ) : null}
++          </fieldset>
++
++          <div className="space-y-1.5">
++            <Label htmlFor="visitors">{copy.visitors}</Label>
++            <Input
++              id="visitors"
++              name="visitorCount"
++              type="number"
++              min="1"
++              max="20"
++              defaultValue="2"
++              required
++            />
++          </div>
++
++          {experiences.length > 0 ? (
++            <fieldset className="space-y-2">
++              <legend className="text-sm font-medium text-foreground">
++                {copy.experiences}
++              </legend>
++              {experiences.map((experience) => (
++                <label key={experience.id} className="flex items-start gap-2 text-sm">
++                  <input
++                    type="checkbox"
++                    name="experienceIds"
++                    value={experience.id}
++                    className="mt-0.5 h-4 w-4"
++                  />
++                  <span>
++                    {experience.label}
++                    {experience.meta ? (
++                      <span className="ml-1 text-xs text-muted-foreground">
++                        ({experience.meta})
++                      </span>
++                    ) : null}
++                  </span>
++                </label>
++              ))}
++            </fieldset>
++          ) : null}
++
++          {stays.length > 0 ? (
++            <div className="space-y-1.5">
++              <Label htmlFor="stay">{copy.stay}</Label>
++              <select id="stay" name="accommodationId" className={fieldClass} defaultValue="">
++                <option value="">{copy.noStay}</option>
++                {stays.map((stay) => (
++                  <option key={stay.id} value={stay.id}>
++                    {stay.label}
++                    {stay.meta ? ` · ${stay.meta}` : ""}
++                  </option>
++                ))}
++              </select>
++            </div>
++          ) : null}
++
++          {food.length > 0 ? (
++            <fieldset className="space-y-2">
++              <legend className="text-sm font-medium text-foreground">{copy.food}</legend>
++              {food.map((meal) => (
++                <label key={meal.id} className="flex items-start gap-2 text-sm">
++                  <input
++                    type="checkbox"
++                    name="foodIds"
++                    value={meal.id}
++                    className="mt-0.5 h-4 w-4"
++                  />
++                  <span>
++                    {meal.label}
++                    {meal.meta ? (
++                      <span className="ml-1 text-xs text-muted-foreground">
++                        ({meal.meta})
++                      </span>
++                    ) : null}
++                  </span>
++                </label>
++              ))}
++            </fieldset>
++          ) : null}
++
++          <div className="space-y-1.5">
++            <Label htmlFor="language">{copy.language}</Label>
++            <select
++              id="language"
++              name="preferredLanguage"
++              className={fieldClass}
++              defaultValue={locale}
++            >
++              <option value="en">English</option>
++              <option value="ta">தமிழ்</option>
++              <option value="hi">हिन्दी</option>
++            </select>
++          </div>
++
++          <label className="flex items-center gap-2 text-sm">
++            <input
++              type="checkbox"
++              name="languageAssistanceRequired"
++              className="h-4 w-4"
++            />
++            {copy.assistance}
++          </label>
++
++          <div className="space-y-1.5">
++            <Label htmlFor="dietary">{copy.dietary}</Label>
++            <Input id="dietary" name="dietaryNotes" maxLength={500} />
++          </div>
++
++          <div className="space-y-1.5">
++            <Label htmlFor="requests">{copy.requests}</Label>
++            <textarea
++              id="requests"
++              name="specialRequests"
++              rows={3}
++              maxLength={1000}
++              className="w-full rounded-lg border border-border bg-surface-elevated px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/40"
++            />
++          </div>
++
++          <Alert variant="info">{copy.sandbox}</Alert>
++          <p className="text-xs text-muted-foreground">{copy.hostNote}</p>
++
++          <Button type="submit" disabled={pending || (checked && blockedNights.length > 0)}>
++            {copy.submit}
++          </Button>
++
++          {state.error ? (
++            <Alert variant="error">{state.error}</Alert>
++          ) : state.successMessage ? (
++            <Alert variant="success">{state.successMessage}</Alert>
++          ) : null}
++        </form>
++      </CardContent>
++    </Card>
++  );
++}
++
++export function CancelBookingForm({ bookingReference }: { bookingReference: string }) {
++  const { t } = useTranslation();
++  const copy = t.tourist.detail;
++  const [state, action, pending] = useActionState(cancelBookingAction, INITIAL);
++
++  return (
++    <form action={action} className="mt-4 space-y-2">
++      <input type="hidden" name="bookingReference" value={bookingReference} />
++      <Input name="reason" placeholder={copy.cancelReason} minLength={5} maxLength={400} required />
++      <Button type="submit" size="sm" variant="outline" disabled={pending}>
++        {copy.cancel}
++      </Button>
++      {state.error ? (
++        <p className="text-xs text-terracotta-deep">{state.error}</p>
++      ) : state.successMessage ? (
++        <p className="text-xs text-forest">{state.successMessage}</p>
++      ) : null}
++    </form>
++  );
++}
+diff --git a/features/bookings/actions.ts b/features/bookings/actions.ts
+index 1262dc1..d4ad05b 100644
+--- a/features/bookings/actions.ts
++++ b/features/bookings/actions.ts
+@@ -27,10 +27,11 @@ const HOST_ROLES = ["farmer", "host", "field_admin", "super_admin"] as const;
+ export async function checkAvailabilityAction(
+   villageId: string,
+   arrivalDate: string,
+-  departureDate: string
++  departureDate: string,
++  farmerId?: string | null
+ ) {
+   await requirePortalRole([...TOURIST_ROLES], "/");
+-  return getCapacitySnapshot(villageId, arrivalDate, departureDate);
++  return getCapacitySnapshot(villageId, arrivalDate, departureDate, farmerId ?? null);
+ }
+ 
+ export async function createBookingRequestAction(
+@@ -57,6 +58,12 @@ export async function createBookingRequestAction(
+     return { error: parsed.error.issues[0]?.message ?? "Check the booking details." };
+   }
+ 
++  // Selected line items arrive as repeated form fields. The visitor count is
++  // used as the participant count for each experience, and one meal per
++  // selection; both are recorded, never priced.
++  const experienceIds = formData.getAll("experienceIds").map(String).filter(Boolean);
++  const foodIds = formData.getAll("foodIds").map(String).filter(Boolean);
++
+   const result = await createBookingRequest({
+     villageId: parsed.data.villageId,
+     farmerId: parsed.data.farmerId || null,
+@@ -69,6 +76,13 @@ export async function createBookingRequestAction(
+     languageAssistanceRequired: parsed.data.languageAssistanceRequired === "on",
+     dietaryNotes: parsed.data.dietaryNotes || null,
+     specialRequests: parsed.data.specialRequests || null,
++    selections: {
++      experiences: experienceIds.map((experienceId) => ({
++        experienceId,
++        participantCount: parsed.data.visitorCount,
++      })),
++      food: foodIds.map((foodOfferingId) => ({ foodOfferingId, mealCount: 1 })),
++    },
+   });
+ 
+   if (!result.ok) {
+diff --git a/features/bookings/repository.ts b/features/bookings/repository.ts
+index 8325766..99234b5 100644
+--- a/features/bookings/repository.ts
++++ b/features/bookings/repository.ts
+@@ -101,6 +101,11 @@ export function generateBookingReference(now = new Date()): string {
+   return `MV-${stamp}-${random}`;
+ }
+ 
++export interface BookingSelections {
++  experiences: { experienceId: string; participantCount: number }[];
++  food: { foodOfferingId: string; mealCount: number }[];
++}
++
+ export interface CreateBookingInput {
+   villageId: string;
+   farmerId: string | null;
+@@ -113,6 +118,7 @@ export interface CreateBookingInput {
+   languageAssistanceRequired: boolean;
+   dietaryNotes: string | null;
+   specialRequests: string | null;
++  selections?: BookingSelections;
+ }
+ 
+ /**
+@@ -160,7 +166,61 @@ export async function createBookingRequest(
+     return failure(classified.message, classified.code);
+   }
+ 
+-  return success(mapBookingRow(data));
++  const booking = mapBookingRow(data);
++
++  // Line items are written after the booking so the insert guard has already
++  // fixed the tourist and the status. A failure here is reported, never hidden:
++  // the request exists, but the visitor must know what is missing from it.
++  if (input.selections) {
++    const attached = await attachSelections(booking.id, input.selections);
++    if (!attached.ok) {
++      return failure(
++        `Request ${booking.bookingReference} was created, but its selections could not be saved: ${attached.error}`,
++        "selection_failed"
++      );
++    }
++  }
++
++  return success(booking);
++}
++
++async function attachSelections(
++  bookingId: string,
++  selections: BookingSelections
++): Promise<{ ok: true } | { ok: false; error: string }> {
++  const supabase = await createSupabaseServerClient();
++  if (!supabase) {
++    return { ok: false, error: "Supabase is not configured." };
++  }
++
++  if (selections.experiences.length > 0) {
++    const { error } = await supabase.from("booking_experiences").insert(
++      selections.experiences.map((item) => ({
++        booking_id: bookingId,
++        experience_id: item.experienceId,
++        participant_count: item.participantCount,
++        unit_price_inr: 0,
++        line_total_inr: 0,
++      }))
++    );
++
++    if (error) return { ok: false, error: error.message };
++  }
++
++  if (selections.food.length > 0) {
++    const { error } = await supabase.from("booking_food_selections").insert(
++      selections.food.map((item) => ({
++        booking_id: bookingId,
++        food_offering_id: item.foodOfferingId,
++        meal_count: item.mealCount,
++        unit_price_inr: 0,
++      }))
++    );
++
++    if (error) return { ok: false, error: error.message };
++  }
++
++  return { ok: true };
+ }
+ 
+ export async function getBookingByReference(
+@@ -317,7 +377,8 @@ export function getBookingFinancials(booking: Booking): BookingFinancials {
+ export async function getCapacitySnapshot(
+   villageId: string,
+   arrivalDate: string,
+-  departureDate: string
++  departureDate: string,
++  farmerId?: string | null
+ ): Promise<CapacitySnapshot[]> {
+   const supabase = await createSupabaseServerClient();
+   if (!supabase) return [];
+@@ -326,6 +387,7 @@ export async function getCapacitySnapshot(
+     p_village_id: villageId,
+     p_from: arrivalDate,
+     p_to: departureDate,
++    p_farmer_id: farmerId ?? null,
+   });
+ 
+   if (error || !data) return [];
+@@ -340,3 +402,78 @@ export async function getCapacitySnapshot(
+ }
+ 
+ export { stayNights };
++
++export interface BookingDetailLine {
++  titleEn: string;
++  participantCount: number;
++}
++
++export interface BookingDetail {
++  booking: Booking;
++  experiences: BookingDetailLine[];
++  food: { name: string; mealCount: number }[];
++  mitraAssigned: boolean;
++  assignmentStatus: string | null;
++}
++
++/**
++ * One booking with its line items. Row Level Security decides whether this
++ * caller may see it at all; a booking that is not theirs returns null.
++ */
++export async function getBookingDetail(
++  reference: string
++): Promise<BookingDetail | null> {
++  const supabase = await createSupabaseServerClient();
++  if (!supabase) return null;
++
++  const booking = await getBookingByReference(reference);
++  if (!booking) return null;
++
++  const [experienceRows, foodRows, assignmentRows] = await Promise.all([
++    supabase
++      .from("booking_experiences")
++      .select("experience_id, participant_count")
++      .eq("booking_id", booking.id),
++    supabase
++      .from("booking_food_selections")
++      .select("food_offering_id, meal_count")
++      .eq("booking_id", booking.id),
++    supabase
++      .from("booking_assignments")
++      .select("status, assignment_type")
++      .eq("booking_id", booking.id),
++  ]);
++
++  const experienceIds = (experienceRows.data ?? []).map((row) => row.experience_id);
++  const foodIds = (foodRows.data ?? []).map((row) => row.food_offering_id);
++
++  const [experienceTitles, foodNames] = await Promise.all([
++    experienceIds.length > 0
++      ? supabase.from("village_experiences").select("id, title_en").in("id", experienceIds)
++      : Promise.resolve({ data: [] as { id: string; title_en: string }[] }),
++    foodIds.length > 0
++      ? supabase.from("food_offerings").select("id, name").in("id", foodIds)
++      : Promise.resolve({ data: [] as { id: string; name: string }[] }),
++  ]);
++
++  const titleById = new Map(
++    (experienceTitles.data ?? []).map((row) => [row.id, row.title_en])
++  );
++  const nameById = new Map((foodNames.data ?? []).map((row) => [row.id, row.name]));
++
++  const assignments = assignmentRows.data ?? [];
++
++  return {
++    booking,
++    experiences: (experienceRows.data ?? []).map((row) => ({
++      titleEn: titleById.get(row.experience_id) ?? "Experience",
++      participantCount: row.participant_count,
++    })),
++    food: (foodRows.data ?? []).map((row) => ({
++      name: nameById.get(row.food_offering_id) ?? "Meal",
++      mealCount: row.meal_count,
++    })),
++    mitraAssigned: assignments.length > 0,
++    assignmentStatus: assignments[0]?.status ?? null,
++  };
++}
+diff --git a/features/tourist/repository.ts b/features/tourist/repository.ts
+new file mode 100644
+index 0000000..359b73c
+--- /dev/null
++++ b/features/tourist/repository.ts
+@@ -0,0 +1,223 @@
++import "server-only";
++import { createSupabaseServerClient } from "@/lib/supabase/server";
++import type { Database } from "@/types/database";
++import type {
++  Accommodation,
++  Attraction,
++  FoodOffering,
++  MicroCircuit,
++  VillageExperience,
++} from "@/types/domain";
++
++type ExperienceRow = Database["public"]["Tables"]["village_experiences"]["Row"];
++type AccommodationRow = Database["public"]["Tables"]["accommodations"]["Row"];
++type FoodRow = Database["public"]["Tables"]["food_offerings"]["Row"];
++type AttractionRow = Database["public"]["Tables"]["attractions"]["Row"];
++type CircuitRow = Database["public"]["Tables"]["micro_circuits"]["Row"];
++
++export interface PublicCustodian {
++  id: string;
++  farmName: string | null;
++  agriculturalSpeciality: string;
++  languagesSpoken: string[];
++  photographyAllowed: boolean;
++  maxVisitorsPerSession: number | null;
++}
++
++export interface VillageBookingOptions {
++  experiences: VillageExperience[];
++  stays: Accommodation[];
++  food: FoodOffering[];
++  circuit: MicroCircuit | null;
++  attractions: Attraction[];
++  custodians: PublicCustodian[];
++}
++
++function mapExperience(row: ExperienceRow): VillageExperience {
++  return {
++    id: row.id,
++    villageId: row.village_id,
++    farmerId: row.farmer_id,
++    slug: row.slug,
++    titleEn: row.title_en,
++    titleTa: row.title_ta,
++    titleHi: row.title_hi,
++    category: row.category,
++    descriptionEn: row.description_en,
++    descriptionTa: row.description_ta,
++    descriptionHi: row.description_hi,
++    durationHours: Number(row.duration_hours),
++    maxParticipants: row.max_participants,
++    pricePerPersonInr:
++      row.price_per_person_inr === null ? null : Number(row.price_per_person_inr),
++    isPriceVerified: row.is_price_verified,
++    photographyAllowed: row.photography_allowed,
++    requiresMitraTranslation: row.requires_mitra_translation,
++    seasonalNotes: row.seasonal_notes,
++    imageUrl: row.image_url,
++    verificationStatus: row.verification_status,
++    isActive: row.is_active,
++  };
++}
++
++function mapStay(row: AccommodationRow): Accommodation {
++  return {
++    id: row.id,
++    villageId: row.village_id,
++    hostId: row.host_id,
++    slug: row.slug,
++    name: row.name,
++    accommodationType: row.accommodation_type,
++    description: row.description,
++    maxGuests: row.max_guests,
++    nightlyRateInr: row.nightly_rate_inr === null ? null : Number(row.nightly_rate_inr),
++    isPriceVerified: row.is_price_verified,
++    amenities: row.amenities,
++    imageUrl: row.image_url,
++    verificationStatus: row.verification_status,
++    isActive: row.is_active,
++  };
++}
++
++function mapFood(row: FoodRow): FoodOffering {
++  return {
++    id: row.id,
++    villageId: row.village_id,
++    hostUserId: row.host_user_id,
++    name: row.name,
++    mealType: row.meal_type,
++    dietaryTags: row.dietary_tags,
++    description: row.description,
++    pricePerPersonInr:
++      row.price_per_person_inr === null ? null : Number(row.price_per_person_inr),
++    isPriceVerified: row.is_price_verified,
++    imageUrl: row.image_url,
++    verificationStatus: row.verification_status,
++    isActive: row.is_active,
++  };
++}
++
++function mapAttraction(row: AttractionRow): Attraction {
++  return {
++    id: row.id,
++    villageId: row.village_id,
++    name: row.name,
++    category: row.category,
++    description: row.description,
++    distanceKm: row.distance_km === null ? null : Number(row.distance_km),
++    estimatedTravelMinutes: row.estimated_travel_minutes,
++    accessPermissionRequired: row.access_permission_required,
++    accessNotes: row.access_notes,
++    isAuthorizedForTourism: row.is_authorized_for_tourism,
++    latitude: row.latitude === null ? null : Number(row.latitude),
++    longitude: row.longitude === null ? null : Number(row.longitude),
++  };
++}
++
++function mapCircuit(row: CircuitRow): MicroCircuit {
++  return {
++    id: row.id,
++    villageId: row.village_id,
++    slug: row.slug,
++    title: row.title,
++    summary: row.summary,
++    morningPlan: row.morning_plan,
++    afternoonPlan: row.afternoon_plan,
++    eveningPlan: row.evening_plan,
++    nightPlan: row.night_plan,
++    transportNotes: row.transport_notes,
++    additionalPriceInr:
++      row.additional_price_inr === null ? null : Number(row.additional_price_inr),
++    isPriceVerified: row.is_price_verified,
++    verificationStatus: row.verification_status,
++    isActive: row.is_active,
++  };
++}
++
++/**
++ * Everything a tourist may book in one village.
++ *
++ * Row Level Security already hides unverified catalogue rows (migration
++ * 202612140004), and the explicit filters keep the intent readable. Custodians
++ * come from the curated view, never from farmer_profiles, so no internal field
++ * can leak into a public page.
++ */
++export async function getVillageBookingOptions(
++  villageId: string
++): Promise<VillageBookingOptions> {
++  const supabase = await createSupabaseServerClient();
++
++  if (!supabase) {
++    return {
++      experiences: [],
++      stays: [],
++      food: [],
++      circuit: null,
++      attractions: [],
++      custodians: [],
++    };
++  }
++
++  const [experiences, stays, food, circuit, attractions, custodians] =
++    await Promise.all([
++      supabase
++        .from("village_experiences")
++        .select("*")
++        .eq("village_id", villageId)
++        .eq("is_active", true)
++        .eq("verification_status", "verified")
++        .is("deleted_at", null)
++        .order("title_en", { ascending: true }),
++      supabase
++        .from("accommodations")
++        .select("*")
++        .eq("village_id", villageId)
++        .eq("is_active", true)
++        .eq("verification_status", "verified")
++        .is("deleted_at", null)
++        .order("name", { ascending: true }),
++      supabase
++        .from("food_offerings")
++        .select("*")
++        .eq("village_id", villageId)
++        .eq("is_active", true)
++        .eq("verification_status", "verified")
++        .is("deleted_at", null)
++        .order("name", { ascending: true }),
++      supabase
++        .from("micro_circuits")
++        .select("*")
++        .eq("village_id", villageId)
++        .eq("is_active", true)
++        .eq("verification_status", "verified")
++        .order("title", { ascending: true })
++        .limit(1)
++        .maybeSingle(),
++      supabase
++        .from("attractions")
++        .select("*")
++        .eq("village_id", villageId)
++        .eq("is_authorized_for_tourism", true)
++        .order("distance_km", { ascending: true }),
++      supabase
++        .from("village_custodian_public")
++        .select("*")
++        .eq("village_id", villageId),
++    ]);
++
++  return {
++    experiences: (experiences.data ?? []).map(mapExperience),
++    stays: (stays.data ?? []).map(mapStay),
++    food: (food.data ?? []).map(mapFood),
++    circuit: circuit.data ? mapCircuit(circuit.data) : null,
++    attractions: (attractions.data ?? []).map(mapAttraction),
++    custodians: (custodians.data ?? []).map((row) => ({
++      id: row.id,
++      farmName: row.farm_name,
++      agriculturalSpeciality: row.agricultural_speciality,
++      languagesSpoken: row.languages_spoken,
++      photographyAllowed: row.photography_allowed,
++      maxVisitorsPerSession: row.max_visitors_per_session,
++    })),
++  };
++}
+diff --git a/features/villages/VillageOfferingSection.tsx b/features/villages/VillageOfferingSection.tsx
+new file mode 100644
+index 0000000..7610787
+--- /dev/null
++++ b/features/villages/VillageOfferingSection.tsx
+@@ -0,0 +1,202 @@
++import Link from "next/link";
++import { Badge } from "@/components/ui/badge";
++import { buttonVariants } from "@/components/ui/button";
++import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
++import { Alert } from "@/components/ui/alert";
++import { getDictionary } from "@/lib/i18n/get-dictionary";
++import { formatLocalizedCurrencyINR } from "@/lib/i18n/format";
++import type { SupportedLocale } from "@/types/i18n";
++import { listPublishedKnowledgeForVillage } from "@/features/knowledge/repository";
++import type { VillageBookingOptions } from "@/features/tourist/repository";
++
++function priceLabel(
++  priceInr: number | null,
++  isVerified: boolean,
++  locale: SupportedLocale,
++  pendingLabel: string
++): string {
++  if (priceInr === null || !isVerified) return pendingLabel;
++  return formatLocalizedCurrencyINR(priceInr, locale);
++}
++
++/**
++ * What a tourist may book here. Everything shown comes from rows the database
++ * has already filtered to verified and active, and custodian identities come
++ * from the curated view, never from farmer_profiles.
++ */
++export async function VillageOfferingSection({
++  villageId,
++  slug,
++  locale,
++  options,
++}: {
++  villageId: string;
++  slug: string;
++  locale: SupportedLocale;
++  options: VillageBookingOptions;
++}) {
++  const t = getDictionary(locale);
++  const copy = t.tourist.discover;
++  const knowledge = await listPublishedKnowledgeForVillage(villageId);
++
++  const isEmpty =
++    options.experiences.length === 0 &&
++    options.stays.length === 0 &&
++    options.food.length === 0 &&
++    options.custodians.length === 0;
++
++  return (
++    <section className="mx-auto w-full max-w-5xl px-4 pb-16 sm:px-6 lg:px-8">
++      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
++        <h2 className="font-serif text-2xl font-bold text-foreground">
++          {copy.requestVisit}
++        </h2>
++        <Link href={`/villages/${slug}/book`} className={buttonVariants({ size: "lg" })}>
++          {copy.requestVisit}
++        </Link>
++      </div>
++
++      {isEmpty ? <Alert variant="info">{copy.none}</Alert> : null}
++
++      <div className="grid gap-6 md:grid-cols-2">
++        {options.experiences.length > 0 ? (
++          <Card>
++            <CardHeader>
++              <CardTitle className="text-base">{copy.experiences}</CardTitle>
++            </CardHeader>
++            <CardContent className="space-y-3 text-sm">
++              {options.experiences.map((experience) => (
++                <div key={experience.id} className="border-b border-border pb-2 last:border-0">
++                  <p className="font-medium text-foreground">{experience.titleEn}</p>
++                  <p className="text-muted-foreground">{experience.descriptionEn}</p>
++                  <p className="mt-1 text-xs text-muted-foreground">
++                    {experience.durationHours}h ·{" "}
++                    {priceLabel(
++                      experience.pricePerPersonInr,
++                      experience.isPriceVerified,
++                      locale,
++                      t.tourist.detail.pending
++                    )}
++                  </p>
++                </div>
++              ))}
++            </CardContent>
++          </Card>
++        ) : null}
++
++        {options.stays.length > 0 ? (
++          <Card>
++            <CardHeader>
++              <CardTitle className="text-base">{copy.stays}</CardTitle>
++            </CardHeader>
++            <CardContent className="space-y-3 text-sm">
++              {options.stays.map((stay) => (
++                <div key={stay.id} className="border-b border-border pb-2 last:border-0">
++                  <p className="font-medium text-foreground">{stay.name}</p>
++                  <p className="text-muted-foreground">{stay.description}</p>
++                  <p className="mt-1 text-xs text-muted-foreground">
++                    {stay.accommodationType.replace(/_/g, " ")} ·{" "}
++                    {priceLabel(
++                      stay.nightlyRateInr,
++                      stay.isPriceVerified,
++                      locale,
++                      t.tourist.detail.pending
++                    )}
++                  </p>
++                </div>
++              ))}
++            </CardContent>
++          </Card>
++        ) : null}
++
++        {options.food.length > 0 ? (
++          <Card>
++            <CardHeader>
++              <CardTitle className="text-base">{copy.food}</CardTitle>
++            </CardHeader>
++            <CardContent className="space-y-3 text-sm">
++              {options.food.map((meal) => (
++                <div key={meal.id} className="border-b border-border pb-2 last:border-0">
++                  <p className="font-medium text-foreground">{meal.name}</p>
++                  <p className="text-xs text-muted-foreground">
++                    {meal.mealType} ·{" "}
++                    {priceLabel(
++                      meal.pricePerPersonInr,
++                      meal.isPriceVerified,
++                      locale,
++                      t.tourist.detail.pending
++                    )}
++                  </p>
++                </div>
++              ))}
++            </CardContent>
++          </Card>
++        ) : null}
++
++        {options.custodians.length > 0 ? (
++          <Card>
++            <CardHeader>
++              <CardTitle className="text-base">{copy.custodians}</CardTitle>
++            </CardHeader>
++            <CardContent className="space-y-3 text-sm">
++              {options.custodians.map((custodian) => (
++                <div key={custodian.id} className="border-b border-border pb-2 last:border-0">
++                  <p className="font-medium text-foreground">
++                    {custodian.farmName ?? custodian.agriculturalSpeciality}
++                  </p>
++                  <p className="text-xs text-muted-foreground">
++                    {custodian.agriculturalSpeciality}
++                  </p>
++                  <div className="mt-1 flex flex-wrap gap-1">
++                    {custodian.languagesSpoken.map((language) => (
++                      <Badge key={language} variant="neutral">
++                        {language}
++                      </Badge>
++                    ))}
++                  </div>
++                </div>
++              ))}
++            </CardContent>
++          </Card>
++        ) : null}
++
++        {options.attractions.length > 0 ? (
++          <Card>
++            <CardHeader>
++              <CardTitle className="text-base">{copy.attractions}</CardTitle>
++            </CardHeader>
++            <CardContent className="space-y-2 text-sm">
++              {options.attractions.map((attraction) => (
++                <div key={attraction.id} className="flex justify-between gap-3">
++                  <span className="text-foreground">{attraction.name}</span>
++                  <span className="text-xs text-muted-foreground">
++                    {attraction.distanceKm === null ? "—" : `${attraction.distanceKm} km`}
++                  </span>
++                </div>
++              ))}
++            </CardContent>
++          </Card>
++        ) : null}
++
++        {knowledge.length > 0 ? (
++          <Card>
++            <CardHeader>
++              <CardTitle className="text-base">{copy.knowledge}</CardTitle>
++            </CardHeader>
++            <CardContent className="space-y-3 text-sm">
++              {knowledge.map((entry) => (
++                <div key={entry.id} className="border-b border-border pb-2 last:border-0">
++                  <p className="font-medium text-foreground">{entry.titleEn}</p>
++                  <p className="text-muted-foreground">{entry.summary}</p>
++                  <p className="mt-1 text-xs text-muted-foreground">
++                    {t.farmer.knowledge.attribution}: {entry.attributionName}
++                  </p>
++                </div>
++              ))}
++            </CardContent>
++          </Card>
++        ) : null}
++      </div>
++    </section>
++  );
++}
+diff --git a/lib/bookings/itinerary.ts b/lib/bookings/itinerary.ts
+new file mode 100644
+index 0000000..daf1a70
+--- /dev/null
++++ b/lib/bookings/itinerary.ts
+@@ -0,0 +1,186 @@
++import type { VerificationStatus } from "@/types/domain";
++
++export type ItinerarySlot = "morning" | "afternoon" | "evening" | "night";
++
++export interface ItineraryStop {
++  slot: ItinerarySlot;
++  title: string;
++  detail: string | null;
++  source: "circuit" | "experience" | "attraction" | "stay" | "pending";
++  isVerified: boolean;
++}
++
++export interface ItineraryCircuit {
++  morningPlan: string;
++  afternoonPlan: string;
++  eveningPlan: string;
++  nightPlan: string | null;
++  verificationStatus: VerificationStatus;
++}
++
++export interface ItineraryInput {
++  circuit: ItineraryCircuit | null;
++  experiences: { titleEn: string }[];
++  attractions: { name: string; distanceKm: number | null }[];
++  hasStay: boolean;
++}
++
++/**
++ * Builds the four-part day the proposal describes: morning farm and knowledge,
++ * afternoon food and folklore, evening nearby attractions, night a verified stay.
++ *
++ * The village micro-circuit is used only when an administrator has verified it.
++ * Otherwise the slots fall back to what the booking actually contains and the
++ * remaining slots are marked pending — the itinerary never invents a stop.
++ */
++export function buildItinerary({
++  circuit,
++  experiences,
++  attractions,
++  hasStay,
++}: ItineraryInput): ItineraryStop[] {
++  const circuitVerified = circuit?.verificationStatus === "verified";
++
++  const nearest = attractions.find(
++    (attraction) => attraction.distanceKm !== null
++  ) ?? attractions[0];
++
++  const morning: ItineraryStop =
++    circuitVerified && circuit
++      ? {
++          slot: "morning",
++          title: circuit.morningPlan,
++          detail: null,
++          source: "circuit",
++          isVerified: true,
++        }
++      : experiences[0]
++        ? {
++            slot: "morning",
++            title: experiences[0].titleEn,
++            detail: null,
++            source: "experience",
++            isVerified: false,
++          }
++        : {
++            slot: "morning",
++            title: "Farm and knowledge session",
++            detail: "The host confirms the exact activity with you.",
++            source: "pending",
++            isVerified: false,
++          };
++
++  const afternoon: ItineraryStop =
++    circuitVerified && circuit
++      ? {
++          slot: "afternoon",
++          title: circuit.afternoonPlan,
++          detail: null,
++          source: "circuit",
++          isVerified: true,
++        }
++      : {
++          slot: "afternoon",
++          title: "Local meal and community storytelling",
++          detail: "Confirmed with the host after the request is accepted.",
++          source: "pending",
++          isVerified: false,
++        };
++
++  const evening: ItineraryStop =
++    circuitVerified && circuit
++      ? {
++          slot: "evening",
++          title: circuit.eveningPlan,
++          detail: null,
++          source: "circuit",
++          isVerified: true,
++        }
++      : nearest
++        ? {
++            slot: "evening",
++            title: nearest.name,
++            detail:
++              nearest.distanceKm === null
++                ? null
++                : `${nearest.distanceKm} km from the village`,
++            source: "attraction",
++            isVerified: false,
++          }
++        : {
++            slot: "evening",
++            title: "Nearby attraction",
++            detail: "To be confirmed with the host.",
++            source: "pending",
++            isVerified: false,
++          };
++
++  const night: ItineraryStop =
++    circuitVerified && circuit && circuit.nightPlan
++      ? {
++          slot: "night",
++          title: circuit.nightPlan,
++          detail: null,
++          source: "circuit",
++          isVerified: true,
++        }
++      : hasStay
++        ? {
++            slot: "night",
++            title: "Verified stay",
++            detail: null,
++            source: "stay",
++            isVerified: true,
++          }
++        : {
++            slot: "night",
++            title: "Stay not selected",
++            detail: "Choose a stay to complete the day.",
++            source: "pending",
++            isVerified: false,
++          };
++
++  return [morning, afternoon, evening, night];
++}
++
++export function itineraryIsFullyVerified(stops: readonly ItineraryStop[]): boolean {
++  return stops.every((stop) => stop.isVerified);
++}
++
++export interface PriceableItem {
++  priceInr: number | null;
++  isPriceVerified: boolean;
++  quantity: number;
++}
++
++export interface SelectionTotals {
++  /** Sum of prices an administrator has actually verified. */
++  verifiedTotalInr: number;
++  /** Items still awaiting a verified price. */
++  unverifiedCount: number;
++  /** True when nothing can be quoted yet. */
++  quotePending: boolean;
++}
++
++/**
++ * Adds up only verified prices. Anything unverified is counted, never priced:
++ * the platform does not invent a tariff to show a tourist.
++ */
++export function sumVerifiedPrices(items: readonly PriceableItem[]): SelectionTotals {
++  let verifiedTotalInr = 0;
++  let unverifiedCount = 0;
++
++  for (const item of items) {
++    if (item.isPriceVerified && item.priceInr !== null) {
++      verifiedTotalInr += item.priceInr * item.quantity;
++    } else {
++      unverifiedCount += 1;
++    }
++  }
++
++  return {
++    verifiedTotalInr,
++    unverifiedCount,
++    quotePending: unverifiedCount > 0 || verifiedTotalInr === 0,
++  };
++}
+diff --git a/lib/bookings/status-machine.ts b/lib/bookings/status-machine.ts
+index e386c73..4ed2edd 100644
+--- a/lib/bookings/status-machine.ts
++++ b/lib/bookings/status-machine.ts
+@@ -118,3 +118,64 @@ export function evaluateTransition({
+ 
+   return { allowed: true };
+ }
++
++/** The visitor-facing journey, in order. Dispute and payment stages are folded in. */
++export const BOOKING_JOURNEY: readonly BookingStatus[] = [
++  "submitted",
++  "awaiting_host_response",
++  "confirmed",
++  "payment_pending",
++  "in_progress",
++  "completed",
++  "settlement_pending",
++  "settled",
++];
++
++export type TimelineState = "done" | "current" | "pending" | "stopped";
++
++export interface TimelineStep {
++  status: BookingStatus;
++  state: TimelineState;
++}
++
++/**
++ * Where the booking sits on the visitor-facing journey. A cancelled or disputed
++ * booking stops at the step it reached rather than showing a fake progression.
++ */
++export function isStoppedStatus(status: BookingStatus): boolean {
++  return status === "cancelled" || status === "disputed";
++}
++
++export function buildStatusTimeline(status: BookingStatus): TimelineStep[] {
++  // A cancelled or disputed booking has no reliable "reached" step: the row
++  // stores the current status, not its history. Claiming a progress position
++  // would be inventing one, so every step is reported as pending and the page
++  // shows an explicit stopped banner instead.
++  if (isStoppedStatus(status)) {
++    return BOOKING_JOURNEY.map((step) => ({ status: step, state: "pending" }));
++  }
++
++  const index = BOOKING_JOURNEY.indexOf(status);
++
++  return BOOKING_JOURNEY.map((step, position) => {
++    if (index === -1) {
++      // Statuses outside the journey (draft, capacity_validation, awaiting
++      // mitra) are shown as "current" at the step they belong to.
++      const anchor =
++        status === "draft" || status === "capacity_validation"
++          ? 0
++          : status === "awaiting_mitra_assignment"
++            ? BOOKING_JOURNEY.indexOf("awaiting_host_response") + 1
++            : 0;
++      return {
++        status: step,
++        state:
++          position < anchor ? "done" : position === anchor ? "current" : "pending",
++      };
++    }
++
++    if (position < index) return { status: step, state: "done" };
++    if (position === index) return { status: step, state: "current" };
++    return { status: step, state: "pending" };
++  });
++}
+diff --git a/supabase/migrations/202612140004_phase2_tourist_visibility.sql b/supabase/migrations/202612140004_phase2_tourist_visibility.sql
+new file mode 100644
+index 0000000..5c82a2d
+--- /dev/null
++++ b/supabase/migrations/202612140004_phase2_tourist_visibility.sql
+@@ -0,0 +1,211 @@
++-- ----------------------------------------------------------------------------
++-- MANVASAM Phase 2 — Migration 4
++-- 202612140004_phase2_tourist_visibility.sql
++--
++-- Module 3 makes village catalogues and booking requests tourist-facing. The
++-- integration check found three Phase 1 defects that would have shipped with it.
++--
++-- 1. Unverified offerings were publicly visible. The Phase 1 read policies for
++--    village_experiences, accommodations, food_offerings and micro_circuits
++--    gated only on is_active/deleted_at, never on verification_status. Because
++--    the farmer portal activates a submission immediately, a pending experience
++--    would have appeared to tourists as a real listing. Public read now
++--    requires verification_status = 'verified'.
++--
++-- 2. Verified custodian profiles were fully readable by anonymous callers.
++--    "farmer_profiles_verified_public_read" has no TO clause, so it applied to
++--    anon and returned every column: user_id, preferred_contact_channel,
++--    has_smartphone_access, sensitive_knowledge_restricted, verification_metadata.
++--    RLS cannot hide columns, so the public read is replaced by curated views
++--    that expose only what a tourist may see.
++--
++-- 3. The capacity snapshot ignored host constraints. It knew only the village
++--    cap and village-level blocks, so a custodian's own block, a paused host or
++--    their visitor limit never reached the tourist's pre-flight check and the
++--    refusal arrived only after submitting.
++--
++-- Additive: no table or column is dropped, and no previously applied migration
++-- is edited. It has NOT been applied to any hosted Supabase project.
++-- ----------------------------------------------------------------------------
++
++-- ----------------------------------------------------------------------------
++-- 1. Public catalogue requires verification
++-- ----------------------------------------------------------------------------
++DROP POLICY IF EXISTS "experiences_public_or_owner_read" ON public.village_experiences;
++CREATE POLICY "experiences_public_or_owner_read" ON public.village_experiences
++  FOR SELECT USING (
++    deleted_at IS NULL
++    AND (
++      (is_active = true AND verification_status = 'verified')
++      OR public.is_admin()
++      OR EXISTS (
++        SELECT 1 FROM public.farmer_profiles fp
++         WHERE fp.id = village_experiences.farmer_id AND fp.user_id = auth.uid()
++      )
++    )
++  );
++
++DROP POLICY IF EXISTS "accommodations_public_or_owner_read" ON public.accommodations;
++CREATE POLICY "accommodations_public_or_owner_read" ON public.accommodations
++  FOR SELECT USING (
++    deleted_at IS NULL
++    AND (
++      (is_active = true AND verification_status = 'verified')
++      OR public.is_admin()
++      OR EXISTS (
++        SELECT 1 FROM public.host_profiles hp
++         WHERE hp.id = accommodations.host_id AND hp.user_id = auth.uid()
++      )
++    )
++  );
++
++DROP POLICY IF EXISTS "food_public_or_owner_read" ON public.food_offerings;
++CREATE POLICY "food_public_or_owner_read" ON public.food_offerings
++  FOR SELECT USING (
++    deleted_at IS NULL
++    AND (
++      (is_active = true AND verification_status = 'verified')
++      OR public.is_admin()
++      OR host_user_id = auth.uid()
++    )
++  );
++
++DROP POLICY IF EXISTS "circuits_read" ON public.micro_circuits;
++CREATE POLICY "circuits_read" ON public.micro_circuits
++  FOR SELECT USING (
++    (is_active = true AND verification_status = 'verified') OR public.is_admin()
++  );
++
++-- ----------------------------------------------------------------------------
++-- 2. Curated public custodian profiles
++--    Views run with the definer's rights, so they bypass RLS by design. Each one
++--    selects only the columns a tourist needs and filters to verified, active,
++--    non-withdrawn custodians.
++-- ----------------------------------------------------------------------------
++DROP POLICY IF EXISTS "farmer_profiles_verified_public_read" ON public.farmer_profiles;
++DROP POLICY IF EXISTS "host_profiles_verified_public_read" ON public.host_profiles;
++
++CREATE OR REPLACE VIEW public.village_custodian_public AS
++SELECT
++  fp.id,
++  fp.village_id,
++  fp.farm_name,
++  fp.agricultural_speciality,
++  fp.languages_spoken,
++  fp.photography_allowed,
++  fp.max_visitors_per_session
++FROM public.farmer_profiles fp
++WHERE fp.verification_status = 'verified'
++  AND fp.is_accepting_bookings = true
++  AND fp.withdrawn_at IS NULL
++  AND fp.deleted_at IS NULL;
++
++CREATE OR REPLACE VIEW public.village_host_public AS
++SELECT
++  hp.id,
++  hp.village_id,
++  hp.property_name,
++  hp.accommodation_type,
++  hp.max_guest_capacity,
++  hp.meal_support_available,
++  hp.dietary_capabilities,
++  hp.accessibility_notes
++FROM public.host_profiles hp
++WHERE hp.verification_status = 'verified'
++  AND hp.is_active_listing = true
++  AND hp.deleted_at IS NULL;
++
++GRANT SELECT ON public.village_custodian_public TO anon, authenticated;
++GRANT SELECT ON public.village_host_public TO anon, authenticated;
++
++-- ----------------------------------------------------------------------------
++-- 3. Capacity snapshot now respects the host
++--    p_farmer_id is optional: without it the snapshot describes the village, and
++--    with it a night the host has blocked, or a host who has paused bookings,
++--    is reported as unavailable.
++-- ----------------------------------------------------------------------------
++DROP FUNCTION IF EXISTS public.village_capacity_snapshot(uuid, date, date);
++
++CREATE OR REPLACE FUNCTION public.village_capacity_snapshot(
++  p_village_id uuid,
++  p_from date,
++  p_to date,
++  p_farmer_id uuid DEFAULT NULL
++)
++RETURNS TABLE (
++  hold_date date,
++  capacity integer,
++  held integer,
++  remaining integer,
++  is_blocked boolean
++)
++LANGUAGE sql
++STABLE
++SECURITY DEFINER
++SET search_path = public
++AS $$
++  SELECT
++    d::date AS hold_date,
++    LEAST(v.daily_visitor_capacity, COALESCE(ovr.remaining_capacity, v.daily_visitor_capacity)) AS capacity,
++    COALESCE(agg.held, 0)::integer AS held,
++    CASE
++      WHEN v.daily_visitor_capacity IS NULL THEN NULL
++      ELSE GREATEST(
++        LEAST(v.daily_visitor_capacity, COALESCE(ovr.remaining_capacity, v.daily_visitor_capacity))
++        - COALESCE(agg.held, 0), 0)
++    END AS remaining,
++    (
++      COALESCE(blk.blocked, false)
++      OR COALESCE(host_block.blocked, false)
++      OR COALESCE(host_paused.paused, false)
++    ) AS is_blocked
++  FROM public.villages v
++  CROSS JOIN LATERAL generate_series(p_from, p_to - interval '1 day', interval '1 day') AS d
++  LEFT JOIN LATERAL (
++    SELECT SUM(h.seats) AS held
++      FROM public.booking_capacity_holds h
++     WHERE h.village_id = v.id AND h.hold_date = d::date
++  ) agg ON true
++  LEFT JOIN LATERAL (
++    SELECT ab.remaining_capacity
++      FROM public.availability_blocks ab
++     WHERE ab.entity_type = 'village' AND ab.entity_id = v.id AND ab.block_date = d::date
++     LIMIT 1
++  ) ovr ON true
++  LEFT JOIN LATERAL (
++    SELECT true AS blocked
++      FROM public.availability_blocks ab
++     WHERE ab.entity_type = 'village'
++       AND ab.entity_id = v.id
++       AND ab.block_date = d::date
++       AND ab.is_blocked
++     LIMIT 1
++  ) blk ON true
++  LEFT JOIN LATERAL (
++    SELECT true AS blocked
++      FROM public.availability_blocks ab
++     WHERE p_farmer_id IS NOT NULL
++       AND ab.entity_type = 'farmer'
++       AND ab.entity_id = p_farmer_id
++       AND ab.block_date = d::date
++       AND ab.is_blocked
++     LIMIT 1
++  ) host_block ON true
++  LEFT JOIN LATERAL (
++    SELECT true AS paused
++      FROM public.farmer_profiles fp
++     WHERE p_farmer_id IS NOT NULL
++       AND fp.id = p_farmer_id
++       AND fp.is_accepting_bookings = false
++     LIMIT 1
++  ) host_paused ON true
++  WHERE v.id = p_village_id
++    AND v.deleted_at IS NULL
++  ORDER BY d;
++$$;
++
++GRANT EXECUTE ON FUNCTION public.village_capacity_snapshot(uuid, date, date, uuid) TO anon, authenticated;
++
++-- ----------------------------------------------------------------------------
++-- End of migration 202612140004
++-- ----------------------------------------------------------------------------
+diff --git a/tests/phase2.test.ts b/tests/phase2.test.ts
+index fff7244..3dba18e 100644
+--- a/tests/phase2.test.ts
++++ b/tests/phase2.test.ts
+@@ -3,7 +3,9 @@ import test from "node:test";
+ 
+ import {
+   BOOKING_STATUS_TRANSITIONS,
++  buildStatusTimeline,
+   canTransition,
++  isStoppedStatus,
+   evaluateTransition,
+   isAwaitingHostDecision,
+   isTerminalStatus,
+@@ -317,3 +319,26 @@ test("upcoming stays count only confirmed visits on or after today", () => {
+ 
+   assert.equal(countUpcomingConfirmed(bookings, "2027-01-01"), 1);
+ });
++
++test("the visitor timeline marks earlier steps done and later ones pending", () => {
++  const timeline = buildStatusTimeline("confirmed");
++  const byStatus = Object.fromEntries(timeline.map((step) => [step.status, step.state]));
++
++  assert.equal(byStatus.submitted, "done");
++  assert.equal(byStatus.awaiting_host_response, "done");
++  assert.equal(byStatus.confirmed, "current");
++  assert.equal(byStatus.in_progress, "pending");
++});
++
++test("a cancelled booking claims no progress position", () => {
++  const timeline = buildStatusTimeline("cancelled");
++
++  assert.equal(isStoppedStatus("cancelled"), true);
++  assert.equal(timeline.every((step) => step.state === "pending"), true);
++});
++
++test("a settled booking has the whole journey complete", () => {
++  const timeline = buildStatusTimeline("settled");
++  assert.equal(timeline.every((step) => step.state === "done" || step.state === "current"), true);
++  assert.equal(timeline[timeline.length - 1].state, "current");
++});
+diff --git a/translations/en.ts b/translations/en.ts
+index 9441f82..72f2b0c 100644
+--- a/translations/en.ts
++++ b/translations/en.ts
+@@ -264,6 +264,73 @@ export const enDictionary = {
+       yourShare: "Your share",
+     },
+   },
++  tourist: {
++    nav: {
++      bookings: "My trips",
++    },
++    discover: {
++      experiences: "Verified experiences",
++      stays: "Verified stays",
++      food: "Local food",
++      custodians: "Knowledge custodians",
++      knowledge: "Shared knowledge",
++      attractions: "Nearby attractions",
++      none: "Nothing verified here yet. A field officer verifies each offering with the host first.",
++      requestVisit: "Request a visit",
++      viewVillage: "View village",
++    },
++    book: {
++      title: "Request a visit",
++      subtitle:
++        "Nothing is charged here. The host confirms first, and the price is verified with you before any payment.",
++      dates: "Dates",
++      arrival: "Arrival",
++      departure: "Departure",
++      visitors: "Visitors",
++      experiences: "Choose experiences",
++      food: "Choose meals",
++      stay: "Stay (optional)",
++      noStay: "No stay needed",
++      language: "Language for assistance",
++      assistance: "I would like Mitra language support",
++      dietary: "Dietary notes",
++      requests: "Anything the host should know",
++      check: "Check availability",
++      checking: "Checking",
++      available: "Available",
++      unavailable: "Not available on this date",
++      submit: "Send request to the host",
++      sandbox: "Payments are sandbox-only. No money moves and no payment is claimed.",
++      priceNote:
++        "Prices are set with the host by a field officer. Until then the quote stays pending.",
++      hostNote: "The request goes to one host. Capacity is checked by the database before it arrives.",
++    },
++    list: {
++      title: "My trips",
++      subtitle: "Every request you have sent, and where it stands.",
++      empty: "No trips yet. Start from a village.",
++      browse: "Browse villages",
++    },
++    detail: {
++      title: "Booking",
++      status: "Status",
++      timeline: "Progress",
++      itinerary: "Itinerary",
++      selection: "What you chose",
++      breakdown: "Payment breakdown",
++      pending: "Quote pending verification",
++      mitra: "Mitra assistance",
++      mitraAssigned: "A Mitra is assigned to your visit.",
++      mitraPending: "A Mitra will be assigned if you need language support.",
++      cancel: "Cancel this request",
++      cancelReason: "Reason",
++      notifications: "Updates",
++      noNotifications: "No updates yet.",
++      sandboxNote: "Sandbox only: no payment has been taken.",
++      backToList: "Back to my trips",
++      notFound: "That booking is not available to you.",
++    },
++  },
+ } as const;
+ 
+ type DeepStringify<T> = {
+diff --git a/translations/hi.ts b/translations/hi.ts
+index 1775a12..12e07b9 100644
+--- a/translations/hi.ts
++++ b/translations/hi.ts
+@@ -266,4 +266,71 @@ export const hiDictionary: TranslationDictionary = {
+       yourShare: "आपका हिस्सा",
+     },
+   },
++  tourist: {
++    nav: {
++      bookings: "मेरी यात्राएँ",
++    },
++    discover: {
++      experiences: "सत्यापित अनुभव",
++      stays: "सत्यापित ठहराव",
++      food: "स्थानीय भोजन",
++      custodians: "ज्ञान संरक्षक",
++      knowledge: "साझा ज्ञान",
++      attractions: "आसपास के स्थल",
++      none: "यहाँ अभी कुछ भी सत्यापित नहीं है। क्षेत्र अधिकारी हर सेवा को मेज़बान के साथ सत्यापित करता है।",
++      requestVisit: "यात्रा का अनुरोध करें",
++      viewVillage: "गाँव देखें",
++    },
++    book: {
++      title: "यात्रा का अनुरोध",
++      subtitle:
++        "यहाँ कोई भुगतान नहीं लिया जाता। पहले मेज़बान पुष्टि करता है, फिर मूल्य आपके साथ सत्यापित होता है।",
++      dates: "तारीखें",
++      arrival: "आगमन",
++      departure: "प्रस्थान",
++      visitors: "आगंतुक",
++      experiences: "अनुभव चुनें",
++      food: "भोजन चुनें",
++      stay: "ठहराव (वैकल्पिक)",
++      noStay: "ठहराव की आवश्यकता नहीं",
++      language: "सहायता की भाषा",
++      assistance: "मुझे मित्र भाषा सहायता चाहिए",
++      dietary: "भोजन संबंधी टिप्पणी",
++      requests: "जो मेज़बान को पता होना चाहिए",
++      check: "उपलब्धता जाँचें",
++      checking: "जाँच हो रही है",
++      available: "उपलब्ध",
++      unavailable: "इस तारीख को उपलब्ध नहीं",
++      submit: "मेज़बान को अनुरोध भेजें",
++      sandbox: "भुगतान केवल सैंडबॉक्स में है। कोई पैसा नहीं जाता और कोई भुगतान सफल नहीं बताया जाता।",
++      priceNote:
++        "मूल्य क्षेत्र अधिकारी मेज़बान के साथ तय करता है। तब तक कोटेशन लंबित रहता है।",
++      hostNote: "अनुरोध एक ही मेज़बान को जाता है। पहुँचने से पहले डेटाबेस क्षमता जाँचता है।",
++    },
++    list: {
++      title: "मेरी यात्राएँ",
++      subtitle: "आपके भेजे हर अनुरोध की स्थिति।",
++      empty: "अभी कोई यात्रा नहीं। किसी गाँव से शुरू करें।",
++      browse: "गाँव देखें",
++    },
++    detail: {
++      title: "बुकिंग",
++      status: "स्थिति",
++      timeline: "प्रगति",
++      itinerary: "यात्रा क्रम",
++      selection: "आपने क्या चुना",
++      breakdown: "भुगतान विवरण",
++      pending: "कोटेशन सत्यापन लंबित",
++      mitra: "मित्र सहायता",
++      mitraAssigned: "आपकी यात्रा के लिए एक मित्र नियुक्त है।",
++      mitraPending: "भाषा सहायता चाहिए तो मित्र नियुक्त होगा।",
++      cancel: "यह अनुरोध रद्द करें",
++      cancelReason: "कारण",
++      notifications: "अपडेट",
++      noNotifications: "अभी कोई अपडेट नहीं।",
++      sandboxNote: "केवल सैंडबॉक्स: कोई भुगतान नहीं लिया गया।",
++      backToList: "मेरी यात्राओं पर लौटें",
++      notFound: "वह बुकिंग आपके लिए उपलब्ध नहीं है।",
++    },
++  },
+ };
+diff --git a/translations/ta.ts b/translations/ta.ts
+index a595fb0..6b136f9 100644
+--- a/translations/ta.ts
++++ b/translations/ta.ts
+@@ -266,4 +266,71 @@ export const taDictionary: TranslationDictionary = {
+       yourShare: "உங்கள் பங்கு",
+     },
+   },
++  tourist: {
++    nav: {
++      bookings: "எனது பயணங்கள்",
++    },
++    discover: {
++      experiences: "சரிபார்க்கப்பட்ட அனுபவங்கள்",
++      stays: "சரிபார்க்கப்பட்ட தங்குமிடங்கள்",
++      food: "உள்ளூர் உணவு",
++      custodians: "அறிவுப் பாதுகாவலர்கள்",
++      knowledge: "பகிரப்பட்ட அறிவு",
++      attractions: "அருகிலுள்ள இடங்கள்",
++      none: "இங்கு இன்னும் சரிபார்ப்பு முடிந்தவை இல்லை. கள அலுவலர் ஒவ்வொன்றையும் விருந்தளிப்பவருடன் சரிபார்த்த பிறகே காட்டப்படும்.",
++      requestVisit: "வருகை கோர",
++      viewVillage: "கிராமத்தைப் பார்க்க",
++    },
++    book: {
++      title: "வருகை கோரிக்கை",
++      subtitle:
++        "இங்கு பணம் எதுவும் வசூலிக்கப்படாது. விருந்தளிப்பவர் முதலில் ஏற்பார்; கட்டணம் உங்களுடன் சரிபார்க்கப்பட்ட பிறகே பணம்.",
++      dates: "நாட்கள்",
++      arrival: "வருகை",
++      departure: "புறப்பாடு",
++      visitors: "பார்வையாளர்கள்",
++      experiences: "அனுபவங்களைத் தேர்ந்தெடுக்கவும்",
++      food: "உணவுகளைத் தேர்ந்தெடுக்கவும்",
++      stay: "தங்குமிடம் (விருப்பம்)",
++      noStay: "தங்குமிடம் தேவையில்லை",
++      language: "உதவிக்கான மொழி",
++      assistance: "மித்ரா மொழி உதவி வேண்டும்",
++      dietary: "உணவுக் குறிப்புகள்",
++      requests: "விருந்தளிப்பவர் அறிய வேண்டியவை",
++      check: "இடம் உள்ளதா பார்க்க",
++      checking: "பார்க்கிறது",
++      available: "இடம் உள்ளது",
++      unavailable: "இந்த நாளில் இடம் இல்லை",
++      submit: "கோரிக்கையை அனுப்பு",
++      sandbox: "பணப்பரிவர்த்தனை சோதனை முறையில் மட்டும். பணம் எதுவும் நகராது.",
++      priceNote:
++        "கட்டணத்தை கள அலுவலர் விருந்தளிப்பவருடன் சேர்ந்து நிர்ணயிப்பார். அது வரை மதிப்பீடு நிலுவையில்.",
++      hostNote: "கோரிக்கை ஒரு விருந்தளிப்பவருக்கே செல்லும். இடம் இருப்பதை தரவுத்தளம் சரிபார்க்கும்.",
++    },
++    list: {
++      title: "எனது பயணங்கள்",
++      subtitle: "நீங்கள் அனுப்பிய ஒவ்வொரு கோரிக்கையும் அதன் நிலையும்.",
++      empty: "இன்னும் பயணங்கள் இல்லை. ஒரு கிராமத்தில் தொடங்குங்கள்.",
++      browse: "கிராமங்களைப் பார்க்க",
++    },
++    detail: {
++      title: "முன்பதிவு",
++      status: "நிலை",
++      timeline: "முன்னேற்றம்",
++      itinerary: "பயணத் திட்டம்",
++      selection: "நீங்கள் தேர்ந்தெடுத்தவை",
++      breakdown: "கட்டணப் பிரிவு",
++      pending: "மதிப்பீடு சரிபார்ப்பில்",
++      mitra: "மித்ரா உதவி",
++      mitraAssigned: "உங்கள் வருகைக்கு ஒரு மித்ரா ஒதுக்கப்பட்டுள்ளார்.",
++      mitraPending: "மொழி உதவி தேவைப்பட்டால் மித்ரா ஒதுக்கப்படுவார்.",
++      cancel: "இந்தக் கோரிக்கையை ரத்து செய்",
++      cancelReason: "காரணம்",
++      notifications: "புதுப்பிப்புகள்",
++      noNotifications: "இன்னும் புதுப்பிப்புகள் இல்லை.",
++      sandboxNote: "சோதனை முறை மட்டும்: பணம் எதுவும் வாங்கப்படவில்லை.",
++      backToList: "எனது பயணங்களுக்குத் திரும்பு",
++      notFound: "அந்த முன்பதிவை நீங்கள் பார்க்க முடியாது.",
++    },
++  },
+ };
+diff --git a/types/database.ts b/types/database.ts
+index f101ecb..de395bc 100644
+--- a/types/database.ts
++++ b/types/database.ts
+@@ -1331,7 +1331,33 @@ export interface Database {
+         Relationships: [];
+       };
+     };
+-    Views: Record<string, never>;
++    Views: {
++      village_custodian_public: {
++        Row: {
++          id: string;
++          village_id: string;
++          farm_name: string | null;
++          agricultural_speciality: string;
++          languages_spoken: string[];
++          photography_allowed: boolean;
++          max_visitors_per_session: number | null;
++        };
++        Relationships: [];
++      };
++      village_host_public: {
++        Row: {
++          id: string;
++          village_id: string;
++          property_name: string;
++          accommodation_type: AccommodationType;
++          max_guest_capacity: number | null;
++          meal_support_available: boolean;
++          dietary_capabilities: string[];
++          accessibility_notes: string | null;
++        };
++        Relationships: [];
++      };
++    };
+     Functions: {
+       has_role: {
+         Args: { required_role: AppRole };
+@@ -1362,7 +1388,12 @@ export interface Database {
+         Returns: boolean;
+       };
+       village_capacity_snapshot: {
+-        Args: { p_village_id: string; p_from: string; p_to: string };
++        Args: {
++          p_village_id: string;
++          p_from: string;
++          p_to: string;
++          p_farmer_id?: string | null;
++        };
+         Returns: {
+           hold_date: string;
+           capacity: number | null;
+-- 
+2.39.5
+

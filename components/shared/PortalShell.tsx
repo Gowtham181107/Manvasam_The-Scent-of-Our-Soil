@@ -5,9 +5,8 @@ import Link from "next/link";
 import { ArrowLeft, Lock } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import type { UserProfile } from "@/types/domain";
-import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/ui/alert";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 
 export function PortalShell({
   portalKey,
@@ -34,16 +33,18 @@ export function PortalShell({
             {t.villages.backToHome}
           </Link>
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-serif text-3xl font-bold text-foreground">
+            <h1 className="font-serif text-[1.9rem] leading-tight font-semibold tracking-[-0.5px] text-foreground">
               {portalCopy.title}
             </h1>
-            <Badge variant="forest">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-forest/20 bg-forest-tint px-2.5 py-0.5 font-label text-forest">
               <Lock className="h-3 w-3" />
               {t.status.rbacEnforced}
-            </Badge>
+            </span>
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {portalCopy.roleLabel} · {t.status.authenticatedAs}{" "}
+          <p className="mt-2 text-sm text-muted-foreground">
+            <span className="font-label text-terracotta-deep">{portalCopy.roleLabel}</span>
+            <span className="mx-2 text-border">/</span>
+            {t.status.authenticatedAs}{" "}
             <span className="font-semibold text-foreground">{user.fullName}</span> (
             {t.auth.roles[user.primaryRole]})
           </p>
@@ -61,19 +62,12 @@ export function PortalShell({
         </Alert>
       ) : null}
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>{portalCopy.title}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            {portalCopy.summary}
-          </p>
-          <p className="text-xs font-semibold text-terracotta-deep">
-            {portalCopy.status}
-          </p>
-        </CardContent>
-      </Card>
+      <div className="mb-8 border-l-2 border-gold pl-5">
+        <p className="max-w-[65ch] text-sm leading-6 text-muted-foreground">
+          {portalCopy.summary}
+        </p>
+        <p className="mt-2 font-label text-terracotta-deep">{portalCopy.status}</p>
+      </div>
 
       {children}
     </main>

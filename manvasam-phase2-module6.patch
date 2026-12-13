@@ -1,0 +1,876 @@
+From c1063f898e937caecbe36036294d22d6e87fd638 Mon Sep 17 00:00:00 2001
+From: KAILESH <k9816747@gmail.com>
+Date: Sun, 13 Dec 2026 06:54:04 +0000
+Subject: [PATCH] feat(phase2): issued itineraries, notification centre and
+ village impact
+
+Module 6. Three gaps that kept the ecosystem from being a product rather than a
+set of working screens.
+
+1. The itinerary was a view, not a record. The proposal promises a "verified
+   itinerary issued" for every visit, but until now it was derived on read from
+   the village micro-circuit, with nobody able to say who confirmed it or when.
+   Migration 202612140007 adds booking_itinerary_items: one row per slot per
+   booking, written only by an administrator, readable by the tourist, the host
+   and the assigned Mitra. The tourist and Mitra pages show the issued itinerary
+   when one exists and the derived preview before that, clearly labelled.
+
+2. There was no place to read notifications. The triggers have been writing them
+   since Module 1; now /notifications lists them for any signed-in user, scoped
+   by RLS to their own rows, with an unread count and a mark-all-read action that
+   accepts no id from the client.
+
+3. Impact figures existed only as four numbers on the admin dashboard.
+   /admin/impact gives a per-village breakdown including published reviews and
+   average rating, all counted from stored rows.
+
+Verified: typecheck, lint, build (31 routes), 28 unit tests, and a new 19-check
+PostgreSQL 16 suite covering itinerary write restrictions, party reads, the
+one-row-per-slot constraint, notification read scoping and impact arithmetic.
+All earlier suites still pass (42 + 18 + 23 + 57 + 36 + 18 + 28).
+---
+ app/(admin)/admin/bookings/page.tsx           |  3 +-
+ app/(admin)/admin/impact/page.tsx             | 76 ++++++++++++++++++
+ .../mitra/assignments/[reference]/page.tsx    | 13 ++-
+ app/(tourist)/bookings/[reference]/page.tsx   | 22 +++++-
+ app/(tourist)/notifications/page.tsx          | 79 +++++++++++++++++++
+ features/admin/AdminForms.tsx                 | 46 ++++++++++-
+ features/admin/actions.ts                     | 46 +++++++++++
+ features/admin/repository.ts                  | 12 ++-
+ features/bookings/repository.ts               | 77 ++++++++++++++++++
+ features/notifications/NotificationForms.tsx  | 17 ++++
+ features/notifications/actions.ts             | 16 ++++
+ features/notifications/repository.ts          | 15 ++++
+ .../202612140007_phase2_issued_itinerary.sql  | 60 ++++++++++++++
+ translations/en.ts                            | 23 ++++++
+ translations/hi.ts                            | 23 ++++++
+ translations/ta.ts                            | 23 ++++++
+ types/database.ts                             | 28 +++++++
+ 17 files changed, 572 insertions(+), 7 deletions(-)
+ create mode 100644 app/(admin)/admin/impact/page.tsx
+ create mode 100644 app/(tourist)/notifications/page.tsx
+ create mode 100644 features/notifications/NotificationForms.tsx
+ create mode 100644 features/notifications/actions.ts
+ create mode 100644 supabase/migrations/202612140007_phase2_issued_itinerary.sql
+
+diff --git a/app/(admin)/admin/bookings/page.tsx b/app/(admin)/admin/bookings/page.tsx
+index c4dc144..3f43a84 100644
+--- a/app/(admin)/admin/bookings/page.tsx
++++ b/app/(admin)/admin/bookings/page.tsx
+@@ -9,7 +9,7 @@ import { getServerLocale } from "@/lib/i18n/locale-cookie";
+ import { getDictionary } from "@/lib/i18n/get-dictionary";
+ import { formatLocalizedDate } from "@/lib/i18n/format";
+ import { listAllBookings, listMitraOptions } from "@/features/admin/repository";
+-import { AssignMitraForm } from "@/features/admin/AdminForms";
++import { AssignMitraForm, IssueItineraryForm } from "@/features/admin/AdminForms";
+ 
+ async function BookingOversight() {
+   const ctx = await requirePortalRole(["field_admin", "super_admin"], "/admin/bookings");
+@@ -68,6 +68,7 @@ async function BookingOversight() {
+                     farmerId={booking.farmerId}
+                     mitras={mitras}
+                   />
++                  <IssueItineraryForm bookingId={booking.id} />
+                 </div>
+               </CardContent>
+             </Card>
+diff --git a/app/(admin)/admin/impact/page.tsx b/app/(admin)/admin/impact/page.tsx
+new file mode 100644
+index 0000000..d91e178
+--- /dev/null
++++ b/app/(admin)/admin/impact/page.tsx
+@@ -0,0 +1,76 @@
++import { Suspense } from "react";
++import { PortalShell } from "@/components/shared/PortalShell";
++import { PortalNav } from "@/components/shared/PortalNav";
++import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
++import { requirePortalRole } from "@/lib/rbac/guards";
++import { getServerLocale } from "@/lib/i18n/locale-cookie";
++import { getDictionary } from "@/lib/i18n/get-dictionary";
++import { formatLocalizedNumber } from "@/lib/i18n/format";
++import { getImpactSummary } from "@/features/admin/repository";
++
++async function Impact() {
++  const ctx = await requirePortalRole(["field_admin", "super_admin"], "/admin/impact");
++  const locale = await getServerLocale();
++  const t = getDictionary(locale);
++  const impact = await getImpactSummary();
++
++  return (
++    <PortalShell portalKey="admin" user={ctx.profile}>
++      <PortalNav
++        items={[
++          { href: "/admin", label: t.admin.nav.dashboard },
++          { href: "/admin/verifications", label: t.admin.nav.verifications },
++          { href: "/admin/bookings", label: t.admin.nav.bookings },
++          { href: "/admin/mitras", label: t.admin.nav.mitras },
++          { href: "/admin/grievances", label: t.admin.nav.grievances },
++          { href: "/admin/impact", label: t.admin.impact.title },
++        ]}
++      />
++
++      <h2 className="font-serif text-2xl font-bold text-foreground">{t.admin.impact.title}</h2>
++      <p className="mt-1 mb-6 text-sm text-muted-foreground">{t.admin.impact.subtitle}</p>
++
++      <div className="grid gap-4 md:grid-cols-2">
++        {impact.villages.map((village) => (
++          <Card key={village.villageId}>
++            <CardHeader>
++              <CardTitle className="text-base">{village.villageName}</CardTitle>
++            </CardHeader>
++            <CardContent className="space-y-1 text-sm text-muted-foreground">
++              <p>
++                {t.admin.dashboard.bookings}: {formatLocalizedNumber(village.bookings, locale)} ·{" "}
++                {t.admin.dashboard.visitors}: {formatLocalizedNumber(village.visitors, locale)}
++              </p>
++              <p>
++                {t.admin.dashboard.verifiedOfferings}:{" "}
++                {village.verifiedExperiences + village.verifiedStays} ·{" "}
++                {t.admin.dashboard.knowledgeEntries}: {village.knowledgeEntries}
++              </p>
++              <p>
++                {t.admin.mitras.village}: {village.custodians} verified custodians
++              </p>
++              <p>
++                {t.admin.impact.reviews}: {village.reviews} · {t.admin.impact.avgRating}:{" "}
++                {village.avgRating ?? "—"}
++              </p>
++            </CardContent>
++          </Card>
++        ))}
++      </div>
++    </PortalShell>
++  );
++}
++
++export default function Page() {
++  return (
++    <Suspense
++      fallback={
++        <div className="mx-auto max-w-6xl px-4 py-12 text-sm text-muted-foreground">
++          Loading impact…
++        </div>
++      }
++    >
++      <Impact />
++    </Suspense>
++  );
++}
+diff --git a/app/(mitra)/mitra/assignments/[reference]/page.tsx b/app/(mitra)/mitra/assignments/[reference]/page.tsx
+index b7e364e..a75e24f 100644
+--- a/app/(mitra)/mitra/assignments/[reference]/page.tsx
++++ b/app/(mitra)/mitra/assignments/[reference]/page.tsx
+@@ -13,6 +13,7 @@ import { availableAssignmentActions } from "@/lib/bookings/assignment-machine";
+ import { buildItinerary } from "@/lib/bookings/itinerary";
+ import { getMitraAssignment, getMitraWorkspace } from "@/features/mitra/repository";
+ import { getVillageBookingOptions } from "@/features/tourist/repository";
++import { getIssuedItinerary } from "@/features/bookings/repository";
+ import { CoordinationForm, AssignmentStatusForm } from "@/features/mitra/MitraForms";
+ 
+ async function AssignmentDetail({ reference }: { reference: string }) {
+@@ -46,6 +47,8 @@ async function AssignmentDetail({ reference }: { reference: string }) {
+     ? await getVillageBookingOptions(workspace.villageId)
+     : { experiences: [], stays: [], food: [], circuit: null, attractions: [], custodians: [] };
+ 
++  const issued = await getIssuedItinerary(assignment.bookingId);
++
+   const itinerary = buildItinerary({
+     circuit: options.circuit
+       ? {
+@@ -122,7 +125,15 @@ async function AssignmentDetail({ reference }: { reference: string }) {
+             <CardTitle className="text-base">{t.mitra.assignments.itinerary}</CardTitle>
+           </CardHeader>
+           <CardContent className="space-y-2 text-sm">
+-            {itinerary.map((stop) => (
++            {(issued.length > 0
++              ? issued.map((item) => ({
++                  slot: item.slot,
++                  title: item.title,
++                  detail: item.detail,
++                  isVerified: item.isVerified,
++                }))
++              : itinerary
++            ).map((stop) => (
+               <div key={stop.slot} className="border-b border-border pb-2 last:border-0">
+                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                   {slotLabel[stop.slot]}
+diff --git a/app/(tourist)/bookings/[reference]/page.tsx b/app/(tourist)/bookings/[reference]/page.tsx
+index 864e337..b0dbaa9 100644
+--- a/app/(tourist)/bookings/[reference]/page.tsx
++++ b/app/(tourist)/bookings/[reference]/page.tsx
+@@ -10,7 +10,11 @@ import { getDictionary } from "@/lib/i18n/get-dictionary";
+ import { formatLocalizedCurrencyINR, formatLocalizedDate } from "@/lib/i18n/format";
+ import { buildItinerary, itineraryIsFullyVerified } from "@/lib/bookings/itinerary";
+ import { buildStatusTimeline, isStoppedStatus } from "@/lib/bookings/status-machine";
+-import { getBookingDetail, getBookingFinancials } from "@/features/bookings/repository";
++import {
++  getBookingDetail,
++  getBookingFinancials,
++  getIssuedItinerary,
++} from "@/features/bookings/repository";
+ import { CancelBookingForm } from "@/features/bookings/BookingRequestForm";
+ import { listNotifications } from "@/features/notifications/repository";
+ import { getVillageBookingOptions } from "@/features/tourist/repository";
+@@ -42,6 +46,8 @@ async function BookingDetail({ reference }: { reference: string }) {
+   const options = await getVillageBookingOptions(booking.villageId);
+   const notifications = await listNotifications(10);
+ 
++  const issued = await getIssuedItinerary(booking.id);
++
+   const itinerary = buildItinerary({
+     circuit: options.circuit
+       ? {
+@@ -141,10 +147,20 @@ async function BookingDetail({ reference }: { reference: string }) {
+ 
+         <Card>
+           <CardHeader>
+-            <CardTitle className="text-base">{t.tourist.detail.itinerary}</CardTitle>
++            <CardTitle className="text-base">
++              {issued.length > 0 ? t.admin.itinerary.issuedNote : t.tourist.detail.itinerary}
++            </CardTitle>
+           </CardHeader>
+           <CardContent className="space-y-3 text-sm">
+-            {itinerary.map((stop) => (
++            {(issued.length > 0
++              ? issued.map((item) => ({
++                  slot: item.slot,
++                  title: item.title,
++                  detail: item.detail,
++                  isVerified: item.isVerified,
++                }))
++              : itinerary
++            ).map((stop) => (
+               <div key={stop.slot} className="border-b border-border pb-2 last:border-0">
+                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                   {slotLabel[stop.slot]}
+diff --git a/app/(tourist)/notifications/page.tsx b/app/(tourist)/notifications/page.tsx
+new file mode 100644
+index 0000000..5b7d703
+--- /dev/null
++++ b/app/(tourist)/notifications/page.tsx
+@@ -0,0 +1,79 @@
++import { Suspense } from "react";
++import { Badge } from "@/components/ui/badge";
++import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
++import { Alert } from "@/components/ui/alert";
++import { requireAuthenticatedContext } from "@/lib/rbac/guards";
++import { getServerLocale } from "@/lib/i18n/locale-cookie";
++import { getDictionary } from "@/lib/i18n/get-dictionary";
++import { formatLocalizedDate } from "@/lib/i18n/format";
++import { countUnreadNotifications, listNotifications } from "@/features/notifications/repository";
++import { MarkAllReadForm } from "@/features/notifications/NotificationForms";
++
++async function NotificationsPage() {
++  await requireAuthenticatedContext("/notifications");
++  const locale = await getServerLocale();
++  const t = getDictionary(locale);
++
++  const [notifications, unread] = await Promise.all([
++    listNotifications(50),
++    countUnreadNotifications(),
++  ]);
++
++  return (
++    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
++      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
++        <div>
++          <h1 className="font-serif text-2xl font-bold text-foreground">
++            {t.notifications.title}
++          </h1>
++          <p className="mt-1 text-sm text-muted-foreground">{t.notifications.subtitle}</p>
++        </div>
++        <div className="flex items-center gap-3">
++          {unread > 0 ? (
++            <Badge variant="gold">
++              {unread} {t.notifications.unread}
++            </Badge>
++          ) : null}
++          <MarkAllReadForm />
++        </div>
++      </div>
++
++      {notifications.length === 0 ? (
++        <Alert variant="info">{t.notifications.empty}</Alert>
++      ) : (
++        <div className="space-y-3">
++          {notifications.map((note) => (
++            <Card key={note.id}>
++              <CardHeader>
++                <div className="flex flex-wrap items-center justify-between gap-2">
++                  <CardTitle className="text-base">{note.title}</CardTitle>
++                  <Badge variant={note.isRead ? "neutral" : "forest"}>
++                    {note.eventType.replace(/\./g, " ")}
++                  </Badge>
++                </div>
++              </CardHeader>
++              <CardContent className="text-sm text-muted-foreground">
++                <p>{note.body}</p>
++                <p className="mt-1 text-xs">{formatLocalizedDate(note.createdAt, locale)}</p>
++              </CardContent>
++            </Card>
++          ))}
++        </div>
++      )}
++    </main>
++  );
++}
++
++export default function Page() {
++  return (
++    <Suspense
++      fallback={
++        <div className="mx-auto max-w-3xl px-4 py-16 text-sm text-muted-foreground">
++          Loading notifications…
++        </div>
++      }
++    >
++      <NotificationsPage />
++    </Suspense>
++  );
++}
+diff --git a/features/admin/AdminForms.tsx b/features/admin/AdminForms.tsx
+index d19c2ed..cdbdecf 100644
+--- a/features/admin/AdminForms.tsx
++++ b/features/admin/AdminForms.tsx
+@@ -6,7 +6,13 @@ import { Button } from "@/components/ui/button";
+ import { Input, Label } from "@/components/ui/input";
+ import { useTranslation } from "@/hooks/useTranslation";
+ import type { VerifiableKind, MitraOption } from "./repository";
+-import { assignMitraAction, recordVerificationAction, updateGrievanceAction, type AdminActionState } from "./actions";
++import {
++  assignMitraAction,
++  issueItineraryAction,
++  recordVerificationAction,
++  updateGrievanceAction,
++  type AdminActionState,
++} from "./actions";
+ 
+ const INITIAL: AdminActionState = {};
+ 
+@@ -152,3 +158,41 @@ export function GrievanceUpdateForm({
+     </div>
+   );
+ }
++
++export function IssueItineraryForm({ bookingId }: { bookingId: string }) {
++  const { t } = useTranslation();
++  const copy = t.admin.itinerary;
++  const [state, action, pending] = useActionState(issueItineraryAction, INITIAL);
++
++  const slots = [
++    { name: "morning", label: copy.morning },
++    { name: "afternoon", label: copy.afternoon },
++    { name: "evening", label: copy.evening },
++    { name: "night", label: copy.night },
++  ] as const;
++
++  return (
++    <div className="mt-4 border-t border-border pt-3">
++      <form action={action} className="space-y-2">
++        <input type="hidden" name="bookingId" value={bookingId} />
++        {slots.map((slot) => (
++          <div key={slot.name} className="space-y-1">
++            <Label htmlFor={`${bookingId}-${slot.name}`} className="text-xs">
++              {slot.label}
++            </Label>
++            <Input
++              id={`${bookingId}-${slot.name}`}
++              name={slot.name}
++              maxLength={200}
++              placeholder={slot.label}
++            />
++          </div>
++        ))}
++        <Button type="submit" size="sm" disabled={pending}>
++          {copy.issueAction}
++        </Button>
++      </form>
++      <Feedback state={state} />
++    </div>
++  );
++}
+diff --git a/features/admin/actions.ts b/features/admin/actions.ts
+index 13ad38b..5612035 100644
+--- a/features/admin/actions.ts
++++ b/features/admin/actions.ts
+@@ -2,6 +2,7 @@
+ 
+ import { revalidatePath } from "next/cache";
+ import { requirePortalRole } from "@/lib/rbac/guards";
++import { issueItinerary } from "@/features/bookings/repository";
+ import {
+   assignMitra,
+   recordVerification,
+@@ -127,3 +128,48 @@ export async function updateGrievanceAction(
+   revalidatePath("/admin");
+   return { successMessage: "Grievance updated." };
+ }
++
++/**
++ * Issues the verified itinerary for a booking. Administrator-only: the RLS
++ * policy on booking_itinerary_items refuses any other writer.
++ */
++export async function issueItineraryAction(
++  _prevState: AdminActionState,
++  formData: FormData
++): Promise<AdminActionState> {
++  const ctx = await requirePortalRole([...ADMIN_ROLES], "/admin/bookings");
++
++  const bookingId = formData.get("bookingId")?.toString();
++  if (!bookingId) return { error: "Missing booking." };
++
++  const slots = ["morning", "afternoon", "evening", "night"] as const;
++  const items = slots
++    .map((slot) => ({
++      slot,
++      title: (formData.get(slot)?.toString() ?? "").trim(),
++      detail: null,
++      isVerified: true,
++    }))
++    .filter((item) => item.title.length > 0);
++
++  if (items.length === 0) {
++    return { error: "Fill in at least one part of the day." };
++  }
++
++  if (items.some((item) => item.title.length > 200)) {
++    return { error: "Keep each part of the day under 200 characters." };
++  }
++
++  const result = await issueItinerary({
++    bookingId,
++    adminUserId: ctx.userId,
++    items,
++  });
++
++  if (!result.ok) return { error: result.error };
++
++  revalidatePath("/admin/bookings");
++  revalidatePath("/bookings");
++  revalidatePath("/mitra");
++  return { successMessage: "Itinerary issued. The visitor and the Mitra now see it." };
++}
+diff --git a/features/admin/repository.ts b/features/admin/repository.ts
+index 39b814b..3113a88 100644
+--- a/features/admin/repository.ts
++++ b/features/admin/repository.ts
+@@ -53,6 +53,8 @@ export interface VillageImpact {
+   verifiedStays: number;
+   knowledgeEntries: number;
+   custodians: number;
++  reviews: number;
++  avgRating: number | null;
+ }
+ 
+ export interface ImpactSummary {
+@@ -401,7 +403,7 @@ export async function getImpactSummary(): Promise<ImpactSummary> {
+   };
+   if (!supabase) return empty;
+ 
+-  const [villages, bookings, experiences, stays, knowledge, farmers, grievances] =
++  const [villages, bookings, experiences, stays, knowledge, farmers, grievances, reviews] =
+     await Promise.all([
+       supabase.from("villages").select("id, name_en").is("deleted_at", null),
+       supabase.from("bookings").select("village_id, visitor_count, status"),
+@@ -410,6 +412,7 @@ export async function getImpactSummary(): Promise<ImpactSummary> {
+       supabase.from("knowledge_entries").select("village_id, is_published").is("deleted_at", null),
+       supabase.from("farmer_profiles").select("village_id, verification_status").is("deleted_at", null),
+       supabase.from("grievances").select("status"),
++      supabase.from("reviews").select("village_id, rating").eq("is_published", true),
+     ]);
+ 
+   const list = villages.data ?? [];
+@@ -436,6 +439,13 @@ export async function getImpactSummary(): Promise<ImpactSummary> {
+       custodians: (farmers.data ?? []).filter(
+         (row) => row.village_id === village.id && row.verification_status === "verified"
+       ).length,
++      reviews: (reviews.data ?? []).filter((row) => row.village_id === village.id).length,
++      avgRating: (() => {
++        const rated = (reviews.data ?? []).filter((row) => row.village_id === village.id);
++        if (rated.length === 0) return null;
++        const total = rated.reduce((sum, row) => sum + row.rating, 0);
++        return Math.round((total / rated.length) * 10) / 10;
++      })(),
+     };
+   });
+ 
+diff --git a/features/bookings/repository.ts b/features/bookings/repository.ts
+index ee7ab4c..75b1a16 100644
+--- a/features/bookings/repository.ts
++++ b/features/bookings/repository.ts
+@@ -478,3 +478,80 @@ export async function getBookingDetail(
+     assignmentStatus: assignments[0]?.status ?? null,
+   };
+ }
++
++export interface ItineraryItem {
++  slot: "morning" | "afternoon" | "evening" | "night";
++  title: string;
++  detail: string | null;
++  isVerified: boolean;
++}
++
++/** The itinerary an administrator has actually issued for this booking. */
++export async function getIssuedItinerary(
++  bookingId: string
++): Promise<ItineraryItem[]> {
++  const supabase = await createSupabaseServerClient();
++  if (!supabase) return [];
++
++  const { data, error } = await supabase
++    .from("booking_itinerary_items")
++    .select("slot, title, detail, is_verified")
++    .eq("booking_id", bookingId);
++
++  if (error || !data) return [];
++
++  const order: ItineraryItem["slot"][] = ["morning", "afternoon", "evening", "night"];
++  return data
++    .map((row) => ({
++      slot: row.slot,
++      title: row.title,
++      detail: row.detail,
++      isVerified: row.is_verified,
++    }))
++    .sort((a, b) => order.indexOf(a.slot) - order.indexOf(b.slot));
++}
++
++/**
++ * Replaces the issued itinerary for a booking. Administrator-only in the
++ * database: the RLS policy refuses anyone else, so this cannot be reached from
++ * a farmer, Mitra or tourist session even if the action were called directly.
++ */
++export async function issueItinerary(input: {
++  bookingId: string;
++  adminUserId: string;
++  items: ItineraryItem[];
++}): Promise<DataResult<ItineraryItem[]>> {
++  const supabase = await createSupabaseServerClient();
++  if (!supabase) return failure("Supabase is not configured.", "not_configured");
++
++  const { error: clearError } = await supabase
++    .from("booking_itinerary_items")
++    .delete()
++    .eq("booking_id", input.bookingId);
++
++  if (clearError) {
++    return failure(clearError.message, "itinerary_failed");
++  }
++
++  const { error } = await supabase.from("booking_itinerary_items").insert(
++    input.items.map((item) => ({
++      booking_id: input.bookingId,
++      slot: item.slot,
++      title: item.title,
++      detail: item.detail,
++      is_verified: true,
++      issued_by: input.adminUserId,
++    }))
++  );
++
++  if (error) {
++    return failure(
++      error.message.includes("row-level security")
++        ? "Only an administrator can issue an itinerary."
++        : error.message,
++      "itinerary_failed"
++    );
++  }
++
++  return success(await getIssuedItinerary(input.bookingId));
++}
+diff --git a/features/notifications/NotificationForms.tsx b/features/notifications/NotificationForms.tsx
+new file mode 100644
+index 0000000..eb6185b
+--- /dev/null
++++ b/features/notifications/NotificationForms.tsx
+@@ -0,0 +1,17 @@
++"use client";
++
++import { Button } from "@/components/ui/button";
++import { useTranslation } from "@/hooks/useTranslation";
++import { markAllReadAction } from "./actions";
++
++export function MarkAllReadForm() {
++  const { t } = useTranslation();
++
++  return (
++    <form action={markAllReadAction}>
++      <Button type="submit" size="sm" variant="outline">
++        {t.notifications.markAll}
++      </Button>
++    </form>
++  );
++}
+diff --git a/features/notifications/actions.ts b/features/notifications/actions.ts
+new file mode 100644
+index 0000000..629df25
+--- /dev/null
++++ b/features/notifications/actions.ts
+@@ -0,0 +1,16 @@
++"use server";
++
++import { revalidatePath } from "next/cache";
++import { requireAuthenticatedContext } from "@/lib/rbac/guards";
++import { markAllNotificationsRead } from "./repository";
++
++/**
++ * Marks the caller's own unread notifications as read. No id is accepted from
++ * the client: RLS scopes the update to rows addressed to the signed-in user, and
++ * the page revalidates so the unread badge clears.
++ */
++export async function markAllReadAction(): Promise<void> {
++  await requireAuthenticatedContext("/notifications");
++  await markAllNotificationsRead();
++  revalidatePath("/notifications");
++}
+diff --git a/features/notifications/repository.ts b/features/notifications/repository.ts
+index 1ff3779..d7641a5 100644
+--- a/features/notifications/repository.ts
++++ b/features/notifications/repository.ts
+@@ -66,3 +66,18 @@ export async function markNotificationRead(id: string): Promise<boolean> {
+ 
+   return !error;
+ }
++
++/** Marks every unread notification of the signed-in user as read. */
++export async function markAllNotificationsRead(): Promise<number> {
++  const supabase = await createSupabaseServerClient();
++  if (!supabase) return 0;
++
++  const { data, error } = await supabase
++    .from("notifications")
++    .update({ is_read: true, read_at: new Date().toISOString() })
++    .eq("is_read", false)
++    .select("id");
++
++  if (error) return 0;
++  return data?.length ?? 0;
++}
+diff --git a/supabase/migrations/202612140007_phase2_issued_itinerary.sql b/supabase/migrations/202612140007_phase2_issued_itinerary.sql
+new file mode 100644
+index 0000000..535641a
+--- /dev/null
++++ b/supabase/migrations/202612140007_phase2_issued_itinerary.sql
+@@ -0,0 +1,60 @@
++-- ----------------------------------------------------------------------------
++-- MANVASAM Phase 2 — Migration 7
++-- 202612140007_phase2_issued_itinerary.sql
++--
++-- The proposal promises a "verified itinerary issued" for every visit. Until
++-- now the itinerary was derived on read from the village micro-circuit and the
++-- booking's own lines, so it was a view rather than a record: nothing showed
++-- who issued it, when, or what was actually confirmed for that visit.
++--
++-- This adds the record. One row per slot per booking, written only by an
++-- administrator, readable by the parties to the booking.
++--
++-- Additive: one enum, one table, its policies. No existing object is changed.
++-- It has NOT been applied to any hosted Supabase project.
++-- ----------------------------------------------------------------------------
++
++DO $$ BEGIN
++  CREATE TYPE public.itinerary_slot AS ENUM ('morning', 'afternoon', 'evening', 'night');
++EXCEPTION WHEN duplicate_object THEN NULL;
++END $$;
++
++CREATE TABLE IF NOT EXISTS public.booking_itinerary_items (
++  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
++  booking_id uuid NOT NULL REFERENCES public.bookings(id) ON DELETE CASCADE,
++  slot public.itinerary_slot NOT NULL,
++  title text NOT NULL CHECK (length(trim(title)) > 0),
++  detail text,
++  is_verified boolean NOT NULL DEFAULT true,
++  issued_by uuid REFERENCES public.user_profiles(id) ON DELETE SET NULL,
++  issued_at timestamptz NOT NULL DEFAULT now(),
++  CONSTRAINT booking_itinerary_items_unique_slot UNIQUE (booking_id, slot)
++);
++
++CREATE INDEX IF NOT EXISTS idx_booking_itinerary_items_booking
++  ON public.booking_itinerary_items (booking_id);
++
++ALTER TABLE public.booking_itinerary_items ENABLE ROW LEVEL SECURITY;
++
++-- The parties to the booking may read the issued itinerary. The helpers come
++-- from migration 202612140001 and already handle the recursion safely.
++DROP POLICY IF EXISTS "itinerary_party_read" ON public.booking_itinerary_items;
++CREATE POLICY "itinerary_party_read" ON public.booking_itinerary_items
++  FOR SELECT TO authenticated
++  USING (
++    public.is_admin()
++    OR public.is_booking_tourist(booking_itinerary_items.booking_id)
++    OR public.is_booking_farmer(booking_itinerary_items.booking_id)
++    OR public.is_booking_mitra(booking_itinerary_items.booking_id)
++  );
++
++-- Issuing is an administrator decision, like verification.
++DROP POLICY IF EXISTS "itinerary_admin_write" ON public.booking_itinerary_items;
++CREATE POLICY "itinerary_admin_write" ON public.booking_itinerary_items
++  FOR ALL TO authenticated
++  USING (public.is_admin())
++  WITH CHECK (public.is_admin());
++
++-- ----------------------------------------------------------------------------
++-- End of migration 202612140007
++-- ----------------------------------------------------------------------------
+diff --git a/translations/en.ts b/translations/en.ts
+index 9298ac2..ba20c31 100644
+--- a/translations/en.ts
++++ b/translations/en.ts
+@@ -441,6 +441,22 @@ export const enDictionary = {
+       active: "Active",
+       inactive: "Not active",
+     },
++    impact: {
++      title: "Village impact",
++      subtitle: "Counted from stored rows only. An empty village reports zero, never an estimate.",
++      reviews: "Reviews",
++      avgRating: "Average rating",
++    },
++    itinerary: {
++      issue: "Issue itinerary",
++      morning: "Morning",
++      afternoon: "Afternoon",
++      evening: "Evening",
++      night: "Night",
++      issued: "Itinerary issued. The visitor and the Mitra now see it.",
++      issuedNote: "Issued itinerary",
++      issueAction: "Issue",
++    },
+     grievances: {
+       title: "Grievances",
+       subtitle: "Issues raised by tourists, hosts and Mitras, and how they were closed.",
+@@ -451,6 +467,13 @@ export const enDictionary = {
+       severity: "Severity",
+     },
+   },
++  notifications: {
++    title: "Notifications",
++    subtitle: "Updates about your requests, decisions and visits.",
++    empty: "Nothing here yet.",
++    markAll: "Mark all as read",
++    unread: "unread",
++  },
+ } as const;
+ 
+ type DeepStringify<T> = {
+diff --git a/translations/hi.ts b/translations/hi.ts
+index de8a5f0..6bc0f81 100644
+--- a/translations/hi.ts
++++ b/translations/hi.ts
+@@ -443,6 +443,22 @@ export const hiDictionary: TranslationDictionary = {
+       active: "सक्रिय",
+       inactive: "निष्क्रिय",
+     },
++    impact: {
++      title: "गाँव पर प्रभाव",
++      subtitle: "केवल संग्रहीत पंक्तियों से गिना गया। खाली गाँव शून्य दिखाता है, अनुमान नहीं।",
++      reviews: "समीक्षाएँ",
++      avgRating: "औसत रेटिंग",
++    },
++    itinerary: {
++      issue: "यात्रा क्रम जारी करें",
++      morning: "सुबह",
++      afternoon: "दोपहर",
++      evening: "शाम",
++      night: "रात",
++      issued: "यात्रा क्रम जारी हुआ। आगंतुक और मित्र अब इसे देख सकते हैं।",
++      issuedNote: "जारी यात्रा क्रम",
++      issueAction: "जारी करें",
++    },
+     grievances: {
+       title: "शिकायतें",
+       subtitle: "पर्यटकों, मेज़बानों और मित्रों द्वारा उठाए गए मुद्दे।",
+@@ -453,4 +469,11 @@ export const hiDictionary: TranslationDictionary = {
+       severity: "गंभीरता",
+     },
+   },
++  notifications: {
++    title: "सूचनाएँ",
++    subtitle: "आपके अनुरोधों, निर्णयों और यात्राओं के अपडेट।",
++    empty: "अभी कुछ नहीं।",
++    markAll: "सभी को पढ़ा हुआ चिह्नित करें",
++    unread: "अपठित",
++  },
+ };
+diff --git a/translations/ta.ts b/translations/ta.ts
+index 5c7a429..65da481 100644
+--- a/translations/ta.ts
++++ b/translations/ta.ts
+@@ -443,6 +443,22 @@ export const taDictionary: TranslationDictionary = {
+       active: "செயலில்",
+       inactive: "செயலில் இல்லை",
+     },
++    impact: {
++      title: "கிராமத் தாக்கம்",
++      subtitle: "சேமிக்கப்பட்ட வரிசைகளில் இருந்து மட்டுமே எண்ணப்படுகிறது. காலி கிராமம் பூஜ்யம் என்றே காட்டும்.",
++      reviews: "மதிப்புரைகள்",
++      avgRating: "சராசரி மதிப்பீடு",
++    },
++    itinerary: {
++      issue: "பயணத் திட்டத்தை வழங்கு",
++      morning: "காலை",
++      afternoon: "பிற்பகல்",
++      evening: "மாலை",
++      night: "இரவு",
++      issued: "பயணத் திட்டம் வழங்கப்பட்டது. பார்வையாளரும் மித்ராவும் இப்போது பார்க்கலாம்.",
++      issuedNote: "வழங்கப்பட்ட பயணத் திட்டம்",
++      issueAction: "வழங்கு",
++    },
+     grievances: {
+       title: "குறைகள்",
+       subtitle: "சுற்றுலாப் பயணிகள், விருந்தளிப்பவர்கள் மற்றும் மித்ராக்கள் தெரிவித்த பிரச்சினைகள்.",
+@@ -453,4 +469,11 @@ export const taDictionary: TranslationDictionary = {
+       severity: "தீவிரம்",
+     },
+   },
++  notifications: {
++    title: "அறிவிப்புகள்",
++    subtitle: "உங்கள் கோரிக்கைகள், முடிவுகள் மற்றும் வருகைகள் பற்றிய புதுப்பிப்புகள்.",
++    empty: "இன்னும் எதுவும் இல்லை.",
++    markAll: "அனைத்தையும் படித்ததாகக் குறி",
++    unread: "படிக்காதவை",
++  },
+ };
+diff --git a/types/database.ts b/types/database.ts
+index a4eacbc..c65c3df 100644
+--- a/types/database.ts
++++ b/types/database.ts
+@@ -1312,6 +1312,34 @@ export interface Database {
+         };
+         Relationships: [];
+       };
++      booking_itinerary_items: {
++        Row: {
++          id: string;
++          booking_id: string;
++          slot: "morning" | "afternoon" | "evening" | "night";
++          title: string;
++          detail: string | null;
++          is_verified: boolean;
++          issued_by: string | null;
++          issued_at: string;
++        };
++        Insert: {
++          id?: string;
++          booking_id: string;
++          slot: "morning" | "afternoon" | "evening" | "night";
++          title: string;
++          detail?: string | null;
++          is_verified?: boolean;
++          issued_by?: string | null;
++        };
++        Update: {
++          title?: string;
++          detail?: string | null;
++          is_verified?: boolean;
++          issued_by?: string | null;
++        };
++        Relationships: [];
++      };
+       booking_capacity_holds: {
+         Row: {
+           id: string;
+-- 
+2.39.5
+

@@ -99,11 +99,15 @@ export function TouristHomeView({
       <section className="relative overflow-hidden border-b border-border bg-forest text-white">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-20"
+          className="pointer-events-none absolute inset-0"
           style={{
-            backgroundImage:
-              "radial-gradient(circle at 80% 20%, #C89B3C 0%, transparent 45%), radial-gradient(circle at 15% 85%, #B55239 0%, transparent 40%)",
+            background:
+              "linear-gradient(180deg, rgba(9,42,32,0) 0%, rgba(9,42,32,0.55) 62%, rgba(9,42,32,0.92) 100%)",
           }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold/40 to-transparent"
         />
         <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:py-24 lg:px-8">
           <div className="space-y-6 lg:col-span-8">
@@ -116,7 +120,7 @@ export function TouristHomeView({
               </span>
             </div>
 
-            <h1 className="font-serif text-3xl leading-tight font-bold tracking-tight text-white sm:text-5xl">
+            <h1 className="font-serif text-[2rem] leading-[1.12] font-semibold tracking-[-0.5px] text-white sm:text-5xl lg:text-[3.5rem] lg:leading-[1.06] lg:tracking-[-1.2px]">
               {t.hero.title}
             </h1>
 
@@ -137,7 +141,7 @@ export function TouristHomeView({
               </a>
               <a
                 href="#portals"
-                className="inline-flex h-12 items-center justify-center rounded-xl border border-white/25 bg-white/10 px-6 text-base font-semibold text-white transition-colors hover:bg-white/20"
+                className="inline-flex h-12 items-center justify-center rounded border border-white/25 bg-white/5 px-6 text-base font-semibold text-white transition-botanical hover:bg-white/15"
               >
                 {t.hero.portalDirectory}
               </a>
@@ -145,32 +149,32 @@ export function TouristHomeView({
           </div>
 
           <div className="lg:col-span-4">
-            <div className="rounded-2xl border border-white/15 bg-white/10 p-6 backdrop-blur-xs">
-              <p className="font-serif text-2xl font-bold text-gold-soft">
+            <div className="border-l border-white/20 pl-6">
+              <p className="font-serif text-2xl font-semibold text-gold-bright">
                 {t.brand.tamilName}
               </p>
-              <p className="mt-1 text-sm font-medium text-white/90">
+              <p className="mt-1 text-sm text-white/85">
                 {t.brand.name} · {t.brand.meaning}
               </p>
-              <p className="mt-4 text-xs leading-relaxed text-white/80">
+              <p className="mt-5 max-w-[46ch] text-[13px] leading-6 text-white/70">
                 {t.hero.verifiedNote}
               </p>
-              <div className="mt-5 space-y-2 border-t border-white/15 pt-4 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-white/75">Supabase</span>
-                  <span className="font-semibold text-gold-soft">
+              <dl className="mt-6 space-y-3 border-t border-white/15 pt-4">
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="font-label text-white/55">Database</dt>
+                  <dd className="font-label text-gold-bright">
                     {supabaseConfigured
                       ? t.status.supabaseConnected
                       : t.status.supabaseUnconfigured}
-                  </span>
+                  </dd>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-white/75">RBAC &amp; RLS</span>
-                  <span className="font-semibold text-white">
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="font-label text-white/55">Access</dt>
+                  <dd className="font-label text-white/90">
                     {t.status.rbacEnforced}
-                  </span>
+                  </dd>
                 </div>
-              </div>
+              </dl>
             </div>
           </div>
         </div>
@@ -210,16 +214,16 @@ export function TouristHomeView({
               <div>
                 <CardHeader className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-semibold tracking-wider text-muted-foreground">
+                    <span className="font-label text-muted-foreground">
                       {village.villageCode}
                     </span>
                     <VerificationBadge status={village.verificationStatus} />
                   </div>
                   <div>
-                    <CardTitle className="text-2xl">
+                    <CardTitle className="font-serif text-[1.6rem] leading-tight font-semibold tracking-[-0.25px]">
                       {localizedVillageField(village, locale, "name")}
                     </CardTitle>
-                    <p className="mt-1 text-xs font-medium text-terracotta-deep">
+                    <p className="mt-1.5 text-[13px] text-terracotta-deep">
                       {village.nameTa}
                     </p>
                   </div>
@@ -233,19 +237,21 @@ export function TouristHomeView({
                     {localizedVillageField(village, locale, "heritageSummary")}
                   </p>
 
-                  <div className="space-y-1.5 rounded-xl bg-surface p-3 text-xs">
-                    <div className="flex items-center gap-1.5 text-muted-foreground">
-                      <MapPin className="h-3.5 w-3.5 text-terracotta" />
-                      <span className="font-semibold text-foreground">
-                        {t.villages.districtLabel}:
+                  <div className="space-y-2 border-y border-border py-3 text-[13px]">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="font-label flex items-center gap-1.5 text-muted-foreground">
+                        <MapPin className="h-3 w-3 text-terracotta" />
+                        {t.villages.districtLabel}
                       </span>
-                      <span>{village.district}</span>
+                      <span className="text-right text-foreground">{village.district}</span>
                     </div>
-                    <div className="text-muted-foreground">
-                      <span className="font-semibold text-foreground">
-                        {t.villages.capacityLabel}:{" "}
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="font-label text-muted-foreground">
+                        {t.villages.capacityLabel}
                       </span>
-                      {village.dailyVisitorCapacity ?? t.villages.capacityPending}
+                      <span className="font-label text-foreground">
+                        {village.dailyVisitorCapacity ?? t.villages.capacityPending}
+                      </span>
                     </div>
                   </div>
                 </CardContent>
@@ -254,13 +260,10 @@ export function TouristHomeView({
               <CardFooter>
                 <Link
                   href={`/villages/${village.slug}`}
-                  className={buttonVariants({
-                    variant: "outline",
-                    className: "w-full justify-between",
-                  })}
+                  className="group flex w-full items-center justify-between border-t border-border pt-3 text-sm font-semibold text-terracotta-deep transition-botanical hover:text-terracotta"
                 >
                   <span>{t.home.viewVillage}</span>
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </Link>
               </CardFooter>
             </Card>

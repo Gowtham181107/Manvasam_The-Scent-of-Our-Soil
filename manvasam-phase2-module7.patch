@@ -1,0 +1,561 @@
+From 542b0af9f74fd88a044a170ef58e7fb9ae8feea6 Mon Sep 17 00:00:00 2001
+From: KAILESH <k9816747@gmail.com>
+Date: Sun, 13 Dec 2026 07:06:34 +0000
+Subject: [PATCH] feat(phase2): close the loop with visitor reviews, grievances
+ and navigation
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Module 7, integration pass. The journey was complete for the happy path but two
+promises had no door in the product, and one page was unreachable.
+
+- Reviews. A visitor can now review a visit once it is completed: rating,
+  heritage-authenticity rating and a comment. One review per booking, enforced
+  by the table's unique constraint, and the Phase 1 RLS policy already required
+  that the booking belongs to the reviewer and is finished.
+- Grievances. Any signed-in party can raise one from the booking page, with
+  category, severity and description. The reporter is taken from the session, so
+  a client cannot file on someone else's behalf. Administrators resolve them in
+  /admin/grievances, which now has something to show.
+- Notifications were reachable only by typing the URL; they are now in the main
+  navigation for every signed-in user.
+- /bookings/[reference] gains both forms, shown at the moment they make sense: a
+  review only for a finished visit and only once, a grievance always.
+
+Integration proof: pg_verify9 walks one visit through every role in a single
+continuous run — custodian and Mitra onboarding, verification, an offering going
+public, a request reserving capacity, the host accepting, the administrator
+assigning a Mitra and issuing the itinerary, the Mitra running the visit, the
+administrator closing it, the visitor reviewing it and raising a grievance, the
+administrator resolving it, and the impact record reflecting all of it. Every
+handoff asserts what each party can see and, more importantly, what they cannot.
+
+Verified: typecheck, lint, build (31 routes), 28 unit tests, and 37 end-to-end
+checks plus all eight earlier suites (42 + 18 + 23 + 57 + 36 + 18 + 28 + 19).
+No schema change was needed this module.
+---
+ app/(tourist)/bookings/[reference]/page.tsx |  28 ++++
+ components/shared/Navbar.tsx                |   2 +
+ features/feedback/FeedbackForms.tsx         | 138 ++++++++++++++++++++
+ features/feedback/actions.ts                |  98 ++++++++++++++
+ features/feedback/repository.ts             | 104 +++++++++++++++
+ translations/en.ts                          |  16 +++
+ translations/hi.ts                          |  16 +++
+ translations/ta.ts                          |  16 +++
+ 8 files changed, 418 insertions(+)
+ create mode 100644 features/feedback/FeedbackForms.tsx
+ create mode 100644 features/feedback/actions.ts
+ create mode 100644 features/feedback/repository.ts
+
+diff --git a/app/(tourist)/bookings/[reference]/page.tsx b/app/(tourist)/bookings/[reference]/page.tsx
+index b0dbaa9..a044703 100644
+--- a/app/(tourist)/bookings/[reference]/page.tsx
++++ b/app/(tourist)/bookings/[reference]/page.tsx
+@@ -16,6 +16,8 @@ import {
+   getIssuedItinerary,
+ } from "@/features/bookings/repository";
+ import { CancelBookingForm } from "@/features/bookings/BookingRequestForm";
++import { GrievanceForm, ReviewForm } from "@/features/feedback/FeedbackForms";
++import { hasReviewForBooking } from "@/features/feedback/repository";
+ import { listNotifications } from "@/features/notifications/repository";
+ import { getVillageBookingOptions } from "@/features/tourist/repository";
+ 
+@@ -45,6 +47,8 @@ async function BookingDetail({ reference }: { reference: string }) {
+   const { booking } = detail;
+   const options = await getVillageBookingOptions(booking.villageId);
+   const notifications = await listNotifications(10);
++  const reviewed = await hasReviewForBooking(booking.id);
++  const finished = ["completed", "settlement_pending", "settled"].includes(booking.status);
+ 
+   const issued = await getIssuedItinerary(booking.id);
+ 
+@@ -261,6 +265,30 @@ async function BookingDetail({ reference }: { reference: string }) {
+           </CardContent>
+         </Card>
+ 
++        {finished ? (
++          <Card>
++            <CardHeader>
++              <CardTitle className="text-base">{t.feedback.reviewHeading}</CardTitle>
++            </CardHeader>
++            <CardContent>
++              {reviewed ? (
++                <p className="text-sm text-muted-foreground">{t.feedback.reviewed}</p>
++              ) : (
++                <ReviewForm bookingReference={booking.bookingReference} />
++              )}
++            </CardContent>
++          </Card>
++        ) : null}
++
++        <Card>
++          <CardHeader>
++            <CardTitle className="text-base">{t.feedback.grievanceHeading}</CardTitle>
++          </CardHeader>
++          <CardContent>
++            <GrievanceForm bookingReference={booking.bookingReference} />
++          </CardContent>
++        </Card>
++
+         {!stopped ? <CancelBookingForm bookingReference={booking.bookingReference} /> : null}
+       </div>
+     </main>
+diff --git a/components/shared/Navbar.tsx b/components/shared/Navbar.tsx
+index f41789d..eaffb74 100644
+--- a/components/shared/Navbar.tsx
++++ b/components/shared/Navbar.tsx
+@@ -20,6 +20,7 @@ function DesktopNavLinks() {
+     { href: "/mitra", label: t.nav.mitraPortal },
+     { href: "/farmer", label: t.nav.farmerPortal },
+     { href: "/admin", label: t.nav.adminPortal },
++    { href: "/notifications", label: t.notifications.title },
+   ];
+ 
+   return (
+@@ -56,6 +57,7 @@ function StaticNavLinksFallback() {
+     { href: "/mitra", label: t.nav.mitraPortal },
+     { href: "/farmer", label: t.nav.farmerPortal },
+     { href: "/admin", label: t.nav.adminPortal },
++    { href: "/notifications", label: t.notifications.title },
+   ];
+ 
+   return (
+diff --git a/features/feedback/FeedbackForms.tsx b/features/feedback/FeedbackForms.tsx
+new file mode 100644
+index 0000000..96a6732
+--- /dev/null
++++ b/features/feedback/FeedbackForms.tsx
+@@ -0,0 +1,138 @@
++"use client";
++
++import { useActionState } from "react";
++import { Alert } from "@/components/ui/alert";
++import { Button } from "@/components/ui/button";
++import { Input, Label } from "@/components/ui/input";
++import { useTranslation } from "@/hooks/useTranslation";
++import { raiseGrievanceAction, submitReviewAction, type FeedbackActionState } from "./actions";
++
++const INITIAL: FeedbackActionState = {};
++
++const fieldClass =
++  "flex h-10 w-full rounded-lg border border-border bg-surface-elevated px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/40";
++
++export function ReviewForm({ bookingReference }: { bookingReference: string }) {
++  const { t } = useTranslation();
++  const copy = t.feedback;
++  const [state, action, pending] = useActionState(submitReviewAction, INITIAL);
++
++  return (
++    <form action={action} className="space-y-3">
++      <input type="hidden" name="bookingReference" value={bookingReference} />
++
++      <div className="grid gap-3 sm:grid-cols-2">
++        <div className="space-y-1.5">
++          <Label htmlFor="rating">{copy.rating}</Label>
++          <select id="rating" name="rating" className={fieldClass} defaultValue="5">
++            {[5, 4, 3, 2, 1].map((value) => (
++              <option key={value} value={value}>
++                {value}
++              </option>
++            ))}
++          </select>
++        </div>
++        <div className="space-y-1.5">
++          <Label htmlFor="authenticity">{copy.authenticity}</Label>
++          <select
++            id="authenticity"
++            name="heritageAuthenticityRating"
++            className={fieldClass}
++            defaultValue="5"
++          >
++            {[5, 4, 3, 2, 1].map((value) => (
++              <option key={value} value={value}>
++                {value}
++              </option>
++            ))}
++          </select>
++        </div>
++      </div>
++
++      <div className="space-y-1.5">
++        <Label htmlFor="comment">{copy.comment}</Label>
++        <textarea
++          id="comment"
++          name="comment"
++          rows={3}
++          maxLength={1000}
++          className="w-full rounded-lg border border-border bg-surface-elevated px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/40"
++        />
++      </div>
++
++      <Button type="submit" size="sm" disabled={pending}>
++        {copy.submitReview}
++      </Button>
++
++      {state.error ? (
++        <Alert variant="error">{state.error}</Alert>
++      ) : state.successMessage ? (
++        <Alert variant="success">{state.successMessage}</Alert>
++      ) : null}
++    </form>
++  );
++}
++
++export function GrievanceForm({ bookingReference }: { bookingReference?: string }) {
++  const { t } = useTranslation();
++  const copy = t.feedback;
++  const [state, action, pending] = useActionState(raiseGrievanceAction, INITIAL);
++
++  return (
++    <form action={action} className="space-y-3">
++      {bookingReference ? (
++        <input type="hidden" name="bookingReference" value={bookingReference} />
++      ) : null}
++
++      <div className="grid gap-3 sm:grid-cols-2">
++        <div className="space-y-1.5">
++          <Label htmlFor="category">{copy.category}</Label>
++          <select id="category" name="category" className={fieldClass} defaultValue="booking">
++            <option value="booking">booking</option>
++            <option value="safety">safety</option>
++            <option value="payment">payment</option>
++            <option value="conduct">conduct</option>
++            <option value="other">other</option>
++          </select>
++        </div>
++        <div className="space-y-1.5">
++          <Label htmlFor="severity">{copy.severity}</Label>
++          <select id="severity" name="severity" className={fieldClass} defaultValue="medium">
++            <option value="low">low</option>
++            <option value="medium">medium</option>
++            <option value="high">high</option>
++            <option value="emergency">emergency</option>
++          </select>
++        </div>
++      </div>
++
++      <div className="space-y-1.5">
++        <Label htmlFor="subject">{copy.subject}</Label>
++        <Input id="subject" name="subject" required minLength={5} maxLength={140} />
++      </div>
++
++      <div className="space-y-1.5">
++        <Label htmlFor="description">{copy.description}</Label>
++        <textarea
++          id="description"
++          name="description"
++          rows={3}
++          required
++          minLength={10}
++          maxLength={1000}
++          className="w-full rounded-lg border border-border bg-surface-elevated px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/40"
++        />
++      </div>
++
++      <Button type="submit" size="sm" variant="outline" disabled={pending}>
++        {copy.raise}
++      </Button>
++
++      {state.error ? (
++        <Alert variant="error">{state.error}</Alert>
++      ) : state.successMessage ? (
++        <Alert variant="success">{state.successMessage}</Alert>
++      ) : null}
++    </form>
++  );
++}
+diff --git a/features/feedback/actions.ts b/features/feedback/actions.ts
+new file mode 100644
+index 0000000..8a0e5d7
+--- /dev/null
++++ b/features/feedback/actions.ts
+@@ -0,0 +1,98 @@
++"use server";
++
++import { revalidatePath } from "next/cache";
++import { requireAuthenticatedContext, requirePortalRole } from "@/lib/rbac/guards";
++import { getBookingByReference } from "@/features/bookings/repository";
++import { createGrievance, createReview } from "./repository";
++
++export interface FeedbackActionState {
++  error?: string;
++  successMessage?: string;
++}
++
++const FINISHED = ["completed", "settlement_pending", "settled"];
++
++export async function submitReviewAction(
++  _prevState: FeedbackActionState,
++  formData: FormData
++): Promise<FeedbackActionState> {
++  const ctx = await requirePortalRole(
++    ["tourist", "farmer", "host", "field_admin", "super_admin"],
++    "/bookings"
++  );
++
++  const reference = formData.get("bookingReference")?.toString();
++  const rating = Number(formData.get("rating"));
++  const authenticity = Number(formData.get("heritageAuthenticityRating"));
++  const comment = formData.get("comment")?.toString() ?? "";
++
++  if (!reference) return { error: "Missing booking." };
++  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
++    return { error: "Choose a rating between 1 and 5." };
++  }
++  if (comment.length > 1000) {
++    return { error: "Keep the comment under 1000 characters." };
++  }
++
++  const booking = await getBookingByReference(reference);
++  if (!booking || booking.touristUserId !== ctx.userId) {
++    return { error: "That booking is not yours." };
++  }
++  if (!FINISHED.includes(booking.status)) {
++    return { error: "You can review a visit once it is completed." };
++  }
++
++  const result = await createReview({
++    bookingId: booking.id,
++    touristUserId: ctx.userId,
++    villageId: booking.villageId,
++    rating,
++    heritageAuthenticityRating:
++      Number.isInteger(authenticity) && authenticity >= 1 && authenticity <= 5
++        ? authenticity
++        : null,
++    comment: comment || null,
++  });
++
++  if (!result.ok) return { error: result.error };
++
++  revalidatePath(`/bookings/${reference}`);
++  return { successMessage: "Thank you. Your review is recorded." };
++}
++
++export async function raiseGrievanceAction(
++  _prevState: FeedbackActionState,
++  formData: FormData
++): Promise<FeedbackActionState> {
++  const ctx = await requireAuthenticatedContext("/bookings");
++
++  const reference = formData.get("bookingReference")?.toString() ?? "";
++  const category = formData.get("category")?.toString() ?? "booking";
++  const severity = formData.get("severity")?.toString() ?? "medium";
++  const subject = formData.get("subject")?.toString() ?? "";
++  const description = formData.get("description")?.toString() ?? "";
++
++  if (subject.trim().length < 5) return { error: "Give the issue a short subject." };
++  if (description.trim().length < 10) return { error: "Describe the issue briefly." };
++  if (description.length > 1000) return { error: "Keep the description under 1000 characters." };
++
++  const allowedSeverity = ["low", "medium", "high", "emergency"];
++  if (!allowedSeverity.includes(severity)) return { error: "Choose a severity." };
++
++  const booking = reference ? await getBookingByReference(reference) : null;
++
++  const result = await createGrievance({
++    reporterUserId: ctx.userId,
++    bookingId: booking?.id ?? null,
++    villageId: booking?.villageId ?? null,
++    category,
++    severity: severity as "low" | "medium" | "high" | "emergency",
++    subject: subject.trim(),
++    description: description.trim(),
++  });
++
++  if (!result.ok) return { error: result.error };
++
++  revalidatePath("/admin/grievances");
++  return { successMessage: "Grievance recorded. MANVASAM will review it." };
++}
+diff --git a/features/feedback/repository.ts b/features/feedback/repository.ts
+new file mode 100644
+index 0000000..b243e54
+--- /dev/null
++++ b/features/feedback/repository.ts
+@@ -0,0 +1,104 @@
++import "server-only";
++import { createSupabaseServerClient } from "@/lib/supabase/server";
++import { failure, success, type DataResult } from "@/lib/data/result";
++
++export interface ReviewInput {
++  bookingId: string;
++  touristUserId: string;
++  villageId: string;
++  rating: number;
++  heritageAuthenticityRating: number | null;
++  comment: string | null;
++}
++
++/**
++ * One review per booking, enforced by a unique constraint. The RLS policy also
++ * requires that the booking belongs to the reviewer and is finished, so a
++ * visitor cannot review a trip they did not take.
++ */
++export async function createReview(
++  input: ReviewInput
++): Promise<DataResult<{ id: string }>> {
++  const supabase = await createSupabaseServerClient();
++  if (!supabase) return failure("Supabase is not configured.", "not_configured");
++
++  const { data, error } = await supabase
++    .from("reviews")
++    .insert({
++      booking_id: input.bookingId,
++      tourist_user_id: input.touristUserId,
++      village_id: input.villageId,
++      rating: input.rating,
++      heritage_authenticity_rating: input.heritageAuthenticityRating,
++      comment: input.comment,
++    })
++    .select("id")
++    .single();
++
++  if (error || !data) {
++    const message = error?.message ?? "";
++    if (message.includes("duplicate key")) {
++      return failure("You have already reviewed this visit.", "duplicate");
++    }
++    if (message.includes("row-level security")) {
++      return failure(
++        "A visit can only be reviewed by the visitor, once it is completed.",
++        "not_permitted"
++      );
++    }
++    return failure(message || "The review could not be saved.", "unknown");
++  }
++
++  return success(data);
++}
++
++export async function hasReviewForBooking(bookingId: string): Promise<boolean> {
++  const supabase = await createSupabaseServerClient();
++  if (!supabase) return false;
++
++  const { data, error } = await supabase
++    .from("reviews")
++    .select("id")
++    .eq("booking_id", bookingId)
++    .maybeSingle();
++
++  return !error && Boolean(data);
++}
++
++export interface GrievanceInput {
++  reporterUserId: string;
++  bookingId: string | null;
++  villageId: string | null;
++  category: string;
++  severity: "low" | "medium" | "high" | "emergency";
++  subject: string;
++  description: string;
++}
++
++/** Any party to a visit may raise a grievance; the reporter is the session user. */
++export async function createGrievance(
++  input: GrievanceInput
++): Promise<DataResult<{ id: string }>> {
++  const supabase = await createSupabaseServerClient();
++  if (!supabase) return failure("Supabase is not configured.", "not_configured");
++
++  const { data, error } = await supabase
++    .from("grievances")
++    .insert({
++      reporter_user_id: input.reporterUserId,
++      booking_id: input.bookingId,
++      village_id: input.villageId,
++      category: input.category,
++      severity: input.severity,
++      subject: input.subject,
++      description: input.description,
++    })
++    .select("id")
++    .single();
++
++  if (error || !data) {
++    return failure(error?.message ?? "The grievance could not be recorded.", "unknown");
++  }
++
++  return success(data);
++}
+diff --git a/translations/en.ts b/translations/en.ts
+index ba20c31..24b5f65 100644
+--- a/translations/en.ts
++++ b/translations/en.ts
+@@ -474,6 +474,22 @@ export const enDictionary = {
+     markAll: "Mark all as read",
+     unread: "unread",
+   },
++  feedback: {
++    title: "Feedback and issues",
++    subtitle: "Tell us how the visit went, or raise something that needs attention.",
++    rating: "Your rating",
++    authenticity: "Heritage authenticity",
++    comment: "Your comment (optional)",
++    submitReview: "Submit review",
++    reviewed: "You have already reviewed this visit.",
++    category: "Category",
++    severity: "Severity",
++    subject: "What is the issue",
++    description: "Describe it",
++    raise: "Raise a grievance",
++    reviewHeading: "Review this visit",
++    grievanceHeading: "Something went wrong",
++  },
+ } as const;
+ 
+ type DeepStringify<T> = {
+diff --git a/translations/hi.ts b/translations/hi.ts
+index 6bc0f81..51484d6 100644
+--- a/translations/hi.ts
++++ b/translations/hi.ts
+@@ -476,4 +476,20 @@ export const hiDictionary: TranslationDictionary = {
+     markAll: "सभी को पढ़ा हुआ चिह्नित करें",
+     unread: "अपठित",
+   },
++  feedback: {
++    title: "प्रतिक्रिया और शिकायतें",
++    subtitle: "यात्रा कैसी रही बताएँ, या जो ध्यान देने योग्य है उसे दर्ज करें।",
++    rating: "आपकी रेटिंग",
++    authenticity: "विरासत प्रामाणिकता",
++    comment: "आपकी टिप्पणी (वैकल्पिक)",
++    submitReview: "समीक्षा भेजें",
++    reviewed: "आप इस यात्रा की समीक्षा दे चुके हैं।",
++    category: "श्रेणी",
++    severity: "गंभीरता",
++    subject: "मुद्दा क्या है",
++    description: "विवरण दें",
++    raise: "शिकायत दर्ज करें",
++    reviewHeading: "इस यात्रा की समीक्षा करें",
++    grievanceHeading: "कुछ गलत हुआ",
++  },
+ };
+diff --git a/translations/ta.ts b/translations/ta.ts
+index 65da481..53b3852 100644
+--- a/translations/ta.ts
++++ b/translations/ta.ts
+@@ -476,4 +476,20 @@ export const taDictionary: TranslationDictionary = {
+     markAll: "அனைத்தையும் படித்ததாகக் குறி",
+     unread: "படிக்காதவை",
+   },
++  feedback: {
++    title: "கருத்து மற்றும் பிரச்சினைகள்",
++    subtitle: "வருகை எப்படி இருந்தது என்பதைச் சொல்லுங்கள், அல்லது கவனம் தேவைப்படுவதைத் தெரிவியுங்கள்.",
++    rating: "உங்கள் மதிப்பீடு",
++    authenticity: "பாரம்பரிய நம்பகத்தன்மை",
++    comment: "உங்கள் கருத்து (விருப்பம்)",
++    submitReview: "மதிப்புரையைச் சமர்ப்பி",
++    reviewed: "இந்த வருகைக்கு ஏற்கனவே மதிப்புரை அளித்துள்ளீர்கள்.",
++    category: "வகை",
++    severity: "தீவிரம்",
++    subject: "பிரச்சினை என்ன",
++    description: "விவரிக்கவும்",
++    raise: "குறையைத் தெரிவி",
++    reviewHeading: "இந்த வருகையை மதிப்பிடுங்கள்",
++    grievanceHeading: "ஏதோ தவறு நடந்தது",
++  },
+ };
+-- 
+2.39.5
+

@@ -1,0 +1,651 @@
+diff --git a/app/(tourist)/bookings/[reference]/page.tsx b/app/(tourist)/bookings/[reference]/page.tsx
+index c4f3790..864e337 100644
+--- a/app/(tourist)/bookings/[reference]/page.tsx
++++ b/app/(tourist)/bookings/[reference]/page.tsx
+@@ -93,6 +93,12 @@ async function BookingDetail({ reference }: { reference: string }) {
+         {t.tourist.book.visitors.toLowerCase()}
+       </p>
+ 
++      {booking.holdExpiresAt && booking.status === "awaiting_host_response" ? (
++        <p className="mb-6 text-xs text-muted-foreground">
++          {t.tourist.detail.expiresOn}: {formatLocalizedDate(booking.holdExpiresAt, locale)}
++        </p>
++      ) : null}
++
+       {stopped ? (
+         <Alert variant="warning" className="mb-6">
+           {booking.status === "cancelled" ? t.tourist.detail.cancel : booking.status}
+diff --git a/features/bookings/repository.ts b/features/bookings/repository.ts
+index 99234b5..ee7ab4c 100644
+--- a/features/bookings/repository.ts
++++ b/features/bookings/repository.ts
+@@ -90,6 +90,7 @@ export function mapBookingRow(row: BookingRow): Booking {
+     hostDecisionMode: row.host_decision_mode,
+     hostConfirmationChannel: row.host_confirmation_channel,
+     hostDecisionNote: row.host_decision_note,
++    holdExpiresAt: row.hold_expires_at,
+     createdAt: row.created_at,
+     updatedAt: row.updated_at,
+   };
+diff --git a/supabase/migrations/202612140005_phase2_capacity_hold_expiry.sql b/supabase/migrations/202612140005_phase2_capacity_hold_expiry.sql
+new file mode 100644
+index 0000000..06c54b9
+--- /dev/null
++++ b/supabase/migrations/202612140005_phase2_capacity_hold_expiry.sql
+@@ -0,0 +1,313 @@
++-- ----------------------------------------------------------------------------
++-- MANVASAM Phase 2 — Migration 5
++-- 202612140005_phase2_capacity_hold_expiry.sql
++--
++-- Module 3 review: a booking_capacity_holds row is released only when the
++-- booking reaches 'cancelled'. A request that sits in 'awaiting_host_response'
++-- and is never answered therefore reserves seats for ever. This adds an explicit
++-- expiry so an unanswered request cannot hold a village's capacity indefinitely,
++-- while a confirmed booking keeps its reservation.
++--
++-- Design:
++--   * bookings.hold_expires_at is stamped by the insert guard (7 days).
++--   * release_expired_capacity_holds() cancels expired requests and deletes
++--     their holds. It is idempotent and safe to run repeatedly.
++--   * reserve_booking_capacity() calls the same sweep for the village it is
++--     about to book, so capacity self-heals without a scheduled job.
++--
++-- Additive: one nullable column, one function, and a replacement of the
++-- capacity function. No previously applied migration is edited.
++-- It has NOT been applied to any hosted Supabase project.
++-- ----------------------------------------------------------------------------
++
++ALTER TABLE public.bookings
++  ADD COLUMN IF NOT EXISTS hold_expires_at timestamptz;
++
++COMMENT ON COLUMN public.bookings.hold_expires_at IS
++  'When an unanswered request stops reserving capacity. Cleared on a decision.';
++
++-- ----------------------------------------------------------------------------
++-- Stamp the expiry on insert, and clear it once a decision is taken.
++-- ----------------------------------------------------------------------------
++CREATE OR REPLACE FUNCTION public.guard_booking_insert()
++RETURNS trigger
++LANGUAGE plpgsql
++SECURITY DEFINER
++SET search_path = public
++AS $$
++BEGIN
++  IF auth.uid() IS NOT NULL AND NOT public.is_admin() THEN
++    NEW.tourist_user_id := auth.uid();
++    NEW.status := 'submitted';
++    NEW.quotation_status := 'preliminary_pending_verification';
++    NEW.total_amount_inr := 0;
++    NEW.farmer_allocation_inr := 0;
++    NEW.accommodation_allocation_inr := 0;
++    NEW.mitra_allocation_inr := 0;
++    NEW.transport_allocation_inr := 0;
++    NEW.meal_allocation_inr := 0;
++    NEW.platform_fee_inr := 0;
++    NEW.host_decision := 'pending';
++    NEW.host_decided_at := NULL;
++    NEW.host_decision_by_user_id := NULL;
++    NEW.host_decision_mode := NULL;
++    NEW.host_confirmation_channel := NULL;
++    NEW.host_decision_note := NULL;
++    NEW.cancelled_at := NULL;
++  END IF;
++
++  -- Capacity is enforced for every authenticated write. Inserts made with the
++  -- service role (auth.uid() IS NULL: seeds, migrations, admin tooling) skip
++  -- reservation, and are therefore never a public booking path.
++  IF auth.uid() IS NOT NULL THEN
++    PERFORM public.reserve_booking_capacity(
++      NEW.id,
++      NEW.village_id,
++      NEW.farmer_id,
++      NEW.accommodation_id,
++      NEW.arrival_date,
++      NEW.departure_date,
++      NEW.visitor_count
++    );
++
++    IF NOT public.is_admin() THEN
++      -- Capacity passed, so the request moves straight to the host's queue and
++      -- holds seats for one week unless the host answers first.
++      NEW.status := 'awaiting_host_response';
++      NEW.hold_expires_at := now() + interval '7 days';
++    END IF;
++  END IF;
++
++  RETURN NEW;
++END;
++$$;
++
++-- A decision ends the provisional hold window.
++CREATE OR REPLACE FUNCTION public.clear_hold_expiry_on_decision()
++RETURNS trigger
++LANGUAGE plpgsql
++SECURITY DEFINER
++SET search_path = public
++AS $$
++BEGIN
++  IF NEW.status IS DISTINCT FROM OLD.status
++     AND NEW.status NOT IN ('awaiting_host_response', 'submitted', 'capacity_validation') THEN
++    NEW.hold_expires_at := NULL;
++  END IF;
++  RETURN NEW;
++END;
++$$;
++
++DROP TRIGGER IF EXISTS trg_clear_hold_expiry ON public.bookings;
++CREATE TRIGGER trg_clear_hold_expiry
++  BEFORE UPDATE ON public.bookings
++  FOR EACH ROW EXECUTE FUNCTION public.clear_hold_expiry_on_decision();
++
++-- ----------------------------------------------------------------------------
++-- Expiry sweep
++--   Cancels unanswered requests whose window has passed and frees their seats.
++--   SECURITY DEFINER so it works from any caller; the status transition it uses
++--   (awaiting_host_response -> cancelled) is legal in the graph, so the guards
++--   stay intact rather than being bypassed.
++-- ----------------------------------------------------------------------------
++CREATE OR REPLACE FUNCTION public.release_expired_capacity_holds(
++  p_village_id uuid DEFAULT NULL
++)
++RETURNS integer
++LANGUAGE plpgsql
++SECURITY DEFINER
++SET search_path = public
++AS $$
++DECLARE
++  v_released integer := 0;
++  v_booking record;
++BEGIN
++  FOR v_booking IN
++    SELECT b.id, b.booking_reference
++      FROM public.bookings b
++     WHERE b.status = 'awaiting_host_response'
++       AND b.hold_expires_at IS NOT NULL
++       AND b.hold_expires_at < now()
++       AND (p_village_id IS NULL OR b.village_id = p_village_id)
++       FOR UPDATE OF b
++  LOOP
++    UPDATE public.bookings
++       SET status = 'cancelled',
++           cancellation_reason = 'Request expired without a host decision',
++           cancelled_at = now()
++     WHERE id = v_booking.id;
++
++    DELETE FROM public.booking_capacity_holds WHERE booking_id = v_booking.id;
++
++    INSERT INTO public.notifications (
++      recipient_user_id, booking_id, event_type, channel, title, body, action_url
++    )
++    SELECT b.tourist_user_id, b.id, 'booking.expired', 'in_app',
++           'Request expired',
++           'Booking ' || b.booking_reference || ' expired because the host did not respond in time. The seats have been released.',
++           '/bookings/' || b.booking_reference
++      FROM public.bookings b
++     WHERE b.id = v_booking.id;
++
++    v_released := v_released + 1;
++  END LOOP;
++
++  RETURN v_released;
++END;
++$$;
++
++GRANT EXECUTE ON FUNCTION public.release_expired_capacity_holds(uuid) TO authenticated;
++
++-- ----------------------------------------------------------------------------
++-- Capacity reservation, now self-healing
++-- ----------------------------------------------------------------------------
++CREATE OR REPLACE FUNCTION public.reserve_booking_capacity(
++  p_booking_id uuid,
++  p_village_id uuid,
++  p_farmer_id uuid,
++  p_accommodation_id uuid,
++  p_arrival_date date,
++  p_departure_date date,
++  p_visitor_count integer
++)
++RETURNS void
++LANGUAGE plpgsql
++SECURITY DEFINER
++SET search_path = public
++AS $$
++DECLARE
++  v_capacity integer;
++  v_effective integer;
++  v_remaining integer;
++  v_blocked boolean;
++  v_host_blocked boolean;
++  v_held integer;
++  v_farmer_max integer;
++  v_accommodation_max integer;
++  v_night date;
++BEGIN
++  IF p_visitor_count IS NULL OR p_visitor_count < 1 THEN
++    RAISE EXCEPTION 'MANVASAM_CAPACITY_INVALID: visitor_count must be at least 1'
++      USING ERRCODE = 'P0001';
++  END IF;
++
++  IF p_arrival_date IS NULL OR p_departure_date IS NULL OR p_departure_date <= p_arrival_date THEN
++    RAISE EXCEPTION 'MANVASAM_CAPACITY_INVALID: departure_date must be after arrival_date'
++      USING ERRCODE = 'P0001';
++  END IF;
++
++  IF (p_departure_date - p_arrival_date) > 30 THEN
++    RAISE EXCEPTION 'MANVASAM_CAPACITY_INVALID: stays longer than 30 nights are not supported'
++      USING ERRCODE = 'P0001';
++  END IF;
++
++  -- Lock the village row: concurrent booking requests for the same village
++  -- queue here, so the seat sum below cannot be read stale.
++  SELECT daily_visitor_capacity
++    INTO v_capacity
++    FROM public.villages
++   WHERE id = p_village_id
++     AND deleted_at IS NULL
++     FOR UPDATE;
++
++  IF NOT FOUND THEN
++    RAISE EXCEPTION 'MANVASAM_CAPACITY_INVALID: village not found'
++      USING ERRCODE = 'P0001';
++  END IF;
++
++  -- Free seats held by requests that were never answered.
++  PERFORM public.release_expired_capacity_holds(p_village_id);
++
++  IF p_farmer_id IS NOT NULL THEN
++    SELECT max_visitors_per_session, is_accepting_bookings
++      INTO v_farmer_max, v_host_blocked
++      FROM public.farmer_profiles
++     WHERE id = p_farmer_id
++       AND deleted_at IS NULL;
++
++    IF v_host_blocked IS FALSE THEN
++      RAISE EXCEPTION 'MANVASAM_CAPACITY_BLOCKED: this host has paused new booking requests'
++        USING ERRCODE = 'P0001';
++    END IF;
++
++    IF v_farmer_max IS NOT NULL AND p_visitor_count > v_farmer_max THEN
++      RAISE EXCEPTION 'MANVASAM_CAPACITY_EXCEEDED: host accepts at most % visitors per session', v_farmer_max
++        USING ERRCODE = 'P0001';
++    END IF;
++  END IF;
++
++  IF p_accommodation_id IS NOT NULL THEN
++    SELECT max_guests INTO v_accommodation_max
++      FROM public.accommodations WHERE id = p_accommodation_id;
++    IF v_accommodation_max IS NOT NULL AND p_visitor_count > v_accommodation_max THEN
++      RAISE EXCEPTION 'MANVASAM_CAPACITY_EXCEEDED: stay accepts at most % guests', v_accommodation_max
++        USING ERRCODE = 'P0001';
++    END IF;
++  END IF;
++
++  FOR v_night IN
++    SELECT generate_series(p_arrival_date, p_departure_date - 1, interval '1 day')::date
++  LOOP
++    v_blocked := NULL;
++    v_remaining := NULL;
++    v_host_blocked := NULL;
++
++    SELECT true, ab.remaining_capacity
++      INTO v_blocked, v_remaining
++      FROM public.availability_blocks ab
++     WHERE ab.entity_type = 'village'
++       AND ab.entity_id = p_village_id
++       AND ab.block_date = v_night
++       AND ab.is_blocked
++     LIMIT 1;
++
++    IF v_blocked THEN
++      RAISE EXCEPTION 'MANVASAM_CAPACITY_BLOCKED: the village is not accepting visitors on %', v_night
++        USING ERRCODE = 'P0001';
++    END IF;
++
++    IF p_farmer_id IS NOT NULL THEN
++      SELECT true
++        INTO v_host_blocked
++        FROM public.availability_blocks ab
++       WHERE ab.entity_type = 'farmer'
++         AND ab.entity_id = p_farmer_id
++         AND ab.block_date = v_night
++         AND ab.is_blocked
++       LIMIT 1;
++
++      IF v_host_blocked THEN
++        RAISE EXCEPTION 'MANVASAM_CAPACITY_BLOCKED: the host has blocked %', v_night
++          USING ERRCODE = 'P0001';
++      END IF;
++    END IF;
++
++    v_effective := v_capacity;
++    IF v_remaining IS NOT NULL AND (v_effective IS NULL OR v_remaining < v_effective) THEN
++      v_effective := v_remaining;
++    END IF;
++
++    IF v_effective IS NOT NULL THEN
++      SELECT COALESCE(SUM(h.seats), 0)
++        INTO v_held
++        FROM public.booking_capacity_holds h
++       WHERE h.village_id = p_village_id
++         AND h.hold_date = v_night;
++
++      IF v_held + p_visitor_count > v_effective THEN
++        RAISE EXCEPTION 'MANVASAM_CAPACITY_EXCEEDED: % of % seats are already held on %', v_held, v_effective, v_night
++          USING ERRCODE = 'P0001';
++      END IF;
++    END IF;
++
++    INSERT INTO public.booking_capacity_holds (booking_id, village_id, hold_date, seats)
++    VALUES (p_booking_id, p_village_id, v_night, p_visitor_count);
++  END LOOP;
++END;
++$$;
++
++REVOKE ALL ON FUNCTION public.reserve_booking_capacity(uuid, uuid, uuid, uuid, date, date, integer) FROM PUBLIC;
++
++-- ----------------------------------------------------------------------------
++-- End of migration 202612140005
++-- ----------------------------------------------------------------------------
+diff --git a/supabase/migrations/202612140006_phase2_expiry_remediation.sql b/supabase/migrations/202612140006_phase2_expiry_remediation.sql
+new file mode 100644
+index 0000000..7f15668
+--- /dev/null
++++ b/supabase/migrations/202612140006_phase2_expiry_remediation.sql
+@@ -0,0 +1,213 @@
++-- ----------------------------------------------------------------------------
++-- MANVASAM Phase 2 — Migration 6
++-- 202612140006_phase2_expiry_remediation.sql
++--
++-- Final acceptance remediation for Module 3. Three focused corrections to the
++-- capacity-expiry behaviour added in migration 202612140005. Nothing from
++-- Phase 1, Module 1, Module 2 or the accepted Module 3 work is redesigned; only
++-- the expiry path is touched.
++--
++-- 1. LEGACY UNANSWERED BOOKINGS
++--    Rows already in 'awaiting_host_response' when migration 005 shipped have
++--    hold_expires_at = NULL, and the sweep skips NULL, so they would reserve
++--    capacity for ever.
++--
++--    Policy adopted: every unanswered request gets the same 7-day window,
++--    measured from when the visitor created it. Legacy rows are backfilled to
++--    created_at + 7 days. A legacy request older than seven days is therefore
++--    already expired and is released by the next sweep; nothing is released
++--    early, and nothing is left without a deadline.
++--
++-- 2. EXPIRY FUNCTION PERMISSIONS
++--    Migration 005 granted EXECUTE to authenticated with an optional village.
++--    Any signed-in user could therefore pass NULL and force a global sweep that
++--    cancels other people's pending bookings. A global sweep now requires an
++--    administrator or a service-role session. A village-scoped sweep stays open
++--    to authenticated users: it is bounded, idempotent, and only acts on
++--    requests that have already expired.
++--    Automatic cleanup during reservation is unaffected: reserve_booking_capacity
++--    is SECURITY DEFINER and calls the sweep itself, so no direct grant is needed
++--    for that path.
++--
++-- 3. DUPLICATE EXPIRY NOTIFICATIONS
++--    The sweep wrote its own 'booking.expired' row, then updated the status,
++--    which fired notify_booking_event and wrote a second, generic
++--    'booking.status.cancelled' row to the visitor (and one to the host). Each
++--    expiry now produces exactly one notification: the trigger recognises an
++--    expiry via a transaction-local marker and stays silent, and a partial
++--    unique index makes a second 'booking.expired' row impossible.
++--
++-- Additive: one backfill, one index, and replacements of two functions.
++-- It has NOT been applied to any hosted Supabase project.
++-- ----------------------------------------------------------------------------
++
++-- ----------------------------------------------------------------------------
++-- 1. Backfill the expiry window for legacy unanswered requests
++-- ----------------------------------------------------------------------------
++UPDATE public.bookings
++   SET hold_expires_at = COALESCE(created_at, now()) + interval '7 days'
++ WHERE status = 'awaiting_host_response'
++   AND hold_expires_at IS NULL;
++
++COMMENT ON COLUMN public.bookings.hold_expires_at IS
++  'When an unanswered request stops reserving capacity. Set to created_at + 7 days for every unanswered request, including rows that predate migration 202612140005. Cleared once a decision is taken.';
++
++-- ----------------------------------------------------------------------------
++-- 3a. One expiry notification per booking, enforced by the database
++-- ----------------------------------------------------------------------------
++CREATE UNIQUE INDEX IF NOT EXISTS notifications_booking_expired_once
++  ON public.notifications (booking_id)
++  WHERE event_type = 'booking.expired';
++
++-- ----------------------------------------------------------------------------
++-- 3b. The generic status trigger stays silent for an expiry
++--     release_expired_capacity_holds() marks the transaction with the booking
++--     id before it updates the status, so the trigger can tell an expiry from a
++--     host rejection without relying on free-text matching.
++-- ----------------------------------------------------------------------------
++CREATE OR REPLACE FUNCTION public.notify_booking_event()
++RETURNS trigger
++LANGUAGE plpgsql
++SECURITY DEFINER
++SET search_path = public
++AS $$
++DECLARE
++  v_farmer_user_id uuid;
++  v_body text;
++  v_expiry_marker text;
++BEGIN
++  IF TG_OP = 'INSERT' THEN
++    INSERT INTO public.notifications (
++      recipient_user_id, booking_id, event_type, channel, title, body, action_url
++    ) VALUES (
++      NEW.tourist_user_id,
++      NEW.id,
++      'booking.created',
++      'in_app',
++      'Booking request received',
++      'Your request ' || NEW.booking_reference || ' has been recorded and sent to the host for confirmation.',
++      '/bookings/' || NEW.booking_reference
++    );
++    RETURN NEW;
++  END IF;
++
++  IF NEW.status IS DISTINCT FROM OLD.status THEN
++    -- The expiry sweep writes its own, more specific notification.
++    v_expiry_marker := current_setting('manvasam.expiry_booking', true);
++    IF v_expiry_marker IS NOT NULL AND v_expiry_marker = NEW.id::text THEN
++      RETURN NEW;
++    END IF;
++
++    v_body := 'Booking ' || NEW.booking_reference || ' is now ' || replace(NEW.status::text, '_', ' ') || '.';
++
++    INSERT INTO public.notifications (
++      recipient_user_id, booking_id, event_type, channel, title, body, action_url
++    ) VALUES (
++      NEW.tourist_user_id,
++      NEW.id,
++      'booking.status.' || NEW.status::text,
++      'in_app',
++      'Booking status updated',
++      v_body,
++      '/bookings/' || NEW.booking_reference
++    );
++
++    IF NEW.farmer_id IS NOT NULL THEN
++      SELECT user_id INTO v_farmer_user_id
++        FROM public.farmer_profiles WHERE id = NEW.farmer_id;
++
++      IF v_farmer_user_id IS NOT NULL AND v_farmer_user_id <> NEW.tourist_user_id THEN
++        INSERT INTO public.notifications (
++          recipient_user_id, booking_id, event_type, channel, title, body, action_url
++        ) VALUES (
++          v_farmer_user_id,
++          NEW.id,
++          'booking.status.' || NEW.status::text,
++          'in_app',
++          'Booking update',
++          'Booking ' || NEW.booking_reference || ' is now ' || replace(NEW.status::text, '_', ' ') || '.',
++          '/farmer/requests/' || NEW.booking_reference
++        );
++      END IF;
++    END IF;
++  END IF;
++
++  RETURN NEW;
++END;
++$$;
++
++-- ----------------------------------------------------------------------------
++-- 2 + 3c. Expiry sweep with an authorisation check and idempotent notification
++-- ----------------------------------------------------------------------------
++CREATE OR REPLACE FUNCTION public.release_expired_capacity_holds(
++  p_village_id uuid DEFAULT NULL
++)
++RETURNS integer
++LANGUAGE plpgsql
++SECURITY DEFINER
++SET search_path = public
++AS $$
++DECLARE
++  v_released integer := 0;
++  v_booking record;
++BEGIN
++  -- A global sweep reaches every village and every custodian, so it is limited
++  -- to administrators and to service-role sessions (auth.uid() IS NULL). A
++  -- village-scoped sweep stays available to signed-in users: it is bounded,
++  -- idempotent, and only ever acts on requests whose window has already passed.
++  IF p_village_id IS NULL
++     AND auth.uid() IS NOT NULL
++     AND NOT public.is_admin() THEN
++    RAISE EXCEPTION 'MANVASAM_EXPIRY_UNAUTHORISED: a global expiry sweep requires an administrator; pass a village id to sweep one village'
++      USING ERRCODE = 'P0001';
++  END IF;
++
++  FOR v_booking IN
++    SELECT b.id, b.booking_reference, b.tourist_user_id
++      FROM public.bookings b
++     WHERE b.status = 'awaiting_host_response'
++       AND b.hold_expires_at IS NOT NULL
++       AND b.hold_expires_at < now()
++       AND (p_village_id IS NULL OR b.village_id = p_village_id)
++       FOR UPDATE OF b
++  LOOP
++    -- Tell notify_booking_event() that this status change is an expiry, so it
++    -- does not add a second, generic notification.
++    PERFORM set_config('manvasam.expiry_booking', v_booking.id::text, true);
++
++    UPDATE public.bookings
++       SET status = 'cancelled',
++           cancellation_reason = 'Request expired without a host decision',
++           cancelled_at = now()
++     WHERE id = v_booking.id;
++
++    PERFORM set_config('manvasam.expiry_booking', '', true);
++
++    DELETE FROM public.booking_capacity_holds WHERE booking_id = v_booking.id;
++
++    INSERT INTO public.notifications (
++      recipient_user_id, booking_id, event_type, channel, title, body, action_url
++    ) VALUES (
++      v_booking.tourist_user_id,
++      v_booking.id,
++      'booking.expired',
++      'in_app',
++      'Request expired',
++      'Booking ' || v_booking.booking_reference || ' expired because the host did not respond in time. The seats have been released.',
++      '/bookings/' || v_booking.booking_reference
++    )
++    ON CONFLICT DO NOTHING;
++
++    v_released := v_released + 1;
++  END LOOP;
++
++  RETURN v_released;
++END;
++$$;
++
++REVOKE ALL ON FUNCTION public.release_expired_capacity_holds(uuid) FROM PUBLIC;
++GRANT EXECUTE ON FUNCTION public.release_expired_capacity_holds(uuid) TO authenticated;
++
++-- ----------------------------------------------------------------------------
++-- End of migration 202612140006
++-- ----------------------------------------------------------------------------
+diff --git a/tests/phase2.test.ts b/tests/phase2.test.ts
+index 23c5511..0f6856e 100644
+--- a/tests/phase2.test.ts
++++ b/tests/phase2.test.ts
+@@ -260,6 +260,7 @@ function makeBooking(overrides: Partial<Booking>): Booking {
+     hostDecisionMode: null,
+     hostConfirmationChannel: null,
+     hostDecisionNote: null,
++    holdExpiresAt: null,
+     createdAt: "2027-01-01T00:00:00Z",
+     updatedAt: "2027-01-01T00:00:00Z",
+     ...overrides,
+diff --git a/translations/en.ts b/translations/en.ts
+index 5f82440..9298ac2 100644
+--- a/translations/en.ts
++++ b/translations/en.ts
+@@ -327,6 +327,7 @@ export const enDictionary = {
+       notifications: "Updates",
+       noNotifications: "No updates yet.",
+       sandboxNote: "Sandbox only: no payment has been taken.",
++      expiresOn: "These seats are held until",
+       backToList: "Back to my trips",
+       notFound: "That booking is not available to you.",
+     },
+diff --git a/translations/hi.ts b/translations/hi.ts
+index edadaba..de8a5f0 100644
+--- a/translations/hi.ts
++++ b/translations/hi.ts
+@@ -329,6 +329,7 @@ export const hiDictionary: TranslationDictionary = {
+       notifications: "अपडेट",
+       noNotifications: "अभी कोई अपडेट नहीं।",
+       sandboxNote: "केवल सैंडबॉक्स: कोई भुगतान नहीं लिया गया।",
++      expiresOn: "ये सीटें तब तक आरक्षित हैं",
+       backToList: "मेरी यात्राओं पर लौटें",
+       notFound: "वह बुकिंग आपके लिए उपलब्ध नहीं है।",
+     },
+diff --git a/translations/ta.ts b/translations/ta.ts
+index 61ee502..5c7a429 100644
+--- a/translations/ta.ts
++++ b/translations/ta.ts
+@@ -329,6 +329,7 @@ export const taDictionary: TranslationDictionary = {
+       notifications: "புதுப்பிப்புகள்",
+       noNotifications: "இன்னும் புதுப்பிப்புகள் இல்லை.",
+       sandboxNote: "சோதனை முறை மட்டும்: பணம் எதுவும் வாங்கப்படவில்லை.",
++      expiresOn: "இந்த இடங்கள் இதுவரை ஒதுக்கப்பட்டுள்ளன",
+       backToList: "எனது பயணங்களுக்குத் திரும்பு",
+       notFound: "அந்த முன்பதிவை நீங்கள் பார்க்க முடியாது.",
+     },
+diff --git a/types/database.ts b/types/database.ts
+index de395bc..a4eacbc 100644
+--- a/types/database.ts
++++ b/types/database.ts
+@@ -866,6 +866,7 @@ export interface Database {
+           host_decision_note: string | null;
+           cancellation_reason: string | null;
+           cancelled_at: string | null;
++          hold_expires_at: string | null;
+           created_at: string;
+           updated_at: string;
+         };
+@@ -1387,6 +1388,10 @@ export interface Database {
+         Args: { p_from: BookingStatus; p_to: BookingStatus };
+         Returns: boolean;
+       };
++      release_expired_capacity_holds: {
++        Args: { p_village_id?: string | null };
++        Returns: number;
++      };
+       village_capacity_snapshot: {
+         Args: {
+           p_village_id: string;
+diff --git a/types/domain.ts b/types/domain.ts
+index f4ae64c..cd127c6 100644
+--- a/types/domain.ts
++++ b/types/domain.ts
+@@ -343,6 +343,8 @@ export interface Booking {
+   hostDecisionMode: "direct_farmer" | "mitra_assisted" | null;
+   hostConfirmationChannel: string | null;
+   hostDecisionNote: string | null;
++  /** When an unanswered request stops reserving capacity. Null once decided. */
++  holdExpiresAt: string | null;
+   createdAt: string;
+   updatedAt: string;
+ }
