@@ -23,6 +23,8 @@ Tamil Nadu Heritage, Unified Livelihoods and Immersive Rural Tourism.
    - `SUPABASE_SERVICE_ROLE_KEY` (server-only, never expose in `NEXT_PUBLIC_*`)
    - `NEXT_PUBLIC_APP_URL`
    - `CRON_SECRET` (server-only; authorises the expiry sweep)
+   - `PAYMENT_PROVIDER` (`sandbox` by default), `PAYMENT_SANDBOX_SECRET`
+     (server-only, ≥16 chars), `ENABLE_LIVE_PAYMENTS` (`false` by default)
 
 3. Apply every migration in `supabase/migrations/`, in filename order, then the seeds:
 
@@ -90,6 +92,7 @@ Rules the database enforces, not the interface:
 | `docs/phase2-visual-system.md` | the design-system implementation |
 | `docs/pilot-field-verification.md` | the field checklist for a village visit |
 | `docs/deployment-runbook.md` | environment, migrations, deploy, health, cron, rollback |
+| `docs/payment-architecture.md` | payment model, schema, state machines, provider contract |
 
 ## Design system and imagery
 
@@ -160,6 +163,20 @@ supabase migration repair --status applied 202612090001 202612090002 20261213000
   202612140001 202612140002 202612140003 202612140004 202612140005 202612140006 \
   202612140007 202612150001 202612150002
 ```
+
+## Payments
+
+Tourist pays the full confirmed amount once, after the farmer approves. The farmer
+is owed the total minus a disclosed platform fee, settled 50% on payment
+verification and 50% on verified visit completion. Money is integer paise
+throughout; the split is computed server-side and always sums exactly.
+
+Only the **sandbox** provider is enabled. It has no connected accounts and reports
+settlement as `unsupported` rather than pretending a farmer was paid, so payouts go
+to a manual queue until a provider with beneficiary payouts is onboarded. Live
+payments require `ENABLE_LIVE_PAYMENTS=true` and are not enabled.
+
+See `docs/payment-architecture.md`.
 
 ## Scheduled maintenance
 
