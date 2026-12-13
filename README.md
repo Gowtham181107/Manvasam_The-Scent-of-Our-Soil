@@ -82,6 +82,15 @@ Rules the database enforces, not the interface:
 - **Scoping.** A Mitra sees only assigned visits; a custodian sees only their own
   bookings; anonymous callers never read custodian profiles or block reasons.
 
+## Documentation
+
+| Document | What it records |
+|---|---|
+| `docs/checkpoint-01.md` … `docs/checkpoint-06.md` | what was built, verified and deliberately not done, per phase |
+| `docs/phase2-visual-system.md` | the design-system implementation |
+| `docs/pilot-field-verification.md` | the field checklist for a village visit |
+| `docs/deployment-runbook.md` | environment, migrations, deploy, health, cron, rollback |
+
 ## Design system and imagery
 
 The visual layer follows `stitch_manvasam_eco_tourism_experience/manvasam_design_system.md`:
