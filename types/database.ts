@@ -5,8 +5,10 @@ import type {
   AssignmentStatus,
   AuditSeverity,
   BookingStatus,
+  ConsentAgreementType,
   ExperienceCategory,
   GrievanceStatus,
+  KnowledgePermissionLevel,
   NotificationChannel,
   PaymentMilestoneStage,
   SettlementStatus,
@@ -1198,6 +1200,136 @@ export interface Database {
         };
         Relationships: [];
       };
+      consent_agreements: {
+        Row: {
+          id: string;
+          subject_user_id: string;
+          village_id: string;
+          agreement_type: ConsentAgreementType;
+          agreement_version: string;
+          scope_summary: string;
+          granted_at: string;
+          withdrawn_at: string | null;
+          withdrawal_reason: string | null;
+          recorded_by: string | null;
+          evidence_reference: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          subject_user_id: string;
+          village_id: string;
+          agreement_type: ConsentAgreementType;
+          agreement_version: string;
+          scope_summary: string;
+          granted_at?: string;
+          withdrawn_at?: string | null;
+          withdrawal_reason?: string | null;
+          recorded_by?: string | null;
+          evidence_reference?: string | null;
+        };
+        Update: {
+          withdrawn_at?: string | null;
+          withdrawal_reason?: string | null;
+          evidence_reference?: string | null;
+        };
+        Relationships: [];
+      };
+      knowledge_entries: {
+        Row: {
+          id: string;
+          village_id: string;
+          farmer_id: string;
+          category: ExperienceCategory;
+          title_en: string;
+          title_ta: string | null;
+          title_hi: string | null;
+          summary: string;
+          body: string | null;
+          permission_level: KnowledgePermissionLevel;
+          attribution_name: string;
+          attribution_role: string | null;
+          attribution_consent: boolean;
+          photography_allowed: boolean;
+          recording_allowed: boolean;
+          season_note: string | null;
+          consent_agreement_id: string | null;
+          is_published: boolean;
+          verification_status: VerificationStatus;
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          withdrawn_at: string | null;
+          withdrawal_reason: string | null;
+          created_at: string;
+          updated_at: string;
+          deleted_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          village_id: string;
+          farmer_id: string;
+          category?: ExperienceCategory;
+          title_en: string;
+          title_ta?: string | null;
+          title_hi?: string | null;
+          summary: string;
+          body?: string | null;
+          permission_level?: KnowledgePermissionLevel;
+          attribution_name: string;
+          attribution_role?: string | null;
+          attribution_consent?: boolean;
+          photography_allowed?: boolean;
+          recording_allowed?: boolean;
+          season_note?: string | null;
+          consent_agreement_id?: string | null;
+          is_published?: boolean;
+          verification_status?: VerificationStatus;
+        };
+        Update: {
+          category?: ExperienceCategory;
+          title_en?: string;
+          title_ta?: string | null;
+          title_hi?: string | null;
+          summary?: string;
+          body?: string | null;
+          permission_level?: KnowledgePermissionLevel;
+          attribution_name?: string;
+          attribution_role?: string | null;
+          attribution_consent?: boolean;
+          photography_allowed?: boolean;
+          recording_allowed?: boolean;
+          season_note?: string | null;
+          consent_agreement_id?: string | null;
+          is_published?: boolean;
+          verification_status?: VerificationStatus;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          withdrawn_at?: string | null;
+          withdrawal_reason?: string | null;
+          deleted_at?: string | null;
+        };
+        Relationships: [];
+      };
+      booking_capacity_holds: {
+        Row: {
+          id: string;
+          booking_id: string;
+          village_id: string;
+          hold_date: string;
+          seats: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          village_id: string;
+          hold_date: string;
+          seats: number;
+        };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -1213,6 +1345,34 @@ export interface Database {
         Args: Record<PropertyKey, never>;
         Returns: boolean;
       };
+      is_booking_tourist: {
+        Args: { p_booking_id: string };
+        Returns: boolean;
+      };
+      is_booking_farmer: {
+        Args: { p_booking_id: string };
+        Returns: boolean;
+      };
+      is_booking_mitra: {
+        Args: { p_booking_id: string };
+        Returns: boolean;
+      };
+      booking_status_is_reachable: {
+        Args: { p_from: BookingStatus; p_to: BookingStatus };
+        Returns: boolean;
+      };
+      village_capacity_snapshot: {
+        Args: { p_village_id: string; p_from: string; p_to: string };
+        Returns: {
+          hold_date: string;
+          capacity: number | null;
+          held: number;
+          remaining: number | null;
+          is_blocked: boolean;
+        }[];
+      };
+      // public.reserve_booking_capacity() is deliberately absent: EXECUTE is
+      // revoked from PUBLIC and it is called only by the booking insert guard.
     };
     Enums: {
       app_role: AppRole;
@@ -1229,6 +1389,8 @@ export interface Database {
       settlement_status: SettlementStatus;
       grievance_status: GrievanceStatus;
       notification_channel: NotificationChannel;
+      knowledge_permission_level: KnowledgePermissionLevel;
+      consent_agreement_type: ConsentAgreementType;
     };
   };
 }

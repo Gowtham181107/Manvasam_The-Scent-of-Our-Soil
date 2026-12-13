@@ -211,3 +211,27 @@ ON CONFLICT (village_code) DO UPDATE SET
   visitor_guidelines = EXCLUDED.visitor_guidelines,
   sustainability_restrictions = EXCLUDED.sustainability_restrictions,
   readiness_notes = EXCLUDED.readiness_notes;
+
+-- ----------------------------------------------------------------------------
+-- Phase 2 role grants (migration 202612140001)
+-- Role → permission data lives here, matching Phase 1's convention.
+-- Idempotent: safe to re-run.
+-- ----------------------------------------------------------------------------
+INSERT INTO public.role_permissions (role_id, permission_id)
+SELECT r.id, p.id
+FROM public.roles r
+JOIN public.permissions p ON (
+  (r.code = 'tourist' AND p.code IN ('booking:create_own'))
+  OR (r.code = 'farmer' AND p.code IN ('knowledge:manage_own', 'booking:decide_as_host'))
+  OR (r.code = 'host' AND p.code IN ('knowledge:manage_own', 'booking:decide_as_host'))
+  OR (r.code = 'mitra' AND p.code IN ('impact:read'))
+  OR (r.code = 'field_admin' AND p.code IN (
+    'knowledge:moderate',
+    'booking:assign_mitra',
+    'booking:oversee',
+    'grievance:manage',
+    'impact:read'
+  ))
+  OR (r.code = 'super_admin')
+)
+ON CONFLICT (role_id, permission_id) DO NOTHING;

@@ -1,0 +1,342 @@
+import "server-only";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { failure, success, type DataResult } from "@/lib/data/result";
+import { buildBreakdown, stayNights } from "@/lib/bookings/capacity";
+import type { Database } from "@/types/database";
+import type { Booking, BookingStatus, CapacitySnapshot } from "@/types/domain";
+import type { SupportedLocale } from "@/types/i18n";
+
+type BookingRow = Database["public"]["Tables"]["bookings"]["Row"];
+type BookingInsert = Database["public"]["Tables"]["bookings"]["Insert"];
+type BookingUpdate = Database["public"]["Tables"]["bookings"]["Update"];
+
+export type BookingErrorCode =
+  | "not_configured"
+  | "capacity_exceeded"
+  | "capacity_blocked"
+  | "capacity_invalid"
+  | "transition_invalid"
+  | "decision_unauthorised"
+  | "not_permitted"
+  | "not_found"
+  | "unknown";
+
+const ERROR_CODES: Record<string, BookingErrorCode> = {
+  MANVASAM_CAPACITY_EXCEEDED: "capacity_exceeded",
+  MANVASAM_CAPACITY_BLOCKED: "capacity_blocked",
+  MANVASAM_CAPACITY_INVALID: "capacity_invalid",
+  MANVASAM_BOOKING_TRANSITION_INVALID: "transition_invalid",
+  MANVASAM_BOOKING_DECISION_UNAUTHORISED: "decision_unauthorised",
+};
+
+/**
+ * Translates a database refusal into something the UI can act on. The database
+ * raises typed messages (MANVASAM_*) from its guards; nothing here re-implements
+ * the rule, it only explains it.
+ */
+export function classifyBookingError(message?: string): {
+  code: BookingErrorCode;
+  message: string;
+} {
+  if (!message) {
+    return { code: "unknown", message: "The request could not be completed." };
+  }
+
+  for (const [prefix, code] of Object.entries(ERROR_CODES)) {
+    if (message.includes(prefix)) {
+      const detail = message.split(`${prefix}:`)[1]?.trim();
+      return { code, message: detail ?? message };
+    }
+  }
+
+  if (message.includes("row-level security")) {
+    return {
+      code: "not_permitted",
+      message: "You do not have permission to change this booking.",
+    };
+  }
+
+  return { code: "unknown", message };
+}
+
+function mapBookingRow(row: BookingRow): Booking {
+  return {
+    id: row.id,
+    bookingReference: row.booking_reference,
+    touristUserId: row.tourist_user_id,
+    villageId: row.village_id,
+    farmerId: row.farmer_id,
+    accommodationId: row.accommodation_id,
+    microCircuitId: row.micro_circuit_id,
+    arrivalDate: row.arrival_date,
+    departureDate: row.departure_date,
+    visitorCount: row.visitor_count,
+    preferredLanguage: row.preferred_language,
+    languageAssistanceRequired: row.language_assistance_required,
+    dietaryNotes: row.dietary_notes,
+    specialRequests: row.special_requests,
+    status: row.status,
+    quotationStatus: row.quotation_status,
+    totalAmountInr: Number(row.total_amount_inr),
+    farmerAllocationInr: Number(row.farmer_allocation_inr),
+    accommodationAllocationInr: Number(row.accommodation_allocation_inr),
+    mitraAllocationInr: Number(row.mitra_allocation_inr),
+    transportAllocationInr: Number(row.transport_allocation_inr),
+    mealAllocationInr: Number(row.meal_allocation_inr),
+    platformFeeInr: Number(row.platform_fee_inr),
+    hostDecision: row.host_decision,
+    hostDecidedAt: row.host_decided_at,
+    hostDecisionByUserId: row.host_decision_by_user_id,
+    hostDecisionMode: row.host_decision_mode,
+    hostConfirmationChannel: row.host_confirmation_channel,
+    hostDecisionNote: row.host_decision_note,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export function generateBookingReference(now = new Date()): string {
+  const stamp = now.toISOString().slice(0, 10).replace(/-/g, "");
+  const random = Math.random().toString(36).slice(2, 8).toUpperCase();
+  return `MV-${stamp}-${random}`;
+}
+
+export interface CreateBookingInput {
+  villageId: string;
+  farmerId: string | null;
+  accommodationId: string | null;
+  microCircuitId: string | null;
+  arrivalDate: string;
+  departureDate: string;
+  visitorCount: number;
+  preferredLanguage: SupportedLocale;
+  languageAssistanceRequired: boolean;
+  dietaryNotes: string | null;
+  specialRequests: string | null;
+}
+
+/**
+ * Creates a booking request. The insert guard derives the tourist from the
+ * session, forces server-computed fields to zero, reserves capacity and moves
+ * the request to awaiting_host_response — so this function never sends a price,
+ * a status or a tourist id of its own.
+ */
+export async function createBookingRequest(
+  input: CreateBookingInput
+): Promise<DataResult<Booking>> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return failure(
+      "Supabase is not configured, so a booking cannot be recorded.",
+      "not_configured"
+    );
+  }
+
+  const payload: BookingInsert = {
+    booking_reference: generateBookingReference(),
+    // Overwritten by the guard with auth.uid(); present only to satisfy NOT NULL.
+    tourist_user_id: "00000000-0000-0000-0000-000000000000",
+    village_id: input.villageId,
+    farmer_id: input.farmerId,
+    accommodation_id: input.accommodationId,
+    micro_circuit_id: input.microCircuitId,
+    arrival_date: input.arrivalDate,
+    departure_date: input.departureDate,
+    visitor_count: input.visitorCount,
+    preferred_language: input.preferredLanguage,
+    language_assistance_required: input.languageAssistanceRequired,
+    dietary_notes: input.dietaryNotes,
+    special_requests: input.specialRequests,
+  };
+
+  const { data, error } = await supabase
+    .from("bookings")
+    .insert(payload)
+    .select("*")
+    .single();
+
+  if (error || !data) {
+    const classified = classifyBookingError(error?.message);
+    return failure(classified.message, classified.code);
+  }
+
+  return success(mapBookingRow(data));
+}
+
+export async function getBookingByReference(
+  reference: string
+): Promise<Booking | null> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return null;
+
+  const { data, error } = await supabase
+    .from("bookings")
+    .select("*")
+    .eq("booking_reference", reference)
+    .maybeSingle();
+
+  if (error || !data) return null;
+  return mapBookingRow(data);
+}
+
+/**
+ * Row Level Security decides the scope: a tourist sees their own requests, a
+ * farmer the requests addressed to them, a Mitra only assigned bookings, and an
+ * administrator everything.
+ */
+export async function listVisibleBookings(): Promise<Booking[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("bookings")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error || !data) return [];
+  return data.map(mapBookingRow);
+}
+
+export interface HostDecisionInput {
+  bookingReference: string;
+  decision: "accepted" | "rejected";
+  note: string | null;
+  decidedByUserId: string;
+  mode: "direct_farmer" | "mitra_assisted";
+}
+
+/**
+ * Records the host's decision. The status is derived here, but the database
+ * decides whether this actor may take it (guard_booking_status_transitions).
+ */
+export async function recordHostDecision(
+  input: HostDecisionInput
+): Promise<DataResult<Booking>> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return failure("Supabase is not configured.", "not_configured");
+  }
+
+  const patch: BookingUpdate = {
+    status: input.decision === "accepted" ? "confirmed" : "cancelled",
+    host_decision: input.decision,
+    host_decided_at: new Date().toISOString(),
+    host_decision_by_user_id: input.decidedByUserId,
+    host_decision_mode: input.mode,
+    host_decision_note: input.note,
+    ...(input.decision === "rejected"
+      ? { cancellation_reason: input.note ?? "Rejected by host" }
+      : {}),
+  };
+
+  const { data, error } = await supabase
+    .from("bookings")
+    .update(patch)
+    .eq("booking_reference", input.bookingReference)
+    .select("*")
+    .maybeSingle();
+
+  if (error) {
+    const classified = classifyBookingError(error.message);
+    return failure(classified.message, classified.code);
+  }
+
+  if (!data) {
+    return failure(
+      "That booking request was not found, or it is not yours to decide.",
+      "not_found"
+    );
+  }
+
+  return success(mapBookingRow(data));
+}
+
+export async function cancelBookingRequest(
+  bookingReference: string,
+  reason: string
+): Promise<DataResult<Booking>> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return failure("Supabase is not configured.", "not_configured");
+  }
+
+  const { data, error } = await supabase
+    .from("bookings")
+    .update({
+      status: "cancelled" as BookingStatus,
+      cancellation_reason: reason,
+      cancelled_at: new Date().toISOString(),
+    })
+    .eq("booking_reference", bookingReference)
+    .select("*")
+    .maybeSingle();
+
+  if (error) {
+    const classified = classifyBookingError(error.message);
+    return failure(classified.message, classified.code);
+  }
+
+  if (!data) {
+    return failure("That booking request was not found.", "not_found");
+  }
+
+  return success(mapBookingRow(data));
+}
+
+export interface BookingFinancials {
+  lines: { key: string; label: string; amountInr: number }[];
+  totalInr: number;
+  balanced: boolean;
+}
+
+const LINE_LABELS: Record<string, string> = {
+  farmerAllocationInr: "Host / knowledge custodian",
+  accommodationAllocationInr: "Stay",
+  mitraAllocationInr: "Mitra assistance",
+  transportAllocationInr: "Local transport",
+  mealAllocationInr: "Meals",
+  platformFeeInr: "MANVASAM platform fee",
+};
+
+/** Reads the stored split and verifies it still adds up to the stored total. */
+export function getBookingFinancials(booking: Booking): BookingFinancials {
+  const breakdown = buildBreakdown(booking);
+
+  return {
+    lines: breakdown.lines.map((line) => ({
+      key: line.key,
+      label: LINE_LABELS[line.key] ?? line.key,
+      amountInr: line.amountInr,
+    })),
+    totalInr: booking.totalAmountInr,
+    balanced: breakdown.balanced,
+  };
+}
+
+/** Nightly seats left for a village, aggregated — no individual holds leak. */
+export async function getCapacitySnapshot(
+  villageId: string,
+  arrivalDate: string,
+  departureDate: string
+): Promise<CapacitySnapshot[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase.rpc("village_capacity_snapshot", {
+    p_village_id: villageId,
+    p_from: arrivalDate,
+    p_to: departureDate,
+  });
+
+  if (error || !data) return [];
+
+  return data.map((row) => ({
+    holdDate: row.hold_date,
+    capacity: row.capacity,
+    held: row.held,
+    remaining: row.remaining,
+    isBlocked: row.is_blocked,
+  }));
+}
+
+export { stayNights };

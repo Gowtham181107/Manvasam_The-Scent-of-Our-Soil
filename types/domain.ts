@@ -444,3 +444,95 @@ export interface AuditLogEntry {
   metadata: Record<string, unknown>;
   createdAt: string;
 }
+
+// ---------------------------------------------------------------------------
+// Phase 2 — knowledge, consent and capacity
+// ---------------------------------------------------------------------------
+
+export const KNOWLEDGE_PERMISSION_LEVELS = [
+  "public",
+  "attributed_public",
+  "on_request",
+  "restricted",
+  "sacred_excluded",
+] as const;
+
+export type KnowledgePermissionLevel =
+  (typeof KNOWLEDGE_PERMISSION_LEVELS)[number];
+
+/** Levels that may ever appear in a public listing. */
+export const PUBLICLY_SHAREABLE_LEVELS: readonly KnowledgePermissionLevel[] = [
+  "public",
+  "attributed_public",
+];
+
+export const CONSENT_AGREEMENT_TYPES = [
+  "participation",
+  "knowledge_rights",
+  "photography_recording",
+  "accommodation_listing",
+] as const;
+
+export type ConsentAgreementType = (typeof CONSENT_AGREEMENT_TYPES)[number];
+
+export interface ConsentAgreement {
+  id: string;
+  subjectUserId: string;
+  villageId: string;
+  agreementType: ConsentAgreementType;
+  agreementVersion: string;
+  scopeSummary: string;
+  grantedAt: string;
+  withdrawnAt: string | null;
+  withdrawalReason: string | null;
+  recordedBy: string | null;
+  evidenceReference: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface KnowledgeEntry {
+  id: string;
+  villageId: string;
+  farmerId: string;
+  category: ExperienceCategory;
+  titleEn: string;
+  titleTa: string | null;
+  titleHi: string | null;
+  summary: string;
+  body: string | null;
+  permissionLevel: KnowledgePermissionLevel;
+  attributionName: string;
+  attributionRole: string | null;
+  attributionConsent: boolean;
+  photographyAllowed: boolean;
+  recordingAllowed: boolean;
+  seasonNote: string | null;
+  consentAgreementId: string | null;
+  isPublished: boolean;
+  verificationStatus: VerificationStatus;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  withdrawnAt: string | null;
+  withdrawalReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BookingCapacityHold {
+  id: string;
+  bookingId: string;
+  villageId: string;
+  holdDate: string;
+  seats: number;
+  createdAt: string;
+}
+
+/** Nightly seat picture for one village date, as shown before booking. */
+export interface CapacitySnapshot {
+  holdDate: string;
+  capacity: number | null;
+  held: number;
+  remaining: number | null;
+  isBlocked: boolean;
+}
