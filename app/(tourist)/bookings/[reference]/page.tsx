@@ -93,6 +93,12 @@ async function BookingDetail({ reference }: { reference: string }) {
         {t.tourist.book.visitors.toLowerCase()}
       </p>
 
+      {booking.holdExpiresAt && booking.status === "awaiting_host_response" ? (
+        <p className="mb-6 text-xs text-muted-foreground">
+          {t.tourist.detail.expiresOn}: {formatLocalizedDate(booking.holdExpiresAt, locale)}
+        </p>
+      ) : null}
+
       {stopped ? (
         <Alert variant="warning" className="mb-6">
           {booking.status === "cancelled" ? t.tourist.detail.cancel : booking.status}

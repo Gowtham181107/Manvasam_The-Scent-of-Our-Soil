@@ -343,6 +343,8 @@ export interface Booking {
   hostDecisionMode: "direct_farmer" | "mitra_assisted" | null;
   hostConfirmationChannel: string | null;
   hostDecisionNote: string | null;
+  /** When an unanswered request stops reserving capacity. Null once decided. */
+  holdExpiresAt: string | null;
   createdAt: string;
   updatedAt: string;
 }

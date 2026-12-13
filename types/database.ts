@@ -866,6 +866,7 @@ export interface Database {
           host_decision_note: string | null;
           cancellation_reason: string | null;
           cancelled_at: string | null;
+          hold_expires_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -1386,6 +1387,10 @@ export interface Database {
       booking_status_is_reachable: {
         Args: { p_from: BookingStatus; p_to: BookingStatus };
         Returns: boolean;
+      };
+      release_expired_capacity_holds: {
+        Args: { p_village_id?: string | null };
+        Returns: number;
       };
       village_capacity_snapshot: {
         Args: {

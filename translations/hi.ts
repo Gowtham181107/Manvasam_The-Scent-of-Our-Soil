@@ -329,6 +329,7 @@ export const hiDictionary: TranslationDictionary = {
       notifications: "अपडेट",
       noNotifications: "अभी कोई अपडेट नहीं।",
       sandboxNote: "केवल सैंडबॉक्स: कोई भुगतान नहीं लिया गया।",
+      expiresOn: "ये सीटें तब तक आरक्षित हैं",
       backToList: "मेरी यात्राओं पर लौटें",
       notFound: "वह बुकिंग आपके लिए उपलब्ध नहीं है।",
     },

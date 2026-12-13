@@ -90,6 +90,7 @@ export function mapBookingRow(row: BookingRow): Booking {
     hostDecisionMode: row.host_decision_mode,
     hostConfirmationChannel: row.host_confirmation_channel,
     hostDecisionNote: row.host_decision_note,
+    holdExpiresAt: row.hold_expires_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

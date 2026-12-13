@@ -329,6 +329,7 @@ export const taDictionary: TranslationDictionary = {
       notifications: "புதுப்பிப்புகள்",
       noNotifications: "இன்னும் புதுப்பிப்புகள் இல்லை.",
       sandboxNote: "சோதனை முறை மட்டும்: பணம் எதுவும் வாங்கப்படவில்லை.",
+      expiresOn: "இந்த இடங்கள் இதுவரை ஒதுக்கப்பட்டுள்ளன",
       backToList: "எனது பயணங்களுக்குத் திரும்பு",
       notFound: "அந்த முன்பதிவை நீங்கள் பார்க்க முடியாது.",
     },

@@ -260,6 +260,7 @@ function makeBooking(overrides: Partial<Booking>): Booking {
     hostDecisionMode: null,
     hostConfirmationChannel: null,
     hostDecisionNote: null,
+    holdExpiresAt: null,
     createdAt: "2027-01-01T00:00:00Z",
     updatedAt: "2027-01-01T00:00:00Z",
     ...overrides,

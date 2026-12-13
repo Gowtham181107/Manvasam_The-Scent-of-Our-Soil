@@ -327,6 +327,7 @@ export const enDictionary = {
       notifications: "Updates",
       noNotifications: "No updates yet.",
       sandboxNote: "Sandbox only: no payment has been taken.",
+      expiresOn: "These seats are held until",
       backToList: "Back to my trips",
       notFound: "That booking is not available to you.",
     },
