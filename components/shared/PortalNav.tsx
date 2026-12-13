@@ -10,36 +10,51 @@ export interface PortalNavItem {
   label: string;
 }
 
-/** Shared sub-navigation for a portal. Marks the active route with aria-current. */
+/**
+ * Portal sub-navigation, drawn as editorial tabs: a hairline rail with the active
+ * section marked by a rule and by aria-current, not by colour alone.
+ */
 export function PortalNav({ items }: { items: PortalNavItem[] }) {
   const pathname = usePathname();
 
   return (
     <nav
       aria-label="Portal sections"
-      className="mb-6 flex flex-wrap gap-2 border-b border-border pb-3"
+      className="mb-8 -mx-1 overflow-x-auto border-b border-outline/25"
     >
-      {items.map((item) => {
-        const isActive =
-          pathname === item.href ||
-          (item.href !== "/farmer" && pathname.startsWith(`${item.href}/`));
+      <ul className="flex min-w-max items-stretch gap-1 px-1">
+        {items.map((item) => {
+          const isRootPortal =
+            item.href === "/farmer" || item.href === "/mitra" || item.href === "/admin";
+          const isActive =
+            pathname === item.href ||
+            (!isRootPortal && pathname.startsWith(`${item.href}/`));
 
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={isActive ? "page" : undefined}
-            className={cn(
-              "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
-              isActive
-                ? "bg-forest-tint text-forest"
-                : "text-muted-foreground hover:bg-surface hover:text-foreground"
-            )}
-          >
-            {item.label}
-          </Link>
-        );
-      })}
+          return (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                aria-current={isActive ? "page" : undefined}
+                className={cn(
+                  "relative flex min-h-11 items-center whitespace-nowrap px-3 text-[13px] font-medium transition-colors",
+                  isActive
+                    ? "text-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {item.label}
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute inset-x-2 -bottom-px h-[2px] origin-left transition-transform duration-200",
+                    isActive ? "scale-x-100 bg-terracotta-deep" : "scale-x-0 bg-transparent"
+                  )}
+                />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </nav>
   );
 }

@@ -1,3 +1,5 @@
+import { PageSkeleton } from "@/components/shared/PageSkeleton";
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
@@ -81,25 +83,28 @@ async function BookingDetail({ reference }: { reference: string }) {
   };
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
+    <main className="editorial-shell w-full max-w-3xl flex-1 py-10">
       <Link
         href="/bookings"
-        className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-forest hover:underline"
+        className="mb-4 inline-flex items-center gap-1.5 text-[12px] font-semibold text-terracotta-deep transition-colors hover:text-terracotta"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         {t.tourist.detail.backToList}
       </Link>
 
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-serif text-2xl font-bold text-foreground">
-          {booking.bookingReference}
-        </h1>
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-outline/25 pb-4">
+        <div>
+          <p className="font-label text-terracotta-deep">{t.tourist.detail.title}</p>
+          <h1 className="mt-1 font-mono text-[1.5rem] leading-tight tracking-[0.02em] text-foreground">
+            {booking.bookingReference}
+          </h1>
+        </div>
         <Badge variant={stopped ? "neutral" : "forest"}>
           {booking.status.replace(/_/g, " ")}
         </Badge>
       </div>
 
-      <p className="mb-6 text-sm text-muted-foreground">
+      <p className="mb-6 text-[13px] text-muted-foreground">
         {formatLocalizedDate(booking.arrivalDate, locale)} →{" "}
         {formatLocalizedDate(booking.departureDate, locale)} · {booking.visitorCount}{" "}
         {t.tourist.book.visitors.toLowerCase()}
@@ -301,9 +306,7 @@ export default function Page({ params }: { params: Promise<{ reference: string }
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-3xl px-4 py-16 text-sm text-muted-foreground">
-          Loading booking…
-        </div>
+        <PageSkeleton label="BOOKING" rows={2} />
       }
     >
       <BookingDetailRoute params={params} />

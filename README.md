@@ -56,7 +56,7 @@ repository and validated server actions. No screen is backed by a hardcoded arra
 
 | Portal | Routes |
 |---|---|
-| Visitor | `/`, `/villages/[slug]`, `/villages/[slug]/book`, `/bookings`, `/bookings/[reference]`, `/notifications` |
+| Visitor | `/`, `/villages`, `/villages/[slug]`, `/villages/[slug]/book`, `/experiences`, `/knowledge`, `/bookings`, `/bookings/[reference]`, `/notifications`, `/credits` |
 | Farmer / host | `/farmer`, `/farmer/requests`, `/farmer/knowledge`, `/farmer/experiences`, `/farmer/availability`, `/farmer/earnings` |
 | Mitra | `/mitra`, `/mitra/assignments`, `/mitra/assignments/[reference]` |
 | Administrator | `/admin`, `/admin/verifications`, `/admin/bookings`, `/admin/mitras`, `/admin/grievances`, `/admin/impact` |
@@ -78,6 +78,29 @@ Rules the database enforces, not the interface:
   settlement status; those columns are server-owned.
 - **Scoping.** A Mitra sees only assigned visits; a custodian sees only their own
   bookings; anonymous callers never read custodian profiles or block reasons.
+
+## Design system and imagery
+
+The visual layer follows `stitch_manvasam_eco_tourism_experience/manvasam_design_system.md`:
+deep evergreen surfaces alternating with warm ivory editorial spreads, Playfair
+Display headlines over Plus Jakarta Sans interface text, PT Mono for coordinates
+and figures, 2px corners, hairline rules instead of card borders.
+
+- **Tokens** live in `app/globals.css` (`:root` + `@theme inline`), including the
+  named Stitch surfaces (`ivory-warm`, `emerald-canopy`, `terracotta-deep`,
+  `gold-bright`, …).
+- **Composition primitives** are in `components/shared/Editorial.tsx` (eyebrow,
+  section heading, mono metric, ledger, index mark) and
+  `components/shared/HeritageMotifs.tsx` (ridge divider, contour watermark, leaf
+  line-art, seed glyph). All motifs are decorative abstractions, never a map.
+- **Motion** is CSS only — `Reveal` (`components/motion/Reveal.tsx`) flips a
+  `data-revealed` attribute from an IntersectionObserver; the transitions, canopy
+  scale and mist drift are declared in `globals.css`. No animation library was
+  added, and `prefers-reduced-motion` disables every one of them.
+- **Photography** is real Tamil Nadu documentary work from Wikimedia Commons under
+  CC BY / CC BY-SA / CC0, stored as sized WebP in `public/images/`, with author,
+  licence and source recorded in `lib/media/imagery.ts` and listed at `/credits`.
+  No image depicts a MANVASAM host or a verified property.
 
 ## Payments
 

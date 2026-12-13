@@ -21,8 +21,16 @@ export function AppChrome({
 }) {
   return (
     <div className="flex min-h-screen flex-col">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-[2px] focus:bg-ivory-cream focus:px-4 focus:py-2 focus:text-[13px] focus:font-semibold focus:text-forest-ink"
+      >
+        Skip to content
+      </a>
       <Navbar user={user} signOutAction={signOutAction} />
-      <div className="flex flex-1 flex-col">{children}</div>
+      <div id="main-content" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+        {children}
+      </div>
       <Footer />
     </div>
   );

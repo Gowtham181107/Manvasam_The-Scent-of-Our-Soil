@@ -60,10 +60,10 @@ async function BookVillage({ params }: { params: Promise<{ slug: string }> }) {
   }));
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
+    <main className="editorial-shell w-full max-w-3xl flex-1 py-10">
       <Link
         href={`/villages/${slug}`}
-        className="inline-flex items-center gap-1.5 font-label text-muted-foreground transition-botanical hover:text-terracotta-deep"
+        className="inline-flex items-center gap-1.5 font-label text-muted-foreground transition-colors hover:text-terracotta-deep"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         {village.nameEn}

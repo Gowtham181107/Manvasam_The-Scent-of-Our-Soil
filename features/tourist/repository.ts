@@ -221,3 +221,57 @@ export async function getVillageBookingOptions(
     })),
   };
 }
+
+export interface PublishedExperience extends VillageExperience {
+  villageNameEn: string;
+  villageNameTa: string;
+  villageSlug: string;
+}
+
+/**
+ * Every verified, active experience across the published pilot villages — the
+ * marketplace view.
+ *
+ * Two queries rather than an embedded join: the village list is already the
+ * authoritative set of published villages, and filtering experiences by those
+ * ids keeps the same visibility rules as the per-village page without depending
+ * on how PostgREST infers the relationship.
+ */
+export async function listPublishedExperiences(): Promise<PublishedExperience[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data: villages, error: villageError } = await supabase
+    .from("villages")
+    .select("id, slug, name_en, name_ta")
+    .eq("is_published", true)
+    .is("deleted_at", null);
+
+  if (villageError || !villages || villages.length === 0) return [];
+
+  const byId = new Map(villages.map((village) => [village.id, village]));
+
+  const { data, error } = await supabase
+    .from("village_experiences")
+    .select("*")
+    .in("village_id", villages.map((village) => village.id))
+    .eq("is_active", true)
+    .eq("verification_status", "verified")
+    .is("deleted_at", null)
+    .order("title_en", { ascending: true });
+
+  if (error || !data) return [];
+
+  return data.flatMap((row) => {
+    const village = byId.get(row.village_id);
+    if (!village) return [];
+    return [
+      {
+        ...mapExperience(row),
+        villageNameEn: village.name_en,
+        villageNameTa: village.name_ta,
+        villageSlug: village.slug,
+      },
+    ];
+  });
+}

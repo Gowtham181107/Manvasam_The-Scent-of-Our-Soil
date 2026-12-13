@@ -1,3 +1,5 @@
+import { PageSkeleton } from "@/components/shared/PageSkeleton";
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { PortalShell } from "@/components/shared/PortalShell";
@@ -111,7 +113,7 @@ async function FarmerRequests() {
 
 export default function Page() {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-6xl px-4 py-12 text-sm text-muted-foreground">Loading requests…</div>}>
+    <Suspense fallback={<PageSkeleton label="REQUESTS…" />}>
       <FarmerRequests />
     </Suspense>
   );

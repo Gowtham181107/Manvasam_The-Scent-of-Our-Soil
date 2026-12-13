@@ -1,9 +1,13 @@
+import { PageSkeleton } from "@/components/shared/PageSkeleton";
+
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import { getPublishedVillageBySlug } from "@/features/villages/repository";
 import { VillageDetailView } from "@/features/villages/VillageDetailView";
 import { VillageOfferingSection } from "@/features/villages/VillageOfferingSection";
 import { getVillageBookingOptions } from "@/features/tourist/repository";
+import { listPublishedKnowledgeForVillage } from "@/features/knowledge/repository";
 import { getServerLocale } from "@/lib/i18n/locale-cookie";
 
 async function VillageDetailContent({
@@ -19,19 +23,48 @@ async function VillageDetailContent({
   }
 
   const locale = await getServerLocale();
-  const options = await getVillageBookingOptions(village.id);
+  const [options, knowledge] = await Promise.all([
+    getVillageBookingOptions(village.id),
+    listPublishedKnowledgeForVillage(village.id),
+  ]);
+
+  const counts = {
+    experiences: options.experiences.length,
+    stays: options.stays.length,
+    food: options.food.length,
+    knowledge: knowledge.length,
+  };
 
   return (
     <>
-      <VillageDetailView village={village} dataSource={source} />
+      <VillageDetailView
+        village={village}
+        dataSource={source}
+        circuit={options.circuit}
+        counts={counts}
+      />
       <VillageOfferingSection
-        villageId={village.id}
         slug={slug}
         locale={locale}
         options={options}
+        knowledge={knowledge}
       />
     </>
   );
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const { village } = await getPublishedVillageBySlug(slug);
+  if (!village) return { title: "Village" };
+  return {
+    title: village.nameEn,
+    description: village.heritageSummaryEn,
+  };
 }
 
 export default function VillagePage({
@@ -42,9 +75,7 @@ export default function VillagePage({
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-5xl px-4 py-16 text-sm text-muted-foreground">
-          Loading village profile…
-        </div>
+        <PageSkeleton label="VILLAGE" />
       }
     >
       <VillageDetailContent params={params} />

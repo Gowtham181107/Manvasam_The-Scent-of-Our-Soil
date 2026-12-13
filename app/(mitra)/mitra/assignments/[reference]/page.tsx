@@ -1,3 +1,5 @@
+import { PageSkeleton } from "@/components/shared/PageSkeleton";
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
@@ -170,11 +172,7 @@ async function AssignmentDetail({ reference }: { reference: string }) {
 export default function Page({ params }: { params: Promise<{ reference: string }> }) {
   return (
     <Suspense
-      fallback={
-        <div className="mx-auto max-w-6xl px-4 py-12 text-sm text-muted-foreground">
-          Loading assignment…
-        </div>
-      }
+      fallback={<PageSkeleton label="ASSIGNMENT" />}
     >
       <AssignmentRoute params={params} />
     </Suspense>

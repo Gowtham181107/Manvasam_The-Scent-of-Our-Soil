@@ -1,3 +1,5 @@
+import { PageSkeleton } from "@/components/shared/PageSkeleton";
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
@@ -146,11 +148,7 @@ async function MitraDashboard() {
 export default function Page() {
   return (
     <Suspense
-      fallback={
-        <div className="mx-auto max-w-6xl px-4 py-12 text-sm text-muted-foreground">
-          Loading your assignments…
-        </div>
-      }
+      fallback={<PageSkeleton label="YOUR ASSIGNMENTS" />}
     >
       <MitraDashboard />
     </Suspense>

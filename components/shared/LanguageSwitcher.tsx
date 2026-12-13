@@ -9,18 +9,39 @@ import {
 } from "@/types/i18n";
 import { cn } from "@/lib/utils";
 
-export function LanguageSwitcher({ className }: { className?: string }) {
+/**
+ * English | தமிழ் | हिन्दी. The choice is persisted in a cookie and, for a signed
+ * in account, on the profile — both handled by the locale provider.
+ */
+export function LanguageSwitcher({
+  className,
+  tone = "light",
+}: {
+  className?: string;
+  tone?: "light" | "dark";
+}) {
   const { locale, setLocale, isUpdating, t } = useTranslation();
+  const dark = tone === "dark";
 
   return (
     <div
+      role="group"
+      aria-label={t.nav.languageLabel}
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border border-border bg-surface-elevated p-1",
+        "inline-flex items-center gap-0.5 rounded-full border p-0.5",
+        dark
+          ? "border-ivory-warm/25 bg-emerald-deep/70"
+          : "border-border bg-surface-elevated",
         className
       )}
-      aria-label={t.nav.languageLabel}
     >
-      <Globe className="ml-2 h-3.5 w-3.5 text-muted-foreground" />
+      <Globe
+        aria-hidden="true"
+        className={cn(
+          "ml-1.5 h-3.5 w-3.5",
+          dark ? "text-ivory-warm/60" : "text-muted-foreground"
+        )}
+      />
       {SUPPORTED_LOCALES.map((code: SupportedLocale) => {
         const meta = LOCALE_METADATA[code];
         const active = locale === code;
@@ -28,13 +49,19 @@ export function LanguageSwitcher({ className }: { className?: string }) {
           <button
             key={code}
             type="button"
+            lang={meta.intlTag}
             disabled={isUpdating}
+            aria-pressed={active}
             onClick={() => setLocale(code)}
             className={cn(
-              "rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
+              "min-h-8 rounded-full px-2.5 text-[12px] leading-5 font-medium transition-colors duration-200 disabled:opacity-60",
               active
-                ? "bg-forest text-white"
-                : "text-muted-foreground hover:bg-surface hover:text-foreground"
+                ? dark
+                  ? "bg-emerald-moss text-ivory-warm"
+                  : "bg-forest text-ivory-warm"
+                : dark
+                  ? "text-ivory-warm/75 hover:text-ivory-warm"
+                  : "text-muted-foreground hover:text-foreground"
             )}
           >
             {meta.nativeName}

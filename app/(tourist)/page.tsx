@@ -1,3 +1,5 @@
+import { PageSkeleton } from "@/components/shared/PageSkeleton";
+
 import { Suspense } from "react";
 import { listPublishedVillages } from "@/features/villages/repository";
 import { TouristHomeView } from "@/features/villages/TouristHomeView";
@@ -21,9 +23,7 @@ export default function HomePage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-7xl px-4 py-16 text-sm text-muted-foreground">
-          Loading MANVASAM pilot registry…
-        </div>
+        <PageSkeleton label="MANVASAM" />
       }
     >
       <TouristHomeContent />

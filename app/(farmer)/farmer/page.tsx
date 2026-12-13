@@ -1,3 +1,5 @@
+import { PageSkeleton } from "@/components/shared/PageSkeleton";
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
@@ -194,11 +196,7 @@ async function FarmerDashboard() {
 export default function FarmerPage() {
   return (
     <Suspense
-      fallback={
-        <div className="mx-auto max-w-6xl px-4 py-12 text-sm text-muted-foreground">
-          Loading your workspace…
-        </div>
-      }
+      fallback={<PageSkeleton label="YOUR WORKSPACE" />}
     >
       <FarmerDashboard />
     </Suspense>

@@ -12,7 +12,6 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import {
@@ -38,7 +37,6 @@ export function LoginForm({
   return (
     <Card className="w-full max-w-md">
       <CardHeader>
-        <CardTitle className="text-2xl">{t.auth.loginTitle}</CardTitle>
         <CardDescription>{t.auth.loginSubtitle}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -114,7 +112,6 @@ export function RegisterForm({
   return (
     <Card className="w-full max-w-lg">
       <CardHeader>
-        <CardTitle className="text-2xl">{t.auth.registerTitle}</CardTitle>
         <CardDescription>{t.auth.registerSubtitle}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

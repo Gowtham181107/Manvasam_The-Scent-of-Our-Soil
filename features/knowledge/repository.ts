@@ -310,3 +310,56 @@ function mapKnowledgeError(message?: string): string {
       return message ?? "The knowledge entry could not be saved.";
   }
 }
+
+export interface PublishedKnowledgeEntry extends KnowledgeEntry {
+  villageNameEn: string;
+  villageNameTa: string;
+  villageSlug: string;
+}
+
+/**
+ * The public archive, across every published village.
+ *
+ * Exactly the same filters as the per-village list — published, at a public
+ * permission level, not withdrawn — so nothing reaches this page that the
+ * village page would hide. Sacred and private levels can never match.
+ */
+export async function listPublishedKnowledge(): Promise<PublishedKnowledgeEntry[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data: villages, error: villageError } = await supabase
+    .from("villages")
+    .select("id, slug, name_en, name_ta")
+    .eq("is_published", true)
+    .is("deleted_at", null);
+
+  if (villageError || !villages || villages.length === 0) return [];
+
+  const byId = new Map(villages.map((village) => [village.id, village]));
+
+  const { data, error } = await supabase
+    .from("knowledge_entries")
+    .select("*")
+    .in("village_id", villages.map((village) => village.id))
+    .eq("is_published", true)
+    .in("permission_level", ["public", "attributed_public"])
+    .is("withdrawn_at", null)
+    .is("deleted_at", null)
+    .order("created_at", { ascending: false });
+
+  if (error || !data) return [];
+
+  return data.flatMap((row) => {
+    const village = byId.get(row.village_id);
+    if (!village) return [];
+    return [
+      {
+        ...mapKnowledgeRow(row),
+        villageNameEn: village.name_en,
+        villageNameTa: village.name_ta,
+        villageSlug: village.slug,
+      },
+    ];
+  });
+}
