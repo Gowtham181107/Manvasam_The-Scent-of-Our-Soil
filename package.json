@@ -9,7 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "seed:dev-users": "node scripts/seed-dev-users.mjs",
-    "test": "tsc -p tsconfig.test.json && node --test .test-build/tests/"
+    "test": "tsc -p tsconfig.test.json && node --test .test-build/tests"
   },
   "dependencies": {
     "@fontsource/noto-sans-devanagari": "^5.3.2",
