@@ -1,5 +1,7 @@
 "use server";
 
+import { formText } from "@/lib/forms/form-data";
+
 import { revalidatePath } from "next/cache";
 import { requirePortalRole } from "@/lib/rbac/guards";
 import {
@@ -41,20 +43,20 @@ export async function createKnowledgeEntryAction(
   const ctx = await requirePortalRole([...CUSTODIAN_ROLES], "/farmer");
 
   const parsed = knowledgeEntrySchema.safeParse({
-    villageId: formData.get("villageId"),
-    titleEn: formData.get("titleEn"),
-    titleTa: formData.get("titleTa"),
-    titleHi: formData.get("titleHi"),
-    summary: formData.get("summary"),
-    body: formData.get("body"),
-    permissionLevel: formData.get("permissionLevel"),
-    attributionName: formData.get("attributionName"),
-    attributionRole: formData.get("attributionRole"),
-    attributionConsent: formData.get("attributionConsent") ?? undefined,
-    photographyAllowed: formData.get("photographyAllowed") ?? undefined,
-    recordingAllowed: formData.get("recordingAllowed") ?? undefined,
-    seasonNote: formData.get("seasonNote"),
-    consentAgreementId: formData.get("consentAgreementId"),
+    villageId: formText(formData, "villageId"),
+    titleEn: formText(formData, "titleEn"),
+    titleTa: formText(formData, "titleTa"),
+    titleHi: formText(formData, "titleHi"),
+    summary: formText(formData, "summary"),
+    body: formText(formData, "body"),
+    permissionLevel: formText(formData, "permissionLevel"),
+    attributionName: formText(formData, "attributionName"),
+    attributionRole: formText(formData, "attributionRole"),
+    attributionConsent: formText(formData, "attributionConsent"),
+    photographyAllowed: formText(formData, "photographyAllowed"),
+    recordingAllowed: formText(formData, "recordingAllowed"),
+    seasonNote: formText(formData, "seasonNote"),
+    consentAgreementId: formText(formData, "consentAgreementId"),
   });
 
   if (!parsed.success) {
@@ -109,11 +111,11 @@ export async function recordConsentAction(
   const ctx = await requirePortalRole([...CUSTODIAN_ROLES], "/farmer");
 
   const parsed = consentAgreementSchema.safeParse({
-    villageId: formData.get("villageId"),
-    agreementType: formData.get("agreementType"),
-    agreementVersion: formData.get("agreementVersion"),
-    scopeSummary: formData.get("scopeSummary"),
-    evidenceReference: formData.get("evidenceReference"),
+    villageId: formText(formData, "villageId"),
+    agreementType: formText(formData, "agreementType"),
+    agreementVersion: formText(formData, "agreementVersion"),
+    scopeSummary: formText(formData, "scopeSummary"),
+    evidenceReference: formText(formData, "evidenceReference"),
   });
 
   if (!parsed.success) {
@@ -145,8 +147,8 @@ export async function withdrawKnowledgeEntryAction(
   await requirePortalRole([...CUSTODIAN_ROLES], "/farmer");
 
   const parsed = withdrawKnowledgeSchema.safeParse({
-    entryId: formData.get("entryId"),
-    reason: formData.get("reason"),
+    entryId: formText(formData, "entryId"),
+    reason: formText(formData, "reason"),
   });
 
   if (!parsed.success) {
@@ -170,8 +172,8 @@ export async function withdrawConsentAction(
   await requirePortalRole([...CUSTODIAN_ROLES], "/farmer");
 
   const parsed = withdrawConsentSchema.safeParse({
-    consentId: formData.get("consentId"),
-    reason: formData.get("reason"),
+    consentId: formText(formData, "consentId"),
+    reason: formText(formData, "reason"),
   });
 
   if (!parsed.success) {

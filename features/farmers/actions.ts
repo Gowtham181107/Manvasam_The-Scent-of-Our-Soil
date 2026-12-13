@@ -1,5 +1,7 @@
 "use server";
 
+import { formText } from "@/lib/forms/form-data";
+
 import { revalidatePath } from "next/cache";
 import { requirePortalRole } from "@/lib/rbac/guards";
 import {
@@ -41,13 +43,13 @@ export async function submitExperienceAction(
   const ctx = await requirePortalRole([...CUSTODIAN_ROLES], "/farmer");
 
   const parsed = experienceSchema.safeParse({
-    titleEn: formData.get("titleEn"),
-    category: formData.get("category"),
-    durationHours: formData.get("durationHours"),
-    maxParticipants: formData.get("maxParticipants"),
-    descriptionEn: formData.get("descriptionEn"),
-    photographyAllowed: formData.get("photographyAllowed") ?? undefined,
-    requiresMitraTranslation: formData.get("requiresMitraTranslation") ?? undefined,
+    titleEn: formText(formData, "titleEn"),
+    category: formText(formData, "category"),
+    durationHours: formText(formData, "durationHours"),
+    maxParticipants: formText(formData, "maxParticipants"),
+    descriptionEn: formText(formData, "descriptionEn"),
+    photographyAllowed: formText(formData, "photographyAllowed"),
+    requiresMitraTranslation: formText(formData, "requiresMitraTranslation"),
   });
 
   if (!parsed.success) {
@@ -123,11 +125,11 @@ export async function submitAccommodationAction(
   const ctx = await requirePortalRole([...CUSTODIAN_ROLES], "/farmer");
 
   const parsed = accommodationSchema.safeParse({
-    name: formData.get("name"),
-    accommodationType: formData.get("accommodationType"),
-    description: formData.get("description"),
-    maxGuests: formData.get("maxGuests"),
-    amenities: formData.get("amenities"),
+    name: formText(formData, "name"),
+    accommodationType: formText(formData, "accommodationType"),
+    description: formText(formData, "description"),
+    maxGuests: formText(formData, "maxGuests"),
+    amenities: formText(formData, "amenities"),
   });
 
   if (!parsed.success) {
@@ -177,8 +179,8 @@ export async function updateFarmerSettingsAction(
   const ctx = await requirePortalRole([...CUSTODIAN_ROLES], "/farmer");
 
   const parsed = farmerSettingsSchema.safeParse({
-    maxVisitorsPerSession: formData.get("maxVisitorsPerSession"),
-    isAcceptingBookings: formData.get("isAcceptingBookings") ?? undefined,
+    maxVisitorsPerSession: formText(formData, "maxVisitorsPerSession"),
+    isAcceptingBookings: formText(formData, "isAcceptingBookings"),
   });
 
   if (!parsed.success) {
@@ -212,8 +214,8 @@ export async function setAvailabilityBlockAction(
   const ctx = await requirePortalRole([...CUSTODIAN_ROLES], "/farmer");
 
   const parsed = availabilityBlockSchema.safeParse({
-    blockDate: formData.get("blockDate"),
-    reason: formData.get("reason"),
+    blockDate: formText(formData, "blockDate"),
+    reason: formText(formData, "reason"),
     isBlocked: formData.get("isBlocked") ?? "true",
   });
 

@@ -1,5 +1,7 @@
 "use server";
 
+import { formText } from "@/lib/forms/form-data";
+
 import { revalidatePath } from "next/cache";
 import { requirePortalRole } from "@/lib/rbac/guards";
 import {
@@ -41,22 +43,38 @@ export async function createBookingRequestAction(
   await requirePortalRole([...TOURIST_ROLES], "/");
 
   const parsed = bookingRequestSchema.safeParse({
-    villageId: formData.get("villageId"),
-    farmerId: formData.get("farmerId"),
-    accommodationId: formData.get("accommodationId"),
-    microCircuitId: formData.get("microCircuitId"),
-    arrivalDate: formData.get("arrivalDate"),
-    departureDate: formData.get("departureDate"),
-    visitorCount: formData.get("visitorCount"),
-    preferredLanguage: formData.get("preferredLanguage") ?? "en",
-    languageAssistanceRequired: formData.get("languageAssistanceRequired") ?? undefined,
-    dietaryNotes: formData.get("dietaryNotes"),
-    specialRequests: formData.get("specialRequests"),
-    idempotencyKey: formData.get("idempotencyKey"),
+    villageId: formText(formData, "villageId"),
+    farmerId: formText(formData, "farmerId"),
+    accommodationId: formText(formData, "accommodationId"),
+    microCircuitId: formText(formData, "microCircuitId"),
+    arrivalDate: formText(formData, "arrivalDate"),
+    departureDate: formText(formData, "departureDate"),
+    visitorCount: formText(formData, "visitorCount"),
+    preferredLanguage: formText(formData, "preferredLanguage") ?? "en",
+    languageAssistanceRequired: formText(formData, "languageAssistanceRequired"),
+    dietaryNotes: formText(formData, "dietaryNotes"),
+    specialRequests: formText(formData, "specialRequests"),
+    idempotencyKey: formText(formData, "idempotencyKey"),
   });
 
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Check the booking details." };
+    // Log the field names and codes (never the values — they can be personal) so a
+    // validation failure identifies itself instead of reading as "check the
+    // details", and return each message against its field.
+    console.error(
+      "[bookings] validation failed:",
+      parsed.error.issues.map((issue) => ({
+        field: issue.path.join(".") || "(form)",
+        message: issue.message,
+        code: issue.code,
+      }))
+    );
+
+    return {
+      error: parsed.error.issues
+        .map((issue) => `${issue.path.join(".") || "Form"}: ${issue.message}`)
+        .join(" · "),
+    };
   }
 
   // Selected line items arrive as repeated form fields. The visitor count is
@@ -106,9 +124,9 @@ export async function hostDecisionAction(
   const ctx = await requirePortalRole([...HOST_ROLES], "/farmer");
 
   const parsed = hostDecisionSchema.safeParse({
-    bookingReference: formData.get("bookingReference"),
-    decision: formData.get("decision"),
-    note: formData.get("note"),
+    bookingReference: formText(formData, "bookingReference"),
+    decision: formText(formData, "decision"),
+    note: formText(formData, "note"),
   });
 
   if (!parsed.success) {
@@ -145,8 +163,8 @@ export async function cancelBookingAction(
   await requirePortalRole([...TOURIST_ROLES], "/bookings");
 
   const parsed = cancelBookingSchema.safeParse({
-    bookingReference: formData.get("bookingReference"),
-    reason: formData.get("reason"),
+    bookingReference: formText(formData, "bookingReference"),
+    reason: formText(formData, "reason"),
   });
 
   if (!parsed.success) {
