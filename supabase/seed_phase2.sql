@@ -57,7 +57,9 @@ SELECT
   x.category::public.experience_category,
   x.description_en,
   x.duration_hours,
-  x.max_participants,
+  -- Every seeded row leaves max_participants NULL, so the VALUES column is
+  -- typed as text; cast it explicitly or the insert fails.
+  x.max_participants::integer,
   NULL,
   false,
   x.photography_allowed,
