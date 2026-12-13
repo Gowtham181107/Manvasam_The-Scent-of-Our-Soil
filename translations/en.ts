@@ -474,6 +474,22 @@ export const enDictionary = {
     markAll: "Mark all as read",
     unread: "unread",
   },
+  feedback: {
+    title: "Feedback and issues",
+    subtitle: "Tell us how the visit went, or raise something that needs attention.",
+    rating: "Your rating",
+    authenticity: "Heritage authenticity",
+    comment: "Your comment (optional)",
+    submitReview: "Submit review",
+    reviewed: "You have already reviewed this visit.",
+    category: "Category",
+    severity: "Severity",
+    subject: "What is the issue",
+    description: "Describe it",
+    raise: "Raise a grievance",
+    reviewHeading: "Review this visit",
+    grievanceHeading: "Something went wrong",
+  },
 } as const;
 
 type DeepStringify<T> = {

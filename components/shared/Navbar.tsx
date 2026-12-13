@@ -20,6 +20,7 @@ function DesktopNavLinks() {
     { href: "/mitra", label: t.nav.mitraPortal },
     { href: "/farmer", label: t.nav.farmerPortal },
     { href: "/admin", label: t.nav.adminPortal },
+    { href: "/notifications", label: t.notifications.title },
   ];
 
   return (
@@ -56,6 +57,7 @@ function StaticNavLinksFallback() {
     { href: "/mitra", label: t.nav.mitraPortal },
     { href: "/farmer", label: t.nav.farmerPortal },
     { href: "/admin", label: t.nav.adminPortal },
+    { href: "/notifications", label: t.notifications.title },
   ];
 
   return (

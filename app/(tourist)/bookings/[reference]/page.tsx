@@ -16,6 +16,8 @@ import {
   getIssuedItinerary,
 } from "@/features/bookings/repository";
 import { CancelBookingForm } from "@/features/bookings/BookingRequestForm";
+import { GrievanceForm, ReviewForm } from "@/features/feedback/FeedbackForms";
+import { hasReviewForBooking } from "@/features/feedback/repository";
 import { listNotifications } from "@/features/notifications/repository";
 import { getVillageBookingOptions } from "@/features/tourist/repository";
 
@@ -45,6 +47,8 @@ async function BookingDetail({ reference }: { reference: string }) {
   const { booking } = detail;
   const options = await getVillageBookingOptions(booking.villageId);
   const notifications = await listNotifications(10);
+  const reviewed = await hasReviewForBooking(booking.id);
+  const finished = ["completed", "settlement_pending", "settled"].includes(booking.status);
 
   const issued = await getIssuedItinerary(booking.id);
 
@@ -258,6 +262,30 @@ async function BookingDetail({ reference }: { reference: string }) {
                   </div>
                 ))
             )}
+          </CardContent>
+        </Card>
+
+        {finished ? (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">{t.feedback.reviewHeading}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {reviewed ? (
+                <p className="text-sm text-muted-foreground">{t.feedback.reviewed}</p>
+              ) : (
+                <ReviewForm bookingReference={booking.bookingReference} />
+              )}
+            </CardContent>
+          </Card>
+        ) : null}
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{t.feedback.grievanceHeading}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <GrievanceForm bookingReference={booking.bookingReference} />
           </CardContent>
         </Card>
 
