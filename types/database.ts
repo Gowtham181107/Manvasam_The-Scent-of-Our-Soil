@@ -1331,7 +1331,33 @@ export interface Database {
         Relationships: [];
       };
     };
-    Views: Record<string, never>;
+    Views: {
+      village_custodian_public: {
+        Row: {
+          id: string;
+          village_id: string;
+          farm_name: string | null;
+          agricultural_speciality: string;
+          languages_spoken: string[];
+          photography_allowed: boolean;
+          max_visitors_per_session: number | null;
+        };
+        Relationships: [];
+      };
+      village_host_public: {
+        Row: {
+          id: string;
+          village_id: string;
+          property_name: string;
+          accommodation_type: AccommodationType;
+          max_guest_capacity: number | null;
+          meal_support_available: boolean;
+          dietary_capabilities: string[];
+          accessibility_notes: string | null;
+        };
+        Relationships: [];
+      };
+    };
     Functions: {
       has_role: {
         Args: { required_role: AppRole };
@@ -1362,7 +1388,12 @@ export interface Database {
         Returns: boolean;
       };
       village_capacity_snapshot: {
-        Args: { p_village_id: string; p_from: string; p_to: string };
+        Args: {
+          p_village_id: string;
+          p_from: string;
+          p_to: string;
+          p_farmer_id?: string | null;
+        };
         Returns: {
           hold_date: string;
           capacity: number | null;

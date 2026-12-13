@@ -1,0 +1,265 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert } from "@/components/ui/alert";
+import { requirePortalRole } from "@/lib/rbac/guards";
+import { getServerLocale } from "@/lib/i18n/locale-cookie";
+import { getDictionary } from "@/lib/i18n/get-dictionary";
+import { formatLocalizedCurrencyINR, formatLocalizedDate } from "@/lib/i18n/format";
+import { buildItinerary, itineraryIsFullyVerified } from "@/lib/bookings/itinerary";
+import { buildStatusTimeline, isStoppedStatus } from "@/lib/bookings/status-machine";
+import { getBookingDetail, getBookingFinancials } from "@/features/bookings/repository";
+import { CancelBookingForm } from "@/features/bookings/BookingRequestForm";
+import { listNotifications } from "@/features/notifications/repository";
+import { getVillageBookingOptions } from "@/features/tourist/repository";
+
+async function BookingDetail({ reference }: { reference: string }) {
+  const ctx = await requirePortalRole(
+    ["tourist", "farmer", "host", "field_admin", "super_admin"],
+    `/bookings/${reference}`
+  );
+  const locale = await getServerLocale();
+  const t = getDictionary(locale);
+
+  const detail = await getBookingDetail(reference);
+
+  // RLS already hides other people's bookings; this also stops a host or Mitra
+  // from seeing a booking here as if it were their own trip.
+  if (!detail || detail.booking.touristUserId !== ctx.userId) {
+    return (
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-16">
+        <Alert variant="warning">{t.tourist.detail.notFound}</Alert>
+        <Link href="/bookings" className="mt-4 inline-block text-sm text-forest hover:underline">
+          {t.tourist.detail.backToList}
+        </Link>
+      </main>
+    );
+  }
+
+  const { booking } = detail;
+  const options = await getVillageBookingOptions(booking.villageId);
+  const notifications = await listNotifications(10);
+
+  const itinerary = buildItinerary({
+    circuit: options.circuit
+      ? {
+          morningPlan: options.circuit.morningPlan,
+          afternoonPlan: options.circuit.afternoonPlan,
+          eveningPlan: options.circuit.eveningPlan,
+          nightPlan: options.circuit.nightPlan,
+          verificationStatus: options.circuit.verificationStatus,
+        }
+      : null,
+    experiences: detail.experiences,
+    attractions: options.attractions,
+    hasStay: booking.accommodationId !== null,
+  });
+
+  const timeline = buildStatusTimeline(booking.status);
+  const financials = getBookingFinancials(booking);
+  const stopped = isStoppedStatus(booking.status);
+
+  const slotLabel: Record<string, string> = {
+    morning: "Morning",
+    afternoon: "Afternoon",
+    evening: "Evening",
+    night: "Night",
+  };
+
+  return (
+    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
+      <Link
+        href="/bookings"
+        className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-forest hover:underline"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" />
+        {t.tourist.detail.backToList}
+      </Link>
+
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-serif text-2xl font-bold text-foreground">
+          {booking.bookingReference}
+        </h1>
+        <Badge variant={stopped ? "neutral" : "forest"}>
+          {booking.status.replace(/_/g, " ")}
+        </Badge>
+      </div>
+
+      <p className="mb-6 text-sm text-muted-foreground">
+        {formatLocalizedDate(booking.arrivalDate, locale)} →{" "}
+        {formatLocalizedDate(booking.departureDate, locale)} · {booking.visitorCount}{" "}
+        {t.tourist.book.visitors.toLowerCase()}
+      </p>
+
+      {stopped ? (
+        <Alert variant="warning" className="mb-6">
+          {booking.status === "cancelled" ? t.tourist.detail.cancel : booking.status}
+        </Alert>
+      ) : null}
+
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{t.tourist.detail.timeline}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ol className="space-y-2 text-sm">
+              {timeline.map((step) => (
+                <li key={step.status} className="flex items-center gap-2">
+                  <span
+                    aria-hidden
+                    className={
+                      step.state === "done"
+                        ? "h-2 w-2 rounded-full bg-forest"
+                        : step.state === "current"
+                          ? "h-2 w-2 rounded-full bg-terracotta"
+                          : "h-2 w-2 rounded-full bg-border"
+                    }
+                  />
+                  <span
+                    className={
+                      step.state === "current"
+                        ? "font-semibold text-foreground"
+                        : "text-muted-foreground"
+                    }
+                  >
+                    {step.status.replace(/_/g, " ")}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{t.tourist.detail.itinerary}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            {itinerary.map((stop) => (
+              <div key={stop.slot} className="border-b border-border pb-2 last:border-0">
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  {slotLabel[stop.slot]}
+                </p>
+                <p className="font-medium text-foreground">{stop.title}</p>
+                {stop.detail ? (
+                  <p className="text-xs text-muted-foreground">{stop.detail}</p>
+                ) : null}
+                {!stop.isVerified ? (
+                  <p className="text-xs text-terracotta-deep">{t.tourist.detail.pending}</p>
+                ) : null}
+              </div>
+            ))}
+            {!itineraryIsFullyVerified(itinerary) ? (
+              <p className="text-xs text-muted-foreground">{t.tourist.book.priceNote}</p>
+            ) : null}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{t.tourist.detail.selection}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm text-muted-foreground">
+            {detail.experiences.length === 0 && detail.food.length === 0 ? (
+              <p>—</p>
+            ) : null}
+            {detail.experiences.map((experience) => (
+              <p key={experience.titleEn}>
+                {experience.titleEn} · {experience.participantCount}
+              </p>
+            ))}
+            {detail.food.map((meal) => (
+              <p key={meal.name}>
+                {meal.name} · ×{meal.mealCount}
+              </p>
+            ))}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{t.tourist.detail.breakdown}</CardTitle>
+          </CardHeader>
+          <CardContent className="text-sm">
+            <ul className="space-y-1">
+              {financials.lines.map((line) => (
+                <li key={line.key} className="flex justify-between gap-4">
+                  <span className="text-muted-foreground">{line.label}</span>
+                  <span className="font-medium text-foreground">
+                    {formatLocalizedCurrencyINR(line.amountInr, locale)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 flex justify-between gap-4 border-t border-border pt-2 font-semibold">
+              <span>{t.farmer.earnings.total}</span>
+              <span>{formatLocalizedCurrencyINR(financials.totalInr, locale)}</span>
+            </p>
+            <p className="mt-2 text-xs text-muted-foreground">{t.tourist.detail.pending}</p>
+            <Alert variant="info" className="mt-3">
+              {t.tourist.detail.sandboxNote}
+            </Alert>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{t.tourist.detail.mitra}</CardTitle>
+          </CardHeader>
+          <CardContent className="text-sm text-muted-foreground">
+            {detail.mitraAssigned
+              ? t.tourist.detail.mitraAssigned
+              : t.tourist.detail.mitraPending}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{t.tourist.detail.notifications}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-sm">
+            {notifications.length === 0 ? (
+              <p className="text-muted-foreground">{t.tourist.detail.noNotifications}</p>
+            ) : (
+              notifications
+                .filter((note) => note.bookingId === booking.id)
+                .map((note) => (
+                  <div key={note.id} className="border-b border-border pb-2 last:border-0">
+                    <p className="font-medium text-foreground">{note.title}</p>
+                    <p className="text-muted-foreground">{note.body}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {formatLocalizedDate(note.createdAt, locale)}
+                    </p>
+                  </div>
+                ))
+            )}
+          </CardContent>
+        </Card>
+
+        {!stopped ? <CancelBookingForm bookingReference={booking.bookingReference} /> : null}
+      </div>
+    </main>
+  );
+}
+
+export default function Page({ params }: { params: Promise<{ reference: string }> }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-3xl px-4 py-16 text-sm text-muted-foreground">
+          Loading booking…
+        </div>
+      }
+    >
+      <BookingDetailRoute params={params} />
+    </Suspense>
+  );
+}
+
+async function BookingDetailRoute({ params }: { params: Promise<{ reference: string }> }) {
+  const { reference } = await params;
+  return <BookingDetail reference={reference} />;
+}

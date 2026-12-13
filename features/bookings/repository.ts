@@ -101,6 +101,11 @@ export function generateBookingReference(now = new Date()): string {
   return `MV-${stamp}-${random}`;
 }
 
+export interface BookingSelections {
+  experiences: { experienceId: string; participantCount: number }[];
+  food: { foodOfferingId: string; mealCount: number }[];
+}
+
 export interface CreateBookingInput {
   villageId: string;
   farmerId: string | null;
@@ -113,6 +118,7 @@ export interface CreateBookingInput {
   languageAssistanceRequired: boolean;
   dietaryNotes: string | null;
   specialRequests: string | null;
+  selections?: BookingSelections;
 }
 
 /**
@@ -160,7 +166,61 @@ export async function createBookingRequest(
     return failure(classified.message, classified.code);
   }
 
-  return success(mapBookingRow(data));
+  const booking = mapBookingRow(data);
+
+  // Line items are written after the booking so the insert guard has already
+  // fixed the tourist and the status. A failure here is reported, never hidden:
+  // the request exists, but the visitor must know what is missing from it.
+  if (input.selections) {
+    const attached = await attachSelections(booking.id, input.selections);
+    if (!attached.ok) {
+      return failure(
+        `Request ${booking.bookingReference} was created, but its selections could not be saved: ${attached.error}`,
+        "selection_failed"
+      );
+    }
+  }
+
+  return success(booking);
+}
+
+async function attachSelections(
+  bookingId: string,
+  selections: BookingSelections
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) {
+    return { ok: false, error: "Supabase is not configured." };
+  }
+
+  if (selections.experiences.length > 0) {
+    const { error } = await supabase.from("booking_experiences").insert(
+      selections.experiences.map((item) => ({
+        booking_id: bookingId,
+        experience_id: item.experienceId,
+        participant_count: item.participantCount,
+        unit_price_inr: 0,
+        line_total_inr: 0,
+      }))
+    );
+
+    if (error) return { ok: false, error: error.message };
+  }
+
+  if (selections.food.length > 0) {
+    const { error } = await supabase.from("booking_food_selections").insert(
+      selections.food.map((item) => ({
+        booking_id: bookingId,
+        food_offering_id: item.foodOfferingId,
+        meal_count: item.mealCount,
+        unit_price_inr: 0,
+      }))
+    );
+
+    if (error) return { ok: false, error: error.message };
+  }
+
+  return { ok: true };
 }
 
 export async function getBookingByReference(
@@ -317,7 +377,8 @@ export function getBookingFinancials(booking: Booking): BookingFinancials {
 export async function getCapacitySnapshot(
   villageId: string,
   arrivalDate: string,
-  departureDate: string
+  departureDate: string,
+  farmerId?: string | null
 ): Promise<CapacitySnapshot[]> {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return [];
@@ -326,6 +387,7 @@ export async function getCapacitySnapshot(
     p_village_id: villageId,
     p_from: arrivalDate,
     p_to: departureDate,
+    p_farmer_id: farmerId ?? null,
   });
 
   if (error || !data) return [];
@@ -340,3 +402,78 @@ export async function getCapacitySnapshot(
 }
 
 export { stayNights };
+
+export interface BookingDetailLine {
+  titleEn: string;
+  participantCount: number;
+}
+
+export interface BookingDetail {
+  booking: Booking;
+  experiences: BookingDetailLine[];
+  food: { name: string; mealCount: number }[];
+  mitraAssigned: boolean;
+  assignmentStatus: string | null;
+}
+
+/**
+ * One booking with its line items. Row Level Security decides whether this
+ * caller may see it at all; a booking that is not theirs returns null.
+ */
+export async function getBookingDetail(
+  reference: string
+): Promise<BookingDetail | null> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return null;
+
+  const booking = await getBookingByReference(reference);
+  if (!booking) return null;
+
+  const [experienceRows, foodRows, assignmentRows] = await Promise.all([
+    supabase
+      .from("booking_experiences")
+      .select("experience_id, participant_count")
+      .eq("booking_id", booking.id),
+    supabase
+      .from("booking_food_selections")
+      .select("food_offering_id, meal_count")
+      .eq("booking_id", booking.id),
+    supabase
+      .from("booking_assignments")
+      .select("status, assignment_type")
+      .eq("booking_id", booking.id),
+  ]);
+
+  const experienceIds = (experienceRows.data ?? []).map((row) => row.experience_id);
+  const foodIds = (foodRows.data ?? []).map((row) => row.food_offering_id);
+
+  const [experienceTitles, foodNames] = await Promise.all([
+    experienceIds.length > 0
+      ? supabase.from("village_experiences").select("id, title_en").in("id", experienceIds)
+      : Promise.resolve({ data: [] as { id: string; title_en: string }[] }),
+    foodIds.length > 0
+      ? supabase.from("food_offerings").select("id, name").in("id", foodIds)
+      : Promise.resolve({ data: [] as { id: string; name: string }[] }),
+  ]);
+
+  const titleById = new Map(
+    (experienceTitles.data ?? []).map((row) => [row.id, row.title_en])
+  );
+  const nameById = new Map((foodNames.data ?? []).map((row) => [row.id, row.name]));
+
+  const assignments = assignmentRows.data ?? [];
+
+  return {
+    booking,
+    experiences: (experienceRows.data ?? []).map((row) => ({
+      titleEn: titleById.get(row.experience_id) ?? "Experience",
+      participantCount: row.participant_count,
+    })),
+    food: (foodRows.data ?? []).map((row) => ({
+      name: nameById.get(row.food_offering_id) ?? "Meal",
+      mealCount: row.meal_count,
+    })),
+    mitraAssigned: assignments.length > 0,
+    assignmentStatus: assignments[0]?.status ?? null,
+  };
+}

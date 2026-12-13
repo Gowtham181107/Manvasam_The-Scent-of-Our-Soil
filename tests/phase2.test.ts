@@ -3,7 +3,9 @@ import test from "node:test";
 
 import {
   BOOKING_STATUS_TRANSITIONS,
+  buildStatusTimeline,
   canTransition,
+  isStoppedStatus,
   evaluateTransition,
   isAwaitingHostDecision,
   isTerminalStatus,
@@ -316,4 +318,27 @@ test("upcoming stays count only confirmed visits on or after today", () => {
   ];
 
   assert.equal(countUpcomingConfirmed(bookings, "2027-01-01"), 1);
+});
+
+test("the visitor timeline marks earlier steps done and later ones pending", () => {
+  const timeline = buildStatusTimeline("confirmed");
+  const byStatus = Object.fromEntries(timeline.map((step) => [step.status, step.state]));
+
+  assert.equal(byStatus.submitted, "done");
+  assert.equal(byStatus.awaiting_host_response, "done");
+  assert.equal(byStatus.confirmed, "current");
+  assert.equal(byStatus.in_progress, "pending");
+});
+
+test("a cancelled booking claims no progress position", () => {
+  const timeline = buildStatusTimeline("cancelled");
+
+  assert.equal(isStoppedStatus("cancelled"), true);
+  assert.equal(timeline.every((step) => step.state === "pending"), true);
+});
+
+test("a settled booking has the whole journey complete", () => {
+  const timeline = buildStatusTimeline("settled");
+  assert.equal(timeline.every((step) => step.state === "done" || step.state === "current"), true);
+  assert.equal(timeline[timeline.length - 1].state, "current");
 });

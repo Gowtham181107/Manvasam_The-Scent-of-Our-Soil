@@ -118,3 +118,64 @@ export function evaluateTransition({
 
   return { allowed: true };
 }
+
+/** The visitor-facing journey, in order. Dispute and payment stages are folded in. */
+export const BOOKING_JOURNEY: readonly BookingStatus[] = [
+  "submitted",
+  "awaiting_host_response",
+  "confirmed",
+  "payment_pending",
+  "in_progress",
+  "completed",
+  "settlement_pending",
+  "settled",
+];
+
+export type TimelineState = "done" | "current" | "pending" | "stopped";
+
+export interface TimelineStep {
+  status: BookingStatus;
+  state: TimelineState;
+}
+
+/**
+ * Where the booking sits on the visitor-facing journey. A cancelled or disputed
+ * booking stops at the step it reached rather than showing a fake progression.
+ */
+export function isStoppedStatus(status: BookingStatus): boolean {
+  return status === "cancelled" || status === "disputed";
+}
+
+export function buildStatusTimeline(status: BookingStatus): TimelineStep[] {
+  // A cancelled or disputed booking has no reliable "reached" step: the row
+  // stores the current status, not its history. Claiming a progress position
+  // would be inventing one, so every step is reported as pending and the page
+  // shows an explicit stopped banner instead.
+  if (isStoppedStatus(status)) {
+    return BOOKING_JOURNEY.map((step) => ({ status: step, state: "pending" }));
+  }
+
+  const index = BOOKING_JOURNEY.indexOf(status);
+
+  return BOOKING_JOURNEY.map((step, position) => {
+    if (index === -1) {
+      // Statuses outside the journey (draft, capacity_validation, awaiting
+      // mitra) are shown as "current" at the step they belong to.
+      const anchor =
+        status === "draft" || status === "capacity_validation"
+          ? 0
+          : status === "awaiting_mitra_assignment"
+            ? BOOKING_JOURNEY.indexOf("awaiting_host_response") + 1
+            : 0;
+      return {
+        status: step,
+        state:
+          position < anchor ? "done" : position === anchor ? "current" : "pending",
+      };
+    }
+
+    if (position < index) return { status: step, state: "done" };
+    if (position === index) return { status: step, state: "current" };
+    return { status: step, state: "pending" };
+  });
+}

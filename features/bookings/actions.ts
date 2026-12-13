@@ -27,10 +27,11 @@ const HOST_ROLES = ["farmer", "host", "field_admin", "super_admin"] as const;
 export async function checkAvailabilityAction(
   villageId: string,
   arrivalDate: string,
-  departureDate: string
+  departureDate: string,
+  farmerId?: string | null
 ) {
   await requirePortalRole([...TOURIST_ROLES], "/");
-  return getCapacitySnapshot(villageId, arrivalDate, departureDate);
+  return getCapacitySnapshot(villageId, arrivalDate, departureDate, farmerId ?? null);
 }
 
 export async function createBookingRequestAction(
@@ -57,6 +58,12 @@ export async function createBookingRequestAction(
     return { error: parsed.error.issues[0]?.message ?? "Check the booking details." };
   }
 
+  // Selected line items arrive as repeated form fields. The visitor count is
+  // used as the participant count for each experience, and one meal per
+  // selection; both are recorded, never priced.
+  const experienceIds = formData.getAll("experienceIds").map(String).filter(Boolean);
+  const foodIds = formData.getAll("foodIds").map(String).filter(Boolean);
+
   const result = await createBookingRequest({
     villageId: parsed.data.villageId,
     farmerId: parsed.data.farmerId || null,
@@ -69,6 +76,13 @@ export async function createBookingRequestAction(
     languageAssistanceRequired: parsed.data.languageAssistanceRequired === "on",
     dietaryNotes: parsed.data.dietaryNotes || null,
     specialRequests: parsed.data.specialRequests || null,
+    selections: {
+      experiences: experienceIds.map((experienceId) => ({
+        experienceId,
+        participantCount: parsed.data.visitorCount,
+      })),
+      food: foodIds.map((foodOfferingId) => ({ foodOfferingId, mealCount: 1 })),
+    },
   });
 
   if (!result.ok) {

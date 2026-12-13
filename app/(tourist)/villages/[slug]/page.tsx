@@ -2,6 +2,9 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getPublishedVillageBySlug } from "@/features/villages/repository";
 import { VillageDetailView } from "@/features/villages/VillageDetailView";
+import { VillageOfferingSection } from "@/features/villages/VillageOfferingSection";
+import { getVillageBookingOptions } from "@/features/tourist/repository";
+import { getServerLocale } from "@/lib/i18n/locale-cookie";
 
 async function VillageDetailContent({
   params,
@@ -15,7 +18,20 @@ async function VillageDetailContent({
     notFound();
   }
 
-  return <VillageDetailView village={village} dataSource={source} />;
+  const locale = await getServerLocale();
+  const options = await getVillageBookingOptions(village.id);
+
+  return (
+    <>
+      <VillageDetailView village={village} dataSource={source} />
+      <VillageOfferingSection
+        villageId={village.id}
+        slug={slug}
+        locale={locale}
+        options={options}
+      />
+    </>
+  );
 }
 
 export default function VillagePage({
