@@ -2,7 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { AppRole, UserProfile } from "@/types/domain";
-import { getDefaultPortalForRole } from "./roles";
+import { evaluatePortalAccess } from "./authorization";
 
 export interface AuthenticatedContext {
   userId: string;
@@ -58,6 +58,8 @@ export async function getCurrentUserContext(): Promise<AuthenticatedContext | nu
     accountStatus: profileRow.account_status,
     consentAcceptedAt: profileRow.consent_accepted_at,
     privacyNoticeVersion: profileRow.privacy_notice_version,
+    emergencyContactName: profileRow.emergency_contact_name,
+    emergencyContactPhone: profileRow.emergency_contact_phone,
     createdAt: profileRow.created_at,
     updatedAt: profileRow.updated_at,
   };
@@ -85,22 +87,14 @@ export async function requirePortalRole(
   currentPath: string
 ): Promise<AuthenticatedContext> {
   const context = await requireAuthenticatedContext(currentPath);
-
-  if (context.profile.accountStatus === "pending_approval") {
-    return context;
-  }
-
-  if (context.profile.accountStatus !== "active") {
-    redirect(`/login?reason=account_inactive`);
-  }
-
-  const authorized = context.activeRoles.some((role) =>
-    allowedRoles.includes(role)
+  const decision = evaluatePortalAccess(
+    context.profile,
+    context.activeRoles,
+    allowedRoles
   );
 
-  if (!authorized) {
-    const fallbackPortal = getDefaultPortalForRole(context.profile.primaryRole);
-    redirect(`${fallbackPortal}?notice=unauthorized_portal`);
+  if (!decision.allowed) {
+    redirect(decision.redirectTo);
   }
 
   return context;

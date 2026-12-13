@@ -48,6 +48,16 @@ export function LoginForm({
         {reason === "auth_required" ? (
           <Alert variant="info">{t.auth.loginSubtitle}</Alert>
         ) : null}
+        {reason === "account_inactive" ? (
+          <Alert variant="warning">
+            {t.status.accountStatus}: {t.status.suspended} / {t.status.deactivated}
+          </Alert>
+        ) : null}
+        {reason === "callback_failed" ? (
+          <Alert variant="error">
+            Authentication callback could not be verified. Please sign in again.
+          </Alert>
+        ) : null}
         {state.error ? <Alert variant="error">{state.error}</Alert> : null}
 
         <form action={formAction} className="space-y-4">

@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getDefaultPortalForRole } from "@/lib/rbac/roles";
+import { sanitizeRedirectPath } from "@/lib/security/redirect";
 import type { AppRole } from "@/types/domain";
 import { registerSchema, signInSchema } from "./schemas";
 
@@ -49,10 +50,10 @@ export async function signInAction(
     .maybeSingle();
 
   const role: AppRole = profile?.primary_role ?? "tourist";
-  const target =
-    parsed.data.redirectTo && parsed.data.redirectTo.startsWith("/")
-      ? parsed.data.redirectTo
-      : getDefaultPortalForRole(role);
+  const target = sanitizeRedirectPath(
+    parsed.data.redirectTo,
+    getDefaultPortalForRole(role)
+  );
 
   redirect(target);
 }
