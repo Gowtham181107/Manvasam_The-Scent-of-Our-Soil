@@ -331,6 +331,54 @@ export const enDictionary = {
       notFound: "That booking is not available to you.",
     },
   },
+  mitra: {
+    nav: {
+      dashboard: "Dashboard",
+      assignments: "Assignments",
+    },
+    dashboard: {
+      title: "MANVASAM Mitra workspace",
+      subtitle:
+        "You see only the visits you are assigned to. Nothing else is visible to you.",
+      profileMissing:
+        "Your Mitra profile is not set up yet. A field officer completes it with you.",
+      village: "Primary village",
+      languages: "Languages",
+      transport: "Transport coordination",
+      firstAid: "First aid trained",
+      availability: "Availability",
+      pending: "Awaiting your answer",
+      active: "In hand",
+      completed: "Completed",
+      yes: "Yes",
+      no: "No",
+    },
+    assignments: {
+      title: "My assignments",
+      subtitle:
+        "Accept a visit, coordinate the meeting point, and close it when the day is done.",
+      empty: "No assignments yet.",
+      reference: "Booking",
+      dates: "Dates",
+      visitors: "visitors",
+      language: "Language support",
+      meetingPoint: "Meeting point",
+      transportNotes: "Transport notes",
+      save: "Save coordination",
+      instructions: "Instructions from MANVASAM",
+      statusLabel: "Status",
+      backToList: "Back to assignments",
+      notFound: "That assignment is not yours.",
+      itinerary: "Itinerary to interpret",
+    },
+    actions: {
+      accept: "Accept",
+      decline: "Decline",
+      start: "Start visit",
+      complete: "Mark completed",
+      saved: "Saved.",
+    },
+  },
 } as const;
 
 type DeepStringify<T> = {

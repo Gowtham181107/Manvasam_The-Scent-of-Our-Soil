@@ -333,4 +333,52 @@ export const hiDictionary: TranslationDictionary = {
       notFound: "वह बुकिंग आपके लिए उपलब्ध नहीं है।",
     },
   },
+  mitra: {
+    nav: {
+      dashboard: "डैशबोर्ड",
+      assignments: "नियुक्तियाँ",
+    },
+    dashboard: {
+      title: "MANVASAM मित्र कार्यक्षेत्र",
+      subtitle:
+        "आपको केवल वे यात्राएँ दिखती हैं जिनके लिए आप नियुक्त हैं। और कुछ नहीं।",
+      profileMissing:
+        "आपकी मित्र प्रोफ़ाइल अभी बनी नहीं है। क्षेत्र अधिकारी आपके साथ इसे पूरा करेगा।",
+      village: "मुख्य गाँव",
+      languages: "भाषाएँ",
+      transport: "परिवहन समन्वय",
+      firstAid: "प्राथमिक चिकित्सा प्रशिक्षित",
+      availability: "उपलब्धता",
+      pending: "आपके उत्तर की प्रतीक्षा",
+      active: "प्रगति पर",
+      completed: "पूर्ण",
+      yes: "हाँ",
+      no: "नहीं",
+    },
+    assignments: {
+      title: "मेरी नियुक्तियाँ",
+      subtitle:
+        "यात्रा स्वीकारें, मिलने का स्थान तय करें, और दिन पूरा होने पर बंद करें।",
+      empty: "अभी कोई नियुक्ति नहीं।",
+      reference: "बुकिंग",
+      dates: "तारीखें",
+      visitors: "आगंतुक",
+      language: "भाषा सहायता",
+      meetingPoint: "मिलने का स्थान",
+      transportNotes: "परिवहन टिप्पणी",
+      save: "समन्वय सहेजें",
+      instructions: "MANVASAM के निर्देश",
+      statusLabel: "स्थिति",
+      backToList: "नियुक्तियों पर लौटें",
+      notFound: "वह नियुक्ति आपकी नहीं है।",
+      itinerary: "जिस यात्रा क्रम की व्याख्या करनी है",
+    },
+    actions: {
+      accept: "स्वीकारें",
+      decline: "अस्वीकारें",
+      start: "यात्रा शुरू करें",
+      complete: "पूर्ण चिह्नित करें",
+      saved: "सहेजा गया।",
+    },
+  },
 };

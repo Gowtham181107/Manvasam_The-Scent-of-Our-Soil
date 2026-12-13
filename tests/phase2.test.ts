@@ -17,6 +17,12 @@ import {
   stayNights,
 } from "../lib/bookings/capacity";
 import {
+  ASSIGNMENT_TRANSITIONS,
+  availableAssignmentActions,
+  canMoveAssignment,
+  isAssignmentTerminal,
+} from "../lib/bookings/assignment-machine";
+import {
   countAwaitingHostDecision,
   countUpcomingConfirmed,
   summariseEarnings,
@@ -341,4 +347,24 @@ test("a settled booking has the whole journey complete", () => {
   const timeline = buildStatusTimeline("settled");
   assert.equal(timeline.every((step) => step.state === "done" || step.state === "current"), true);
   assert.equal(timeline[timeline.length - 1].state, "current");
+});
+
+test("a Mitra can accept or decline only a pending assignment", () => {
+  assert.equal(canMoveAssignment("pending", "accepted"), true);
+  assert.equal(canMoveAssignment("pending", "rejected"), true);
+  assert.equal(canMoveAssignment("pending", "completed"), false);
+  assert.deepEqual(availableAssignmentActions("pending"), ["accepted", "rejected"]);
+});
+
+test("an accepted assignment moves to in_progress, then completed", () => {
+  assert.equal(canMoveAssignment("accepted", "in_progress"), true);
+  assert.equal(canMoveAssignment("in_progress", "completed"), true);
+  assert.equal(canMoveAssignment("accepted", "completed"), false);
+});
+
+test("completed, rejected and reassigned assignments are terminal", () => {
+  for (const status of ["completed", "rejected", "reassigned"] as const) {
+    assert.equal(isAssignmentTerminal(status), true, status);
+    assert.equal(ASSIGNMENT_TRANSITIONS[status].length, 0, status);
+  }
 });
