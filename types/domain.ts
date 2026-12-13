@@ -528,6 +528,17 @@ export interface BookingCapacityHold {
   createdAt: string;
 }
 
+export interface AvailabilityBlock {
+  id: string;
+  entityType: "village" | "farmer" | "experience" | "accommodation" | "mitra";
+  entityId: string;
+  blockDate: string;
+  isBlocked: boolean;
+  remainingCapacity: number | null;
+  reason: string | null;
+  createdBy: string | null;
+}
+
 /** Nightly seat picture for one village date, as shown before booking. */
 export interface CapacitySnapshot {
   holdDate: string;

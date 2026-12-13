@@ -14,7 +14,12 @@ import {
   fitsWithinCapacity,
   stayNights,
 } from "../lib/bookings/capacity";
-import type { BookingStatus } from "../types/domain";
+import {
+  countAwaitingHostDecision,
+  countUpcomingConfirmed,
+  summariseEarnings,
+} from "../lib/bookings/earnings";
+import type { Booking, BookingStatus } from "../types/domain";
 
 const ALL_STATUSES: BookingStatus[] = [
   "draft",
@@ -214,4 +219,101 @@ test("the stored payment breakdown is checked against the stored total", () => {
   });
 
   assert.equal(broken.balanced, false);
+});
+
+function makeBooking(overrides: Partial<Booking>): Booking {
+  return {
+    id: "b1",
+    bookingReference: "MV-TEST-1",
+    touristUserId: "t1",
+    villageId: "v1",
+    farmerId: "f1",
+    accommodationId: null,
+    microCircuitId: null,
+    arrivalDate: "2027-02-10",
+    departureDate: "2027-02-12",
+    visitorCount: 2,
+    preferredLanguage: "en",
+    languageAssistanceRequired: false,
+    dietaryNotes: null,
+    specialRequests: null,
+    status: "confirmed",
+    quotationStatus: "preliminary_pending_verification",
+    totalAmountInr: 0,
+    farmerAllocationInr: 0,
+    accommodationAllocationInr: 0,
+    mitraAllocationInr: 0,
+    transportAllocationInr: 0,
+    mealAllocationInr: 0,
+    platformFeeInr: 0,
+    hostDecision: "pending",
+    hostDecidedAt: null,
+    hostDecisionByUserId: null,
+    hostDecisionMode: null,
+    hostConfirmationChannel: null,
+    hostDecisionNote: null,
+    createdAt: "2027-01-01T00:00:00Z",
+    updatedAt: "2027-01-01T00:00:00Z",
+    ...overrides,
+  };
+}
+
+test("earnings add the host share and meals, and bucket by status", () => {
+  const summary = summariseEarnings([
+    makeBooking({
+      bookingReference: "A",
+      status: "settled",
+      farmerAllocationInr: 2000,
+      mealAllocationInr: 200,
+    }),
+    makeBooking({
+      bookingReference: "B",
+      status: "awaiting_host_response",
+      farmerAllocationInr: 1000,
+      mealAllocationInr: 0,
+    }),
+    makeBooking({
+      bookingReference: "C",
+      status: "cancelled",
+      farmerAllocationInr: 500,
+      mealAllocationInr: 100,
+    }),
+  ]);
+
+  assert.equal(summary.completedInr, 2200);
+  assert.equal(summary.pendingInr, 1000);
+  assert.equal(summary.voidInr, 600);
+  assert.equal(summary.recordedInr, 3800);
+  assert.equal(summary.lines.length, 3);
+});
+
+test("a cancelled booking is shown but never counted as earned", () => {
+  const summary = summariseEarnings([
+    makeBooking({ status: "cancelled", farmerAllocationInr: 5000 }),
+  ]);
+
+  assert.equal(summary.completedInr, 0);
+  assert.equal(summary.pendingInr, 0);
+  assert.equal(summary.voidInr, 5000);
+  assert.equal(summary.lines[0].totalInr, 5000);
+});
+
+test("the decision queue counts only requests awaiting the host", () => {
+  const bookings = [
+    makeBooking({ bookingReference: "A", status: "awaiting_host_response" }),
+    makeBooking({ bookingReference: "B", status: "awaiting_host_response" }),
+    makeBooking({ bookingReference: "C", status: "confirmed" }),
+  ];
+
+  assert.equal(countAwaitingHostDecision(bookings), 2);
+});
+
+test("upcoming stays count only confirmed visits on or after today", () => {
+  const bookings = [
+    makeBooking({ bookingReference: "A", status: "confirmed", arrivalDate: "2027-03-01" }),
+    makeBooking({ bookingReference: "B", status: "confirmed", arrivalDate: "2020-01-01" }),
+    makeBooking({ bookingReference: "C", status: "cancelled", arrivalDate: "2027-03-01" }),
+  ];
+
+  assert.equal(countUpcomingConfirmed(bookings, "2027-01-01"), 1);
 });

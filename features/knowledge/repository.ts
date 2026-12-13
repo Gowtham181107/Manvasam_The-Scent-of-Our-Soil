@@ -2,7 +2,7 @@ import "server-only";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { failure, success, type DataResult } from "@/lib/data/result";
 import type { Database } from "@/types/database";
-import type { KnowledgeEntry } from "@/types/domain";
+import type { ConsentAgreement, KnowledgeEntry } from "@/types/domain";
 
 type KnowledgeRow = Database["public"]["Tables"]["knowledge_entries"]["Row"];
 type KnowledgeInsert = Database["public"]["Tables"]["knowledge_entries"]["Insert"];
@@ -194,6 +194,39 @@ export async function withdrawKnowledgeEntry(
     withdrawn_at: new Date().toISOString(),
     withdrawal_reason: reason,
   });
+}
+
+/** Consent agreements the signed-in custodian has granted and not withdrawn. */
+export async function listConsentAgreements(): Promise<ConsentAgreement[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("consent_agreements")
+    .select("*")
+    .is("withdrawn_at", null)
+    .order("granted_at", { ascending: false });
+
+  if (error || !data) return [];
+  return data.map(mapConsentRow);
+}
+
+function mapConsentRow(row: ConsentRow): ConsentAgreement {
+  return {
+    id: row.id,
+    subjectUserId: row.subject_user_id,
+    villageId: row.village_id,
+    agreementType: row.agreement_type,
+    agreementVersion: row.agreement_version,
+    scopeSummary: row.scope_summary,
+    grantedAt: row.granted_at,
+    withdrawnAt: row.withdrawn_at,
+    withdrawalReason: row.withdrawal_reason,
+    recordedBy: row.recorded_by,
+    evidenceReference: row.evidence_reference,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
 }
 
 export async function recordConsentAgreement(

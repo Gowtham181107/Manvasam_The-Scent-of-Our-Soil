@@ -59,7 +59,7 @@ export function classifyBookingError(message?: string): {
   return { code: "unknown", message };
 }
 
-function mapBookingRow(row: BookingRow): Booking {
+export function mapBookingRow(row: BookingRow): Booking {
   return {
     id: row.id,
     bookingReference: row.booking_reference,
