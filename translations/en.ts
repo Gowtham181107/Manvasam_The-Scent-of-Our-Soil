@@ -463,6 +463,12 @@ export const enDictionary = {
       issuedNote: "Issued itinerary",
       issueAction: "Issue",
     },
+    audit: {
+      title: "Accountability trail",
+      subtitle:
+        "Written by the database, not by this screen. Every verification, host decision and settlement leaves a row here.",
+      empty: "No audit events recorded yet.",
+    },
     grievances: {
       title: "Grievances",
       subtitle: "Issues raised by tourists, hosts and Mitras, and how they were closed.",

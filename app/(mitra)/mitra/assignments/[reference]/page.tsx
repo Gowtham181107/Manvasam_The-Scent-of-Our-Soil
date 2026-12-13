@@ -3,10 +3,9 @@ import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, CalendarDays, MapPin, Users } from "lucide-react";
 import { PortalShell } from "@/components/shared/PortalShell";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MitraNav } from "@/components/shared/PortalNav";
 import { Alert } from "@/components/ui/alert";
 import { requirePortalRole } from "@/lib/rbac/guards";
 import { getServerLocale } from "@/lib/i18n/locale-cookie";
@@ -18,6 +17,8 @@ import { getMitraAssignment, getMitraWorkspace } from "@/features/mitra/reposito
 import { getVillageBookingOptions } from "@/features/tourist/repository";
 import { getIssuedItinerary } from "@/features/bookings/repository";
 import { CoordinationForm, AssignmentStatusForm } from "@/features/mitra/MitraForms";
+import { Ledger } from "@/components/shared/Editorial";
+import { StateChip } from "@/components/shared/Registry";
 
 async function AssignmentDetail({ reference }: { reference: string }) {
   await connection();
@@ -36,10 +37,11 @@ async function AssignmentDetail({ reference }: { reference: string }) {
   if (!assignment) {
     return (
       <PortalShell portalKey="mitra" user={ctx.profile}>
+        <MitraNav />
         <Alert variant="warning">{t.mitra.assignments.notFound}</Alert>
         <Link
           href="/mitra/assignments"
-          className="mt-4 inline-block text-sm text-forest hover:underline"
+          className="mt-4 inline-block text-[13px] text-terracotta-deep hover:underline"
         >
           {t.mitra.assignments.backToList}
         </Link>
@@ -69,101 +71,194 @@ async function AssignmentDetail({ reference }: { reference: string }) {
   });
 
   const slotLabel: Record<string, string> = {
-    morning: "Morning",
-    afternoon: "Afternoon",
-    evening: "Evening",
-    night: "Night",
+    morning: t.explore.stageMorning,
+    afternoon: t.explore.stageAfternoon,
+    evening: t.explore.stageEvening,
+    night: t.explore.stageNight,
   };
+
+  const stops = issued.length > 0
+    ? issued.map((item) => ({
+        slot: item.slot,
+        title: item.title,
+        detail: item.detail,
+        isVerified: item.isVerified,
+      }))
+    : itinerary;
 
   return (
     <PortalShell portalKey="mitra" user={ctx.profile}>
+      <MitraNav />
+
       <Link
         href="/mitra/assignments"
-        className="inline-flex items-center gap-1.5 font-label text-muted-foreground transition-botanical hover:text-terracotta-deep"
+        className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground transition-colors hover:text-terracotta-deep"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         {t.mitra.assignments.backToList}
       </Link>
 
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-serif text-[1.9rem] leading-tight font-semibold tracking-[-0.5px] text-foreground">
+      {/* Visit header: the facts a Mitra needs before leaving home. */}
+      <header className="mt-4 border-b border-outline/30 pb-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
+            {t.mitra.nav.assignments}
+          </p>
+          <StateChip
+            tone={
+              assignment.status === "completed"
+                ? "closed"
+                : assignment.status === "in_progress"
+                  ? "active"
+                  : "waiting"
+            }
+          >
+            {assignment.status.replace(/_/g, " ")}
+          </StateChip>
+        </div>
+        <h1 className="mt-2 font-serif text-[1.9rem] leading-tight font-semibold tracking-[-0.02em] text-foreground sm:text-[2.4rem]">
           {assignment.bookingReference}
-        </h2>
-        <Badge variant={assignment.status === "completed" ? "forest" : "gold"}>
-          {assignment.status.replace(/_/g, " ")}
-        </Badge>
-      </div>
+        </h1>
 
-      <p className="mb-6 text-sm text-muted-foreground">
-        {assignment.arrivalDate ? formatLocalizedDate(assignment.arrivalDate, locale) : "—"}
-        {" → "}
-        {assignment.departureDate ? formatLocalizedDate(assignment.departureDate, locale) : "—"}
-        {" · "}
-        {assignment.visitorCount ?? 0} {t.mitra.assignments.visitors}
-      </p>
+        <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-3">
+          <div className="flex items-center gap-2">
+            <CalendarDays aria-hidden="true" className="h-3.5 w-3.5 text-terracotta" />
+            <div>
+              <dt className="font-label text-muted-foreground">
+                {t.mitra.assignments.statusLabel}
+              </dt>
+              <dd className="text-[13px] text-foreground">
+                {assignment.arrivalDate
+                  ? formatLocalizedDate(assignment.arrivalDate, locale)
+                  : "—"}
+                {" → "}
+                {assignment.departureDate
+                  ? formatLocalizedDate(assignment.departureDate, locale)
+                  : "—"}
+              </dd>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Users aria-hidden="true" className="h-3.5 w-3.5 text-terracotta" />
+            <div>
+              <dt className="font-label text-muted-foreground">
+                {t.mitra.assignments.visitors}
+              </dt>
+              <dd className="text-[13px] text-foreground">{assignment.visitorCount ?? 0}</dd>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <MapPin aria-hidden="true" className="h-3.5 w-3.5 text-terracotta" />
+            <div>
+              <dt className="font-label text-muted-foreground">
+                {t.mitra.assignments.meetingPoint}
+              </dt>
+              <dd className="text-[13px] text-foreground">
+                {assignment.meetingPoint ?? "—"}
+              </dd>
+            </div>
+          </div>
+        </dl>
+      </header>
 
-      <div className="space-y-6">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{t.mitra.assignments.statusLabel}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <AssignmentStatusForm
-              assignmentId={assignment.id}
-              bookingReference={assignment.bookingReference}
-              actions={availableAssignmentActions(assignment.status)}
-            />
-            {assignment.instructions ? (
-              <p className="mt-4 text-sm text-muted-foreground">
-                <span className="font-semibold text-foreground">
-                  {t.mitra.assignments.instructions}:
-                </span>{" "}
-                {assignment.instructions}
-              </p>
-            ) : null}
-          </CardContent>
-        </Card>
+      <div className="mt-8 grid gap-10 lg:grid-cols-12 lg:gap-12">
+        {/* Itinerary — what the Mitra interprets for the visitors. */}
+        <section className="lg:col-span-7">
+          <div className="flex items-baseline justify-between gap-4 border-b border-outline/30 pb-3">
+            <h2 className="font-serif text-[1.3rem] font-semibold text-foreground">
+              {t.mitra.assignments.itinerary}
+            </h2>
+            <span className="font-label text-muted-foreground">
+              {issued.length > 0 ? t.admin.itinerary.issuedNote : t.explore.circuitEyebrow}
+            </span>
+          </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{t.mitra.assignments.itinerary}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            {(issued.length > 0
-              ? issued.map((item) => ({
-                  slot: item.slot,
-                  title: item.title,
-                  detail: item.detail,
-                  isVerified: item.isVerified,
-                }))
-              : itinerary
-            ).map((stop) => (
-              <div key={stop.slot} className="border-b border-border pb-2 last:border-0">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  {slotLabel[stop.slot]}
+          <ol className="mt-4 space-y-4">
+            {stops.map((stop, index) => (
+              <li key={`${stop.slot}-${index}`} className="relative border-t border-outline/20 pt-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <p className="font-label text-terracotta-deep">
+                    {slotLabel[stop.slot] ?? stop.slot}
+                  </p>
+                  <StateChip tone={stop.isVerified ? "active" : "waiting"}>
+                    {stop.isVerified
+                      ? t.villages.verificationBadge.verified
+                      : t.villages.verificationBadge.pending_verification}
+                  </StateChip>
+                </div>
+                <p className="mt-1.5 font-serif text-[1.05rem] font-semibold text-foreground">
+                  {stop.title}
                 </p>
-                <p className="font-medium text-foreground">{stop.title}</p>
                 {stop.detail ? (
-                  <p className="text-xs text-muted-foreground">{stop.detail}</p>
+                  <p className="mt-1 max-w-[56ch] text-[12px] leading-5 text-muted-foreground">
+                    {stop.detail}
+                  </p>
                 ) : null}
-              </div>
+              </li>
             ))}
-          </CardContent>
-        </Card>
+          </ol>
+        </section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{t.mitra.assignments.meetingPoint}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <CoordinationForm
-              assignmentId={assignment.id}
-              bookingReference={assignment.bookingReference}
-              meetingPoint={assignment.meetingPoint}
-              transportNotes={assignment.transportNotes}
+        {/* Coordination panel. */}
+        <aside className="space-y-8 lg:col-span-5 lg:border-l lg:border-outline/25 lg:pl-10">
+          <div>
+            <div className="border-b border-outline/30 pb-3">
+              <h2 className="font-serif text-[1.3rem] font-semibold text-foreground">
+                {t.mitra.assignments.statusLabel}
+              </h2>
+            </div>
+            <div className="mt-4">
+              <AssignmentStatusForm
+                assignmentId={assignment.id}
+                bookingReference={assignment.bookingReference}
+                actions={availableAssignmentActions(assignment.status)}
+              />
+            </div>
+          </div>
+
+          <div>
+            <div className="border-b border-outline/30 pb-3">
+              <h2 className="font-serif text-[1.3rem] font-semibold text-foreground">
+                {t.mitra.assignments.meetingPoint}
+              </h2>
+            </div>
+            <div className="mt-4">
+              <CoordinationForm
+                assignmentId={assignment.id}
+                bookingReference={assignment.bookingReference}
+                meetingPoint={assignment.meetingPoint}
+                transportNotes={assignment.transportNotes}
+              />
+            </div>
+          </div>
+
+          <div>
+            <div className="border-b border-outline/30 pb-3">
+              <h2 className="font-serif text-[1.3rem] font-semibold text-foreground">
+                {t.mitra.dashboard.availability}
+              </h2>
+            </div>
+            <Ledger
+              className="mt-2"
+              rows={[
+                {
+                  label: t.mitra.assignments.language,
+                  value: assignment.languageAssistanceRequired
+                    ? assignment.preferredLanguage
+                    : "—",
+                },
+                {
+                  label: t.mitra.assignments.transportNotes,
+                  value: assignment.transportNotes ?? "—",
+                },
+                {
+                  label: t.mitra.assignments.instructions,
+                  value: assignment.instructions ?? "—",
+                },
+              ]}
             />
-          </CardContent>
-        </Card>
+          </div>
+        </aside>
       </div>
     </PortalShell>
   );
@@ -171,9 +266,7 @@ async function AssignmentDetail({ reference }: { reference: string }) {
 
 export default function Page({ params }: { params: Promise<{ reference: string }> }) {
   return (
-    <Suspense
-      fallback={<PageSkeleton label="ASSIGNMENT" />}
-    >
+    <Suspense fallback={<PageSkeleton label="ASSIGNMENT" />}>
       <AssignmentRoute params={params} />
     </Suspense>
   );

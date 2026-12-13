@@ -3,16 +3,20 @@ import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { PortalShell } from "@/components/shared/PortalShell";
-import { PortalNav } from "@/components/shared/PortalNav";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert } from "@/components/ui/alert";
+import { AdminNav } from "@/components/shared/PortalNav";
 import { requirePortalRole } from "@/lib/rbac/guards";
 import { getServerLocale } from "@/lib/i18n/locale-cookie";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { formatLocalizedDate } from "@/lib/i18n/format";
 import { listPendingVerifications } from "@/features/admin/repository";
 import { VerificationDecisionForm } from "@/features/admin/AdminForms";
+import {
+  EmptyState,
+  RegistryList,
+  RegistryRow,
+  RegistrySection,
+  StateChip,
+} from "@/components/shared/Registry";
 
 async function Verifications() {
   await connection();
@@ -33,58 +37,63 @@ async function Verifications() {
 
   return (
     <PortalShell portalKey="admin" user={ctx.profile}>
-      <PortalNav
-        items={[
-          { href: "/admin", label: t.admin.nav.dashboard },
-          { href: "/admin/verifications", label: t.admin.nav.verifications },
-          { href: "/admin/bookings", label: t.admin.nav.bookings },
-          { href: "/admin/mitras", label: t.admin.nav.mitras },
-          { href: "/admin/grievances", label: t.admin.nav.grievances },
-        ]}
-      />
+      <AdminNav />
 
-      <h2 className="font-serif text-[1.9rem] leading-tight font-semibold tracking-[-0.5px] text-foreground">
-        {t.admin.verifications.title}
-      </h2>
-      <p className="mt-1 mb-6 text-sm text-muted-foreground">
+      <RegistrySection
+        eyebrow={t.admin.nav.verifications}
+        title={t.admin.verifications.title}
+        lead={t.admin.verifications.subtitle}
+        count={items.length}
+      >
+        {items.length === 0 ? (
+          <EmptyState
+            title={t.admin.verifications.title}
+            body={t.admin.verifications.empty}
+          />
+        ) : (
+          <RegistryList>
+            {items.map((item) => (
+              <RegistryRow
+                key={`${item.kind}-${item.id}`}
+                reference={kindLabel[item.kind] ?? item.kind}
+                title={item.title}
+                subtitle={item.subtitle ?? undefined}
+                facts={[
+                  {
+                    label: t.admin.verifications.submitted,
+                    value: formatLocalizedDate(item.submittedAt, locale),
+                  },
+                  {
+                    label: t.status.accountStatus,
+                    value: item.status.replace(/_/g, " "),
+                  },
+                ]}
+                status={
+                  <StateChip tone="waiting">
+                    {t.villages.verificationBadge.pending_verification}
+                  </StateChip>
+                }
+                actions={
+                  <div className="w-full max-w-xs md:w-64">
+                    <VerificationDecisionForm kind={item.kind} id={item.id} />
+                  </div>
+                }
+              />
+            ))}
+          </RegistryList>
+        )}
+      </RegistrySection>
+
+      <p className="mt-8 max-w-[70ch] border-l-2 border-gold pl-3 text-[11px] leading-5 text-muted-foreground">
         {t.admin.verifications.subtitle}
       </p>
-
-      {items.length === 0 ? (
-        <Alert variant="info">{t.admin.verifications.empty}</Alert>
-      ) : (
-        <div className="space-y-4">
-          {items.map((item) => (
-            <Card key={`${item.kind}-${item.id}`}>
-              <CardHeader>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <CardTitle className="text-base">{item.title}</CardTitle>
-                  <Badge variant="gold">{kindLabel[item.kind] ?? item.kind}</Badge>
-                </div>
-              </CardHeader>
-              <CardContent className="text-sm text-muted-foreground">
-                <p>{item.subtitle ?? "—"}</p>
-                <p className="text-xs">
-                  {t.admin.verifications.submitted}: {formatLocalizedDate(item.submittedAt, locale)} ·{" "}
-                  {item.status.replace(/_/g, " ")}
-                </p>
-                <div className="mt-3">
-                  <VerificationDecisionForm kind={item.kind} id={item.id} />
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
     </PortalShell>
   );
 }
 
 export default function Page() {
   return (
-    <Suspense
-      fallback={<PageSkeleton label="THE VERIFICATION QUEUE" />}
-    >
+    <Suspense fallback={<PageSkeleton label="THE VERIFICATION QUEUE" />}>
       <Verifications />
     </Suspense>
   );

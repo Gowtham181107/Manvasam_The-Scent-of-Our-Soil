@@ -42,6 +42,8 @@ async function VillageDetailContent({
         dataSource={source}
         circuit={options.circuit}
         counts={counts}
+        food={options.food}
+        attractions={options.attractions}
       />
       <VillageOfferingSection
         slug={slug}

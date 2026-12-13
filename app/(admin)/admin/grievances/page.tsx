@@ -3,16 +3,22 @@ import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { PortalShell } from "@/components/shared/PortalShell";
-import { PortalNav } from "@/components/shared/PortalNav";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert } from "@/components/ui/alert";
+import { AdminNav } from "@/components/shared/PortalNav";
 import { requirePortalRole } from "@/lib/rbac/guards";
 import { getServerLocale } from "@/lib/i18n/locale-cookie";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { formatLocalizedDate } from "@/lib/i18n/format";
 import { listGrievances } from "@/features/admin/repository";
 import { GrievanceUpdateForm } from "@/features/admin/AdminForms";
+import {
+  EmptyState,
+  RegistryList,
+  RegistryRow,
+  RegistrySection,
+  StateChip,
+} from "@/components/shared/Registry";
+
+const CLOSED_STATES = ["resolved", "closed", "rejected"];
 
 async function Grievances() {
   await connection();
@@ -21,70 +27,82 @@ async function Grievances() {
   const t = getDictionary(locale);
   const grievances = await listGrievances();
 
+  const open = grievances.filter((item) => !CLOSED_STATES.includes(item.status)).length;
+
   return (
     <PortalShell portalKey="admin" user={ctx.profile}>
-      <PortalNav
-        items={[
-          { href: "/admin", label: t.admin.nav.dashboard },
-          { href: "/admin/verifications", label: t.admin.nav.verifications },
-          { href: "/admin/bookings", label: t.admin.nav.bookings },
-          { href: "/admin/mitras", label: t.admin.nav.mitras },
-          { href: "/admin/grievances", label: t.admin.nav.grievances },
-        ]}
-      />
+      <AdminNav />
 
-      <h2 className="font-serif text-[1.9rem] leading-tight font-semibold tracking-[-0.5px] text-foreground">
-        {t.admin.grievances.title}
-      </h2>
-      <p className="mt-1 mb-6 text-sm text-muted-foreground">
-        {t.admin.grievances.subtitle}
-      </p>
-
-      {grievances.length === 0 ? (
-        <Alert variant="info">{t.admin.grievances.empty}</Alert>
-      ) : (
-        <div className="space-y-4">
-          {grievances.map((grievance) => (
-            <Card key={grievance.id}>
-              <CardHeader>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <CardTitle className="text-base">{grievance.subject}</CardTitle>
-                  <Badge variant={grievance.status === "resolved" ? "forest" : "gold"}>
+      <RegistrySection
+        eyebrow={t.admin.nav.grievances}
+        title={t.admin.grievances.title}
+        lead={t.admin.grievances.subtitle}
+        count={open}
+        actions={
+          <p className="font-label text-muted-foreground">
+            {open} open · {grievances.length - open} closed
+          </p>
+        }
+      >
+        {grievances.length === 0 ? (
+          <EmptyState
+            title={t.admin.grievances.title}
+            body={t.admin.grievances.empty}
+          />
+        ) : (
+          <RegistryList>
+            {grievances.map((grievance) => (
+              <RegistryRow
+                key={grievance.id}
+                reference={grievance.category.replace(/_/g, " ")}
+                title={grievance.subject}
+                subtitle={grievance.description}
+                facts={[
+                  {
+                    label: t.admin.grievances.severity,
+                    value: grievance.severity,
+                  },
+                  {
+                    label: t.admin.grievances.reporter,
+                    value: formatLocalizedDate(grievance.createdAt, locale),
+                  },
+                  ...(grievance.resolutionNotes
+                    ? [
+                        {
+                          label: t.admin.grievances.notes,
+                          value: grievance.resolutionNotes,
+                          wide: true,
+                        },
+                      ]
+                    : []),
+                ]}
+                status={
+                  <StateChip
+                    tone={CLOSED_STATES.includes(grievance.status) ? "closed" : "attention"}
+                  >
                     {grievance.status.replace(/_/g, " ")}
-                  </Badge>
-                </div>
-              </CardHeader>
-              <CardContent className="text-sm text-muted-foreground">
-                <p>{grievance.description}</p>
-                <p className="mt-1 text-xs">
-                  {grievance.category} · {t.admin.grievances.severity}: {grievance.severity} ·{" "}
-                  {formatLocalizedDate(grievance.createdAt, locale)}
-                </p>
-                {grievance.resolutionNotes ? (
-                  <p className="mt-1 text-xs">
-                    {t.admin.grievances.notes}: {grievance.resolutionNotes}
-                  </p>
-                ) : null}
-                <div className="mt-3">
-                  <GrievanceUpdateForm
-                    grievanceId={grievance.id}
-                    currentStatus={grievance.status}
-                  />
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
+                  </StateChip>
+                }
+                actions={
+                  <div className="w-full max-w-xs md:w-64">
+                    <GrievanceUpdateForm
+                      grievanceId={grievance.id}
+                      currentStatus={grievance.status}
+                    />
+                  </div>
+                }
+              />
+            ))}
+          </RegistryList>
+        )}
+      </RegistrySection>
     </PortalShell>
   );
 }
 
 export default function Page() {
   return (
-    <Suspense
-      fallback={<PageSkeleton label="GRIEVANCES" />}
-    >
+    <Suspense fallback={<PageSkeleton label="GRIEVANCES" />}>
       <Grievances />
     </Suspense>
   );

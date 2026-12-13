@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { getPublicEnv } from "@/lib/env";
 import type { Database } from "@/types/database";
+import { createTimedFetch } from "./fetch-timeout";
 
 const PROTECTED_PREFIXES = ["/mitra", "/farmer", "/admin"];
 
@@ -27,6 +28,7 @@ export async function updateSupabaseSession(request: NextRequest) {
   }
 
   const supabase = createServerClient<Database>(supabaseUrl, supabaseAnonKey, {
+    global: { fetch: createTimedFetch(4000) },
     cookies: {
       getAll() {
         return request.cookies.getAll();

@@ -102,6 +102,25 @@ and figures, 2px corners, hairline rules instead of card borders.
   licence and source recorded in `lib/media/imagery.ts` and listed at `/credits`.
   No image depicts a MANVASAM host or a verified property.
 
+## Operational registers
+
+The three staff portals share one register kit (`components/shared/Registry.tsx`):
+a titled section, hairline rows, a labelled fact grid, an honest empty state and a
+state chip. Rows are definition lists, so a value never loses its label on a phone.
+
+- **Administration** carries a per-village registry, the verification queue, booking
+  oversight, the Mitra roster, grievances, impact bars, and an accountability trail
+  read from `audit_logs` — a table the database writes and the portal never does.
+- **Mitra** reads as a field brief: visit facts, the itinerary as a slot timeline
+  with a verified/pending marker per stop, then coordination and status panels.
+- **Village pages** take an accent and a set of knowledge threads per village from
+  `features/villages/village-identity.ts`. Threads are topics the archive is
+  expected to cover, never published knowledge.
+
+Server requests are bounded: `lib/supabase/fetch-timeout.ts` aborts a query after
+6s (4s in middleware), so a database that is configured but unreachable degrades to
+the empty state in seconds instead of hanging the render.
+
 ## Payments
 
 **Sandbox only.** No gateway is integrated, no payment record is written by the

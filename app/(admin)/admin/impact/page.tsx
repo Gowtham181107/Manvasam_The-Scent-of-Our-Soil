@@ -3,7 +3,7 @@ import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { PortalShell } from "@/components/shared/PortalShell";
-import { PortalNav } from "@/components/shared/PortalNav";
+import { AdminNav } from "@/components/shared/PortalNav";
 import { ImpactBars } from "@/components/shared/ImpactBars";
 import { Eyebrow, Metric } from "@/components/shared/Editorial";
 import { MarkerBadge } from "@/components/shared/StatusBadge";
@@ -22,16 +22,7 @@ async function Impact() {
 
   return (
     <PortalShell portalKey="admin" user={ctx.profile}>
-      <PortalNav
-        items={[
-          { href: "/admin", label: t.admin.nav.dashboard },
-          { href: "/admin/verifications", label: t.admin.nav.verifications },
-          { href: "/admin/bookings", label: t.admin.nav.bookings },
-          { href: "/admin/mitras", label: t.admin.nav.mitras },
-          { href: "/admin/grievances", label: t.admin.nav.grievances },
-          { href: "/admin/impact", label: t.admin.impact.title },
-        ]}
-      />
+      <AdminNav />
 
       <div className="mb-8">
         <Eyebrow>{t.admin.impact.title}</Eyebrow>

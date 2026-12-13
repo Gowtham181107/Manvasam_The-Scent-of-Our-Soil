@@ -465,3 +465,44 @@ export async function getImpactSummary(): Promise<ImpactSummary> {
     },
   };
 }
+
+export interface AuditEvent {
+  id: string;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  severity: "info" | "warning" | "critical";
+  actorRole: string | null;
+  createdAt: string;
+}
+
+/**
+ * The accountability trail.
+ *
+ * Reads `audit_logs`, which the schema writes to through triggers and server
+ * actions; the portal never writes to it directly. Row Level Security limits the
+ * rows to administrators, so this is the same data the database considers
+ * reviewable by the caller — nothing is filtered or embellished here.
+ */
+export async function listRecentAuditEvents(limit = 12): Promise<AuditEvent[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data, error } = await supabase
+    .from("audit_logs")
+    .select("id, action, entity_type, entity_id, severity, actor_role, created_at")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (error || !data) return [];
+
+  return data.map((row) => ({
+    id: row.id,
+    action: row.action,
+    entityType: row.entity_type,
+    entityId: row.entity_id,
+    severity: row.severity,
+    actorRole: row.actor_role,
+    createdAt: row.created_at,
+  }));
+}

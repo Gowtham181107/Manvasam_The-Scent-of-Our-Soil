@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import { getPublicEnv } from "@/lib/env";
 import type { Database } from "@/types/database";
+import { createTimedFetch } from "./fetch-timeout";
 
 export async function createSupabaseServerClient() {
   const { supabaseUrl, supabaseAnonKey } = getPublicEnv();
@@ -14,6 +15,7 @@ export async function createSupabaseServerClient() {
   const cookieStore = await cookies();
 
   return createServerClient<Database>(supabaseUrl, supabaseAnonKey, {
+    global: { fetch: createTimedFetch() },
     cookies: {
       getAll() {
         return cookieStore.getAll();

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Leaf, ShieldAlert, Sprout } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
-import type { MicroCircuit, Village } from "@/types/domain";
+import type { Attraction, FoodOffering, MicroCircuit, Village } from "@/types/domain";
 import { VerificationBadge, MarkerBadge } from "@/components/shared/StatusBadge";
 import { BackgroundPhoto } from "@/components/shared/EditorialImage";
 import { CircuitTimeline } from "@/components/shared/CircuitTimeline";
@@ -11,6 +11,8 @@ import { Eyebrow, Ledger, Metric } from "@/components/shared/Editorial";
 import { Reveal } from "@/components/motion/Reveal";
 import { RidgeDivider } from "@/components/shared/HeritageMotifs";
 import { imageryForVillage, IMAGERY } from "@/lib/media/imagery";
+import { formatLocalizedCurrencyINR } from "@/lib/i18n/format";
+import { ACCENT_STYLES, identityForVillage } from "./village-identity";
 import type { SupportedLocale } from "@/types/i18n";
 
 function pick(
@@ -27,14 +29,20 @@ export function VillageDetailView({
   dataSource,
   circuit,
   counts,
+  food = [],
+  attractions = [],
 }: {
   village: Village;
   dataSource: "supabase" | "preliminary_baseline";
   circuit: MicroCircuit | null;
   counts: { experiences: number; stays: number; food: number; knowledge: number };
+  food?: FoodOffering[];
+  attractions?: Attraction[];
 }) {
   const { t, locale } = useTranslation();
   const image = imageryForVillage(village.slug);
+  const identity = identityForVillage(village.slug);
+  const accent = ACCENT_STYLES[identity.accent];
 
   const name = pick(locale, village.nameEn, village.nameTa, village.nameHi);
   const tagline = pick(locale, village.taglineEn, village.taglineTa, village.taglineHi);
@@ -232,6 +240,55 @@ export function VillageDetailView({
         </div>
       </section>
 
+      {/* ===================== VILLAGE IDENTITY ===================== */}
+      <section aria-labelledby="identity-title" className="surface-ivory">
+        <div className="editorial-shell py-10 md:py-12">
+          <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
+            <div className="lg:col-span-7">
+              <div className={`h-[3px] w-16 ${accent.rule}`} aria-hidden="true" />
+              <h2
+                id="identity-title"
+                className="mt-4 max-w-[34ch] font-serif text-[1.5rem] leading-[1.2] font-semibold text-foreground sm:text-[1.95rem]"
+              >
+                {identity.emphasis[locale]}
+              </h2>
+
+              <div className="mt-5">
+                <p className="font-label text-muted-foreground">
+                  {t.villages.uniquenessLabel}
+                </p>
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {identity.threads.map((thread) => (
+                    <li
+                      key={thread.label.en}
+                      className={`rounded-[2px] border px-2.5 py-1 text-[12px] ${accent.chip}`}
+                    >
+                      {thread.label[locale]}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-3 max-w-[56ch] text-[11px] leading-5 text-muted-foreground">
+                  {t.explore.knowledgeConsentNote}
+                </p>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5">
+              <div className="grid grid-cols-2 gap-3">
+                {identity.imagery.detail.map((key) => (
+                  <div key={key} className="image-frame image-frame-zoom aspect-[3/4]">
+                    <BackgroundPhoto image={IMAGERY[key]} />
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2 text-[10px] leading-4 text-muted-foreground">
+                {t.explore.creditsLead}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ===================== HERITAGE ===================== */}
       <section aria-labelledby="heritage-title" className="surface-sand border-y border-outline/20">
         <div className="editorial-shell py-12 md:py-16">
@@ -329,6 +386,75 @@ export function VillageDetailView({
             </div>
             <CircuitTimeline circuit={circuit} />
           </Reveal>
+        </div>
+      </section>
+
+      {/* ===================== FOOD & NEARBY ===================== */}
+      <section aria-labelledby="food-title" className="surface-sand border-t border-outline/20">
+        <div className="editorial-shell grid gap-10 py-12 md:grid-cols-2 md:py-14">
+          <div>
+            <Eyebrow>{t.tourist.discover.food}</Eyebrow>
+            <h2
+              id="food-title"
+              className="mt-3 font-serif text-[1.5rem] leading-tight font-semibold text-foreground"
+            >
+              {t.tourist.discover.food}
+            </h2>
+            {food.length === 0 ? (
+              <p className="mt-3 max-w-[48ch] text-[13px] leading-6 text-muted-foreground">
+                {t.tourist.discover.none}
+              </p>
+            ) : (
+              <ul className="mt-4 divide-y divide-outline/20 border-t border-outline/25">
+                {food.map((meal) => (
+                  <li key={meal.id} className="flex items-baseline justify-between gap-4 py-3">
+                    <div>
+                      <p className="text-[13px] font-medium text-foreground">{meal.name}</p>
+                      <p className="text-[11px] text-muted-foreground">{meal.mealType}</p>
+                    </div>
+                    <span className="font-label text-terracotta-deep">
+                      {meal.pricePerPersonInr !== null && meal.isPriceVerified
+                        ? formatLocalizedCurrencyINR(meal.pricePerPersonInr, locale)
+                        : t.explore.pricePending}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div>
+            <Eyebrow>{t.tourist.discover.attractions}</Eyebrow>
+            <h2 className="mt-3 font-serif text-[1.5rem] leading-tight font-semibold text-foreground">
+              {t.tourist.discover.attractions}
+            </h2>
+            {attractions.length === 0 ? (
+              <p className="mt-3 max-w-[48ch] text-[13px] leading-6 text-muted-foreground">
+                {t.tourist.discover.none}
+              </p>
+            ) : (
+              <ul className="mt-4 divide-y divide-outline/20 border-t border-outline/25">
+                {attractions.map((attraction) => (
+                  <li
+                    key={attraction.id}
+                    className="flex items-baseline justify-between gap-4 py-3"
+                  >
+                    <div>
+                      <p className="text-[13px] font-medium text-foreground">
+                        {attraction.name}
+                      </p>
+                      <p className="max-w-[42ch] text-[11px] leading-5 text-muted-foreground">
+                        {attraction.description ?? attraction.category}
+                      </p>
+                    </div>
+                    <span className="font-mono text-[11px] text-muted-foreground">
+                      {attraction.distanceKm === null ? "—" : `${attraction.distanceKm} km`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       </section>
 

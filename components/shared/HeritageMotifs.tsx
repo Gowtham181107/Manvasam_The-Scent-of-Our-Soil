@@ -129,17 +129,3 @@ export function SeedGlyph({ className = "" }: { className?: string }) {
     </svg>
   );
 }
-
-/** A soft radial wash used behind editorial pull-quotes. */
-export function EmberWash({ className = "" }: { className?: string }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={`pointer-events-none absolute ${className}`}
-      style={{
-        background:
-          "radial-gradient(60% 60% at 30% 30%, rgba(194,165,107,0.28) 0%, rgba(194,165,107,0) 70%)",
-      }}
-    />
-  );
-}

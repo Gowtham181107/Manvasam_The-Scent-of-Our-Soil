@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
 import { PortalShell } from "@/components/shared/PortalShell";
-import { PortalNav } from "@/components/shared/PortalNav";
+import { MitraNav } from "@/components/shared/PortalNav";
 import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/ui/alert";
 import { requirePortalRole } from "@/lib/rbac/guards";
@@ -33,12 +33,7 @@ async function MitraDashboard() {
 
   return (
     <PortalShell portalKey="mitra" user={ctx.profile}>
-      <PortalNav
-        items={[
-          { href: "/mitra", label: t.mitra.nav.dashboard },
-          { href: "/mitra/assignments", label: t.mitra.nav.assignments },
-        ]}
-      />
+      <MitraNav />
 
       <div className="mb-10 max-w-[65ch]">
         <p className="font-label text-terracotta-deep">{t.mitra.dashboard.village}</p>
@@ -83,7 +78,7 @@ async function MitraDashboard() {
             </h3>
             <Link
               href="/mitra/assignments"
-              className="font-label text-terracotta-deep transition-botanical hover:text-terracotta"
+              className="font-label text-terracotta-deep transition-colors hover:text-terracotta"
             >
               {t.mitra.nav.assignments} →
             </Link>

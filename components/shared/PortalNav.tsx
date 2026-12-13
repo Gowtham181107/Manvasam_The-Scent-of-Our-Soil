@@ -77,3 +77,35 @@ export function FarmerNav() {
     />
   );
 }
+
+/** The administration portal navigation, in one place instead of five pages. */
+export function AdminNav() {
+  const { t } = useTranslation();
+
+  return (
+    <PortalNav
+      items={[
+        { href: "/admin", label: t.admin.nav.dashboard },
+        { href: "/admin/verifications", label: t.admin.nav.verifications },
+        { href: "/admin/bookings", label: t.admin.nav.bookings },
+        { href: "/admin/mitras", label: t.admin.nav.mitras },
+        { href: "/admin/grievances", label: t.admin.nav.grievances },
+        { href: "/admin/impact", label: t.admin.impact.title },
+      ]}
+    />
+  );
+}
+
+/** The Mitra workspace navigation. */
+export function MitraNav() {
+  const { t } = useTranslation();
+
+  return (
+    <PortalNav
+      items={[
+        { href: "/mitra", label: t.mitra.nav.dashboard },
+        { href: "/mitra/assignments", label: t.mitra.nav.assignments },
+      ]}
+    />
+  );
+}

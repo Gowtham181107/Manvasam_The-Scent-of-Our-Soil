@@ -1,13 +1,23 @@
+import { PageSkeleton } from "@/components/shared/PageSkeleton";
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import { PortalShell } from "@/components/shared/PortalShell";
-import { PortalNav } from "@/components/shared/PortalNav";
+import { AdminNav } from "@/components/shared/PortalNav";
 import { requirePortalRole } from "@/lib/rbac/guards";
 import { getServerLocale } from "@/lib/i18n/locale-cookie";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
-import { formatLocalizedNumber } from "@/lib/i18n/format";
-import { getImpactSummary, listPendingVerifications } from "@/features/admin/repository";
+import { formatLocalizedDate, formatLocalizedNumber } from "@/lib/i18n/format";
+import {
+  getImpactSummary,
+  listPendingVerifications,
+  listRecentAuditEvents,
+} from "@/features/admin/repository";
+import { Metric } from "@/components/shared/Editorial";
+import { EmptyState, RegistrySection, StateChip } from "@/components/shared/Registry";
+import { MarkerBadge } from "@/components/shared/StatusBadge";
 
 async function AdminDashboard() {
   await connection();
@@ -15,131 +25,246 @@ async function AdminDashboard() {
   const locale = await getServerLocale();
   const t = getDictionary(locale);
 
-  const [impact, pending] = await Promise.all([
+  const [impact, pending, audit] = await Promise.all([
     getImpactSummary(),
     listPendingVerifications(),
+    listRecentAuditEvents(10),
   ]);
+
+  const verifiedStays = impact.villages.reduce((sum, v) => sum + v.verifiedStays, 0);
+  const verifiedExperiences = impact.villages.reduce(
+    (sum, v) => sum + v.verifiedExperiences,
+    0
+  );
+
+  const totals = [
+    {
+      label: t.admin.dashboard.bookings,
+      value: impact.totals.bookings,
+      href: "/admin/bookings",
+    },
+    {
+      label: t.admin.dashboard.visitors,
+      value: impact.totals.visitors,
+      href: "/admin/bookings",
+    },
+    {
+      label: t.admin.dashboard.verifiedOfferings,
+      value: impact.totals.verifiedOfferings,
+      href: "/admin/verifications",
+    },
+    {
+      label: t.admin.dashboard.knowledgeEntries,
+      value: impact.totals.knowledgeEntries,
+      href: "/admin/verifications",
+    },
+    {
+      label: t.admin.grievances.title,
+      value: impact.totals.openGrievances,
+      href: "/admin/grievances",
+    },
+  ];
 
   return (
     <PortalShell portalKey="admin" user={ctx.profile}>
-      <PortalNav
-        items={[
-          { href: "/admin", label: t.admin.nav.dashboard },
-          { href: "/admin/verifications", label: t.admin.nav.verifications },
-          { href: "/admin/bookings", label: t.admin.nav.bookings },
-          { href: "/admin/mitras", label: t.admin.nav.mitras },
-          { href: "/admin/grievances", label: t.admin.nav.grievances },
-        ]}
-      />
+      <AdminNav />
 
-      <div className="mb-10 max-w-[65ch]">
-        <p className="font-label text-terracotta-deep">{t.admin.dashboard.title}</p>
-        <h2 className="mt-2 font-serif text-[1.9rem] leading-tight font-semibold tracking-[-0.5px] text-foreground">
-          {t.admin.dashboard.impact}
-        </h2>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          {t.admin.dashboard.subtitle}
-        </p>
-      </div>
-
-      {/* Platform totals — one rule, four mono figures. */}
-      <div className="grid grid-cols-2 gap-8 border-y border-border py-6 lg:grid-cols-4">
-        {[
-          { label: t.admin.dashboard.bookings, value: impact.totals.bookings, href: "/admin/bookings" },
-          { label: t.admin.dashboard.visitors, value: impact.totals.visitors, href: "/admin/bookings" },
-          { label: t.admin.dashboard.verifiedOfferings, value: impact.totals.verifiedOfferings, href: "/admin/verifications" },
-          { label: t.admin.dashboard.knowledgeEntries, value: impact.totals.knowledgeEntries, href: "/admin/verifications" },
-        ].map((item) => (
-          <Link key={item.label} href={item.href} className="group block">
-            <p className="font-label text-muted-foreground">{item.label}</p>
-            <p className="mt-2 font-metric text-foreground transition-botanical group-hover:text-terracotta">
-              {formatLocalizedNumber(item.value, locale)}
-            </p>
+      <RegistrySection
+        eyebrow={t.admin.dashboard.title}
+        title={t.admin.dashboard.impact}
+        lead={t.admin.dashboard.subtitle}
+        count={pending.length}
+        actions={
+          <Link
+            href="/admin/verifications"
+            className="inline-flex min-h-10 items-center gap-2 rounded-[2px] bg-emerald-canopy px-4 text-[13px] font-semibold text-ivory-cream transition-colors hover:bg-emerald-moss"
+          >
+            {t.admin.nav.verifications}
+            <ArrowRight className="h-3.5 w-3.5" />
           </Link>
-        ))}
-      </div>
+        }
+      >
+        {/* Platform totals — one rule, five mono figures. */}
+        <div className="grid grid-cols-2 gap-6 border-b border-outline/25 py-5 sm:grid-cols-3 lg:grid-cols-5">
+          {totals.map((item) => (
+            <Link key={item.label} href={item.href} className="group block">
+              <Metric
+                value={formatLocalizedNumber(item.value, locale)}
+                label={item.label}
+                size="md"
+              />
+              <span className="mt-1 inline-block text-[10px] text-terracotta-deep opacity-0 transition-opacity group-hover:opacity-100">
+                {t.admin.dashboard.viewAll} →
+              </span>
+            </Link>
+          ))}
+        </div>
+      </RegistrySection>
 
       <div className="mt-10 grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
         {/* Village registry — the substance, given the wide column. */}
         <section className="lg:col-span-7">
-          <h3 className="border-b border-border pb-3 font-serif text-[1.35rem] font-semibold text-foreground">
-            {t.admin.dashboard.villages}
-          </h3>
+          <div className="flex items-baseline justify-between gap-4 border-b border-outline/30 pb-3">
+            <h3 className="font-serif text-[1.3rem] font-semibold text-foreground">
+              {t.admin.dashboard.villages}
+            </h3>
+            <span className="font-mono text-[11px] text-muted-foreground">
+              {String(impact.villages.length).padStart(2, "0")}
+            </span>
+          </div>
 
-          <div className="mt-2 divide-y divide-border">
+          <ul className="divide-y divide-outline/20">
             {impact.villages.map((village) => (
-              <div key={village.villageId} className="py-4">
+              <li key={village.villageId} className="py-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-3">
                   <p className="font-serif text-[1.15rem] font-semibold text-foreground">
                     {village.villageName}
                   </p>
-                  <p className="font-label text-muted-foreground">
-                    {village.verifiedExperiences + village.verifiedStays} {t.admin.dashboard.verifiedOfferings.toLowerCase()}
-                  </p>
+                  <StateChip tone={village.bookings > 0 ? "active" : "neutral"}>
+                    {village.bookings} {t.admin.dashboard.bookings.toLowerCase()}
+                  </StateChip>
                 </div>
-                <dl className="mt-3 grid grid-cols-3 gap-4">
+                <dl className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
                   <div>
-                    <dt className="font-label text-muted-foreground">{t.admin.dashboard.bookings}</dt>
-                    <dd className="mt-1 font-metric text-foreground">{village.bookings}</dd>
+                    <dt className="font-label text-muted-foreground">
+                      {t.admin.dashboard.verifiedOfferings}
+                    </dt>
+                    <dd className="mt-1 font-mono text-[1.1rem] text-foreground">
+                      {village.verifiedExperiences + village.verifiedStays}
+                    </dd>
                   </div>
                   <div>
-                    <dt className="font-label text-muted-foreground">{t.admin.dashboard.visitors}</dt>
-                    <dd className="mt-1 font-metric text-foreground">{village.visitors}</dd>
+                    <dt className="font-label text-muted-foreground">
+                      {t.admin.dashboard.visitors}
+                    </dt>
+                    <dd className="mt-1 font-mono text-[1.1rem] text-foreground">
+                      {village.visitors}
+                    </dd>
                   </div>
                   <div>
-                    <dt className="font-label text-muted-foreground">{t.admin.dashboard.knowledgeEntries}</dt>
-                    <dd className="mt-1 font-metric text-foreground">{village.knowledgeEntries}</dd>
+                    <dt className="font-label text-muted-foreground">
+                      {t.admin.dashboard.knowledgeEntries}
+                    </dt>
+                    <dd className="mt-1 font-mono text-[1.1rem] text-foreground">
+                      {village.knowledgeEntries}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="font-label text-muted-foreground">
+                      {t.admin.mitras.village}
+                    </dt>
+                    <dd className="mt-1 font-mono text-[1.1rem] text-foreground">
+                      {village.custodians}
+                    </dd>
                   </div>
                 </dl>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
+
+          <p className="mt-4 border-l-2 border-gold pl-3 text-[11px] leading-5 text-muted-foreground">
+            {t.admin.impact.subtitle}
+          </p>
         </section>
 
-        {/* Verification queue and the platform boundary. */}
-        <aside className="lg:col-span-5 lg:border-l lg:border-border lg:pl-10">
-          <h3 className="border-b border-border pb-3 font-serif text-[1.35rem] font-semibold text-foreground">
-            {t.admin.dashboard.pendingVerifications}
-          </h3>
+        {/* Queue, registry state and the accountability trail. */}
+        <aside className="space-y-8 lg:col-span-5 lg:border-l lg:border-outline/25 lg:pl-10">
+          <div>
+            <div className="flex items-baseline justify-between gap-4 border-b border-outline/30 pb-3">
+              <h3 className="font-serif text-[1.3rem] font-semibold text-foreground">
+                {t.admin.dashboard.pendingVerifications}
+              </h3>
+              <Link
+                href="/admin/verifications"
+                className="font-label text-terracotta-deep transition-colors hover:text-terracotta"
+              >
+                {t.admin.dashboard.viewAll} →
+              </Link>
+            </div>
 
-          <div className="mt-4 flex items-end justify-between gap-4">
-            <p className="font-metric text-terracotta-deep">{pending.length}</p>
-            <Link
-              href="/admin/verifications"
-              className="font-label text-terracotta-deep transition-botanical hover:text-terracotta"
-            >
-              {t.admin.dashboard.viewAll} →
-            </Link>
+            <div className="mt-4 flex items-end justify-between gap-4">
+              <p className="font-mono text-[2rem] leading-none text-terracotta-deep">
+                {String(pending.length).padStart(2, "0")}
+              </p>
+              <div className="flex gap-2">
+                <MarkerBadge>{verifiedStays} stays</MarkerBadge>
+                <MarkerBadge>{verifiedExperiences} experiences</MarkerBadge>
+              </div>
+            </div>
+
+            {pending.length > 0 ? (
+              <ul className="mt-4 divide-y divide-outline/20 border-t border-outline/25">
+                {pending.slice(0, 5).map((item) => (
+                  <li
+                    key={`${item.kind}-${item.id}`}
+                    className="flex items-baseline justify-between gap-3 py-3"
+                  >
+                    <span className="text-[13px] text-foreground">{item.title}</span>
+                    <span className="font-label text-muted-foreground">{item.kind}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState
+                title={t.admin.verifications.title}
+                body={t.admin.verifications.empty}
+              />
+            )}
           </div>
 
-          {pending.length > 0 ? (
-            <ul className="mt-4 divide-y divide-border border-t border-border">
-              {pending.slice(0, 5).map((item) => (
-                <li key={`${item.kind}-${item.id}`} className="flex items-baseline justify-between gap-3 py-3">
-                  <span className="text-sm text-foreground">{item.title}</span>
-                  <span className="font-label text-muted-foreground">{item.kind}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-4 max-w-[45ch] text-sm leading-6 text-muted-foreground">
-              {t.admin.verifications.empty}
+          <div>
+            <div className="flex items-center justify-between gap-3 border-b border-outline/30 pb-3">
+              <h3 className="font-serif text-[1.3rem] font-semibold text-foreground">
+                {t.admin.audit.title}
+              </h3>
+              <ShieldCheck aria-hidden="true" className="h-4 w-4 text-forest-soft" />
+            </div>
+            <p className="mt-2 text-[11px] leading-5 text-muted-foreground">
+              {t.admin.audit.subtitle}
             </p>
-          )}
 
-          <div className="mt-8 space-y-2 border-t border-border pt-6">
-            <Link href="/admin/bookings" className="block font-label text-foreground transition-botanical hover:text-terracotta">
-              {t.admin.nav.bookings} →
-            </Link>
-            <Link href="/admin/mitras" className="block font-label text-foreground transition-botanical hover:text-terracotta">
-              {t.admin.nav.mitras} →
-            </Link>
-            <Link href="/admin/grievances" className="block font-label text-foreground transition-botanical hover:text-terracotta">
-              {t.admin.nav.grievances} →
-            </Link>
-            <Link href="/admin/impact" className="block font-label text-foreground transition-botanical hover:text-terracotta">
-              {t.admin.impact.title} →
-            </Link>
+            {audit.length === 0 ? (
+              <p className="mt-4 text-[12px] leading-5 text-muted-foreground">
+                {t.admin.audit.empty}
+              </p>
+            ) : (
+              <ol className="mt-3 divide-y divide-outline/20">
+                {audit.map((event) => (
+                  <li key={event.id} className="flex items-start justify-between gap-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="truncate font-mono text-[11px] text-foreground">
+                        {event.action}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">
+                        {event.entityType}
+                        {event.actorRole ? ` · ${event.actorRole}` : ""}
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
+                      {formatLocalizedDate(event.createdAt, locale)}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+
+          <div className="space-y-2 border-t border-outline/25 pt-5">
+            {[
+              { href: "/admin/bookings", label: t.admin.nav.bookings },
+              { href: "/admin/mitras", label: t.admin.nav.mitras },
+              { href: "/admin/grievances", label: t.admin.nav.grievances },
+              { href: "/admin/impact", label: t.admin.impact.title },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="flex items-center justify-between gap-3 font-label text-foreground transition-colors hover:text-terracotta"
+              >
+                {item.label}
+                <span aria-hidden="true">→</span>
+              </Link>
+            ))}
           </div>
         </aside>
       </div>
@@ -149,13 +274,7 @@ async function AdminDashboard() {
 
 export default function Page() {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-6xl px-4 py-12 text-sm text-muted-foreground">
-          Verifying Administrator access…
-        </div>
-      }
-    >
+    <Suspense fallback={<PageSkeleton label="ADMINISTRATION" />}>
       <AdminDashboard />
     </Suspense>
   );
