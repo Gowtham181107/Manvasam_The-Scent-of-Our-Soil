@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+:root {
+  --background: #faf6ee;
+  --surface: #f3ece0;
+  --surface-elevated: #fffdf8;
+  --foreground: #1f241e;
+  --muted-foreground: #525b50;
+  --forest: #1b4332;
+  --forest-soft: #2d6a4f;
+  --forest-tint: #e6efe9;
+  --terracotta: #b55239;
+  --terracotta-deep: #943d27;
+  --terracotta-tint: #f8ebe6;
+  --gold: #c89b3c;
+  --gold-soft: #efe2bd;
+  --border: #dfd6c5;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-forest: var(--forest);
+  --color-forest-soft: var(--forest-soft);
+  --color-forest-tint: var(--forest-tint);
+  --color-terracotta: var(--terracotta);
+  --color-terracotta-deep: var(--terracotta-deep);
+  --color-terracotta-tint: var(--terracotta-tint);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-border: var(--border);
+  --font-serif: "Playfair Display", Georgia, "Noto Sans Tamil", "Noto Sans Devanagari", serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Tamil", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-editorial {
+  font-family: var(--font-serif);
+}
