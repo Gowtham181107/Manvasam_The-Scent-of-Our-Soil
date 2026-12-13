@@ -55,6 +55,12 @@ export interface VillageImpact {
   custodians: number;
   reviews: number;
   avgRating: number | null;
+  /**
+   * The village's configured daily visitor capacity. `null` means no aggregate
+   * cap is configured, so only the per-request host limit applies — the interface
+   * surfaces that rather than implying a cap exists.
+   */
+  dailyVisitorCapacity: number | null;
 }
 
 export interface ImpactSummary {
@@ -405,7 +411,7 @@ export async function getImpactSummary(): Promise<ImpactSummary> {
 
   const [villages, bookings, experiences, stays, knowledge, farmers, grievances, reviews] =
     await Promise.all([
-      supabase.from("villages").select("id, name_en").is("deleted_at", null),
+      supabase.from("villages").select("id, name_en, daily_visitor_capacity").is("deleted_at", null),
       supabase.from("bookings").select("village_id, visitor_count, status"),
       supabase.from("village_experiences").select("village_id, verification_status").is("deleted_at", null),
       supabase.from("accommodations").select("village_id, verification_status").is("deleted_at", null),
@@ -440,6 +446,10 @@ export async function getImpactSummary(): Promise<ImpactSummary> {
         (row) => row.village_id === village.id && row.verification_status === "verified"
       ).length,
       reviews: (reviews.data ?? []).filter((row) => row.village_id === village.id).length,
+      dailyVisitorCapacity:
+        "daily_visitor_capacity" in village && village.daily_visitor_capacity !== null
+          ? Number(village.daily_visitor_capacity)
+          : null,
       avgRating: (() => {
         const rated = (reviews.data ?? []).filter((row) => row.village_id === village.id);
         if (rated.length === 0) return null;

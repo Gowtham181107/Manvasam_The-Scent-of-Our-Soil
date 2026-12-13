@@ -120,9 +120,18 @@ async function AdminDashboard() {
                   <p className="font-serif text-[1.15rem] font-semibold text-foreground">
                     {village.villageName}
                   </p>
-                  <StateChip tone={village.bookings > 0 ? "active" : "neutral"}>
-                    {village.bookings} {t.admin.dashboard.bookings.toLowerCase()}
-                  </StateChip>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StateChip tone={village.bookings > 0 ? "active" : "neutral"}>
+                      {village.bookings} {t.admin.dashboard.bookings.toLowerCase()}
+                    </StateChip>
+                    {village.dailyVisitorCapacity === null ? (
+                      <StateChip tone="attention">{t.admin.capacityUnset}</StateChip>
+                    ) : (
+                      <StateChip tone="waiting">
+                        {village.dailyVisitorCapacity} {t.admin.dashboard.visitors.toLowerCase()}/day
+                      </StateChip>
+                    )}
+                  </div>
                 </div>
                 <dl className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
                   <div>

@@ -463,6 +463,7 @@ export const enDictionary = {
       issuedNote: "Issued itinerary",
       issueAction: "Issue",
     },
+      capacityUnset: "No daily capacity configured",
     audit: {
       title: "Accountability trail",
       subtitle:

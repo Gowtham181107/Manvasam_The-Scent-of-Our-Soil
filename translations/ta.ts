@@ -465,6 +465,7 @@ export const taDictionary: TranslationDictionary = {
       issuedNote: "வழங்கப்பட்ட பயணத் திட்டம்",
       issueAction: "வழங்கு",
     },
+      capacityUnset: "தினசரி திறன் அமைக்கப்படவில்லை",
     audit: {
       title: "பொறுப்புணர்வுப் பதிவு",
       subtitle:

@@ -22,6 +22,7 @@ Tamil Nadu Heritage, Unified Livelihoods and Immersive Rural Tourism.
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY` (server-only, never expose in `NEXT_PUBLIC_*`)
    - `NEXT_PUBLIC_APP_URL`
+   - `CRON_SECRET` (server-only; authorises the expiry sweep)
 
 3. Apply every migration in `supabase/migrations/`, in filename order, then the seeds:
 
@@ -120,6 +121,19 @@ state chip. Rows are definition lists, so a value never loses its label on a pho
 Server requests are bounded: `lib/supabase/fetch-timeout.ts` aborts a query after
 6s (4s in middleware), so a database that is configured but unreachable degrades to
 the empty state in seconds instead of hanging the render.
+
+## Scheduled maintenance
+
+`GET|POST /api/maintenance/expiry` runs `release_expired_capacity_holds()`, which
+cancels unanswered requests past `hold_expires_at`, releases their seats and
+notifies the tourist. It is idempotent, so an overlapping or retried schedule
+changes nothing.
+
+It is authorised by `Authorization: Bearer $CRON_SECRET` — never by a user
+session — and fails closed when the secret is unset. `vercel.json` schedules it
+daily at 02:00 UTC; the schedule only exists once the project is deployed with
+`CRON_SECRET` set. Until then the same sweep still runs inside every booking
+attempt, so capacity self-heals for villages that are actively receiving requests.
 
 ## Payments
 

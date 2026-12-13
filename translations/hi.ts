@@ -465,6 +465,7 @@ export const hiDictionary: TranslationDictionary = {
       issuedNote: "जारी यात्रा क्रम",
       issueAction: "जारी करें",
     },
+      capacityUnset: "दैनिक क्षमता निर्धारित नहीं",
     audit: {
       title: "जवाबदेही रिकॉर्ड",
       subtitle:
