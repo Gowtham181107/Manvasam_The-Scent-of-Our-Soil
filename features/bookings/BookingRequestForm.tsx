@@ -54,11 +54,15 @@ export function BookingRequestForm({
   const [availability, setAvailability] = useState<CapacitySnapshot[] | null>(null);
   const [checked, setChecked] = useState(false);
 
-  // Stable per rendered form: a retried submit of this same form reuses the key,
-  // so the database returns the original request instead of creating a second
-  // one. A fresh render is a fresh attempt and gets a new key.
+  // One key per attempt. `useId()` is stable between the server render and
+  // hydration, so a retried submit of the same attempt reuses the key and the
+  // database returns the original request. Once a request has been accepted its
+  // reference is folded in, so the next submission is a new attempt rather than
+  // a retry of the last one.
   const formId = useId();
-  const idempotencyKey = idempotencyKeyFromFormId(formId);
+  const idempotencyKey = idempotencyKeyFromFormId(
+    `${formId}-${state.bookingReference ?? "new"}`
+  );
   const [checking, startChecking] = useTransition();
 
   const [arrival, setArrival] = useState("");

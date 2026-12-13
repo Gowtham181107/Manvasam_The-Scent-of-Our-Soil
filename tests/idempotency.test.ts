@@ -7,6 +7,7 @@ import {
   idempotencyKeyFromFormId,
   isDuplicateSubmission,
 } from "../lib/bookings/idempotency";
+import { bookingRequestSchema } from "../features/bookings/schemas";
 
 /**
  * The database refuses a duplicate submission with a unique index. These tests pin
@@ -17,7 +18,7 @@ import {
 test("a key is stable for one rendered form", () => {
   const key = idempotencyKeyFromFormId(":r1:");
   assert.equal(key, idempotencyKeyFromFormId(":r1:"));
-  assert.match(key, /^bk-[A-Za-z0-9]+$/);
+  assert.match(key, /^bk-form-[A-Za-z0-9]+$/);
 });
 
 test("two different forms produce different keys", () => {
@@ -25,8 +26,62 @@ test("two different forms produce different keys", () => {
 });
 
 test("an empty or punctuation-only id still yields a usable key", () => {
-  assert.equal(idempotencyKeyFromFormId(""), "bk-form");
-  assert.equal(idempotencyKeyFromFormId(":::"), "bk-form");
+  assert.equal(idempotencyKeyFromFormId(""), "bk-form-root");
+  assert.equal(idempotencyKeyFromFormId(":::"), "bk-form-root");
+});
+
+test("a generated key always meets the schema minimum of 8 characters", () => {
+  // Regression: `useId()` can normalise to two characters, which produced
+  // `bk-r0` and failed the booking schema's min(8) before it ever reached the
+  // database.
+  const ids = ["", ":::", "«r0»", ":r0:", ":r1:", "a", "«R9»", ":r123:"];
+  for (const id of ids) {
+    const key = idempotencyKeyFromFormId(id);
+    assert.ok(key.length >= 8, `key "${key}" from id "${id}" is shorter than 8`);
+    assert.ok(key.length <= 64, `key "${key}" from id "${id}" is longer than 64`);
+  }
+});
+
+test("a generated key passes the real booking schema", () => {
+  const key = idempotencyKeyFromFormId("«r0»");
+
+  const parsed = bookingRequestSchema.safeParse({
+    villageId: "3f1c2b4a-0000-4000-8000-000000000001",
+    arrivalDate: "2026-12-20",
+    departureDate: "2026-12-22",
+    visitorCount: "2",
+    preferredLanguage: "en",
+    idempotencyKey: key,
+  });
+
+  assert.equal(
+    parsed.success,
+    true,
+    parsed.success ? "" : JSON.stringify(parsed.error.issues)
+  );
+});
+
+test("the previous short key would have been rejected by the schema", () => {
+  const parsed = bookingRequestSchema.safeParse({
+    villageId: "3f1c2b4a-0000-4000-8000-000000000001",
+    arrivalDate: "2026-12-20",
+    departureDate: "2026-12-22",
+    visitorCount: "2",
+    preferredLanguage: "en",
+    idempotencyKey: "bk-r0",
+  });
+
+  assert.equal(parsed.success, false, "the short key must not validate");
+});
+
+test("a new attempt after a successful booking uses a different key", () => {
+  const formId = "«r0»";
+  const first = idempotencyKeyFromFormId(`${formId}-new`);
+  const retry = idempotencyKeyFromFormId(`${formId}-new`);
+  const second = idempotencyKeyFromFormId(`${formId}-BK-2601-0001`);
+
+  assert.equal(first, retry, "a retry of the same attempt must reuse its key");
+  assert.notEqual(first, second, "a new attempt must not reuse the previous key");
 });
 
 test("a unique violation on the idempotency index is recognised as a duplicate", () => {

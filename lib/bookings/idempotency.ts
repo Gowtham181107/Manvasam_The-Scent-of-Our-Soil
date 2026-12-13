@@ -24,8 +24,12 @@ export const IDEMPOTENCY_INDEX = "bookings_tourist_idempotency_key";
  * mismatch, and no chance of two different attempts colliding by accident.
  */
 export function idempotencyKeyFromFormId(formId: string): string {
+  // `useId()` can normalise down to two characters (`«r0»` → `r0`), which made the
+  // key shorter than the 8-character minimum the booking schema requires. The
+  // `form` prefix is part of the key, not padding: it keeps the key at least 9
+  // characters for any input, so validation and the unique index agree.
   const normalised = formId.replace(/[^a-zA-Z0-9]/g, "");
-  return `bk-${normalised || "form"}`;
+  return `bk-form-${normalised || "root"}`;
 }
 
 /**
