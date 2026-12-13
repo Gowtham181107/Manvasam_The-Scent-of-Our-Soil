@@ -1,0 +1,765 @@
+diff --git a/app/(farmer)/farmer/availability/page.tsx b/app/(farmer)/farmer/availability/page.tsx
+index 2761594..76939e9 100644
+--- a/app/(farmer)/farmer/availability/page.tsx
++++ b/app/(farmer)/farmer/availability/page.tsx
+@@ -40,7 +40,7 @@ async function FarmerAvailability() {
+     <PortalShell portalKey="farmer" user={ctx.profile}>
+       <FarmerNav />
+ 
+-      <h2 className="font-serif text-2xl font-bold text-foreground">{t.farmer.availability.title}</h2>
++      <h2 className="font-serif text-[1.9rem] leading-tight font-semibold tracking-[-0.5px] text-foreground">{t.farmer.availability.title}</h2>
+       <p className="mt-1 mb-6 text-sm text-muted-foreground">{t.farmer.availability.subtitle}</p>
+ 
+       {!workspace.farmerProfileId ? (
+diff --git a/app/(farmer)/farmer/earnings/page.tsx b/app/(farmer)/farmer/earnings/page.tsx
+index 08c66d2..ddbf116 100644
+--- a/app/(farmer)/farmer/earnings/page.tsx
++++ b/app/(farmer)/farmer/earnings/page.tsx
+@@ -30,7 +30,7 @@ async function FarmerEarnings() {
+     <PortalShell portalKey="farmer" user={ctx.profile}>
+       <FarmerNav />
+ 
+-      <h2 className="font-serif text-2xl font-bold text-foreground">{t.farmer.earnings.title}</h2>
++      <h2 className="font-serif text-[1.9rem] leading-tight font-semibold tracking-[-0.5px] text-foreground">{t.farmer.earnings.title}</h2>
+       <p className="mt-1 mb-6 text-sm text-muted-foreground">{t.farmer.earnings.subtitle}</p>
+ 
+       <div className="mb-6 grid gap-4 sm:grid-cols-3">
+diff --git a/app/(farmer)/farmer/experiences/page.tsx b/app/(farmer)/farmer/experiences/page.tsx
+index 2a0760f..bced6d2 100644
+--- a/app/(farmer)/farmer/experiences/page.tsx
++++ b/app/(farmer)/farmer/experiences/page.tsx
+@@ -38,7 +38,7 @@ async function FarmerExperiences() {
+     <PortalShell portalKey="farmer" user={ctx.profile}>
+       <FarmerNav />
+ 
+-      <h2 className="font-serif text-2xl font-bold text-foreground">{t.farmer.experiences.title}</h2>
++      <h2 className="font-serif text-[1.9rem] leading-tight font-semibold tracking-[-0.5px] text-foreground">{t.farmer.experiences.title}</h2>
+       <p className="mt-1 mb-6 text-sm text-muted-foreground">{t.farmer.experiences.subtitle}</p>
+ 
+       <div className="grid gap-6 lg:grid-cols-2">
+diff --git a/app/(farmer)/farmer/knowledge/page.tsx b/app/(farmer)/farmer/knowledge/page.tsx
+index ba06006..b379649 100644
+--- a/app/(farmer)/farmer/knowledge/page.tsx
++++ b/app/(farmer)/farmer/knowledge/page.tsx
+@@ -33,7 +33,7 @@ async function FarmerKnowledge() {
+     <PortalShell portalKey="farmer" user={ctx.profile}>
+       <FarmerNav />
+ 
+-      <h2 className="font-serif text-2xl font-bold text-foreground">{t.farmer.knowledge.title}</h2>
++      <h2 className="font-serif text-[1.9rem] leading-tight font-semibold tracking-[-0.5px] text-foreground">{t.farmer.knowledge.title}</h2>
+       <p className="mt-1 mb-6 text-sm text-muted-foreground">{t.farmer.knowledge.subtitle}</p>
+ 
+       <div className="grid gap-6 lg:grid-cols-2">
+diff --git a/app/(farmer)/farmer/page.tsx b/app/(farmer)/farmer/page.tsx
+index 79cb6f1..126b487 100644
+--- a/app/(farmer)/farmer/page.tsx
++++ b/app/(farmer)/farmer/page.tsx
+@@ -3,7 +3,6 @@ import Link from "next/link";
+ import { PortalShell } from "@/components/shared/PortalShell";
+ import { FarmerNav } from "@/components/shared/PortalNav";
+ import { Badge } from "@/components/ui/badge";
+-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+ import { Alert } from "@/components/ui/alert";
+ import { requirePortalRole } from "@/lib/rbac/guards";
+ import { getServerLocale } from "@/lib/i18n/locale-cookie";
+@@ -46,130 +45,145 @@ async function FarmerDashboard() {
+     <PortalShell portalKey="farmer" user={ctx.profile}>
+       <FarmerNav />
+ 
+-      <div className="mb-6">
+-        <h2 className="font-serif text-2xl font-bold text-foreground">
++      <div className="mb-10 max-w-[65ch]">
++        <p className="font-label text-terracotta-deep">{t.farmer.dashboard.profileHeading}</p>
++        <h2 className="mt-2 font-serif text-[1.9rem] leading-tight font-semibold tracking-[-0.5px] text-foreground">
+           {t.farmer.dashboard.title}
+         </h2>
+-        <p className="mt-1 text-sm text-muted-foreground">
++        <p className="mt-2 text-sm leading-6 text-muted-foreground">
+           {t.farmer.dashboard.subtitle}
+         </p>
+       </div>
+ 
+       {!workspace.farmerProfileId ? (
+-        <Alert variant="warning" className="mb-6">
++        <Alert variant="warning" className="mb-8">
+           {t.farmer.dashboard.profileMissing}
+         </Alert>
+       ) : null}
+ 
+-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+-        <Card>
+-          <CardHeader>
+-            <CardTitle className="text-sm text-muted-foreground">
++      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
++        {/* Incoming requests — the custodian's first job, given the widest column. */}
++        <section className="lg:col-span-7">
++          <div className="flex items-baseline justify-between gap-4 border-b border-border pb-3">
++            <h3 className="font-serif text-[1.35rem] font-semibold text-foreground">
+               {t.farmer.dashboard.incomingRequests}
+-            </CardTitle>
+-          </CardHeader>
+-          <CardContent>
+-            <p className="text-3xl font-bold text-forest">{awaiting}</p>
+-            <Link href="/farmer/requests" className="mt-1 inline-block text-xs font-semibold text-forest hover:underline">
+-              {t.farmer.nav.requests} →
+-            </Link>
+-          </CardContent>
+-        </Card>
++            </h3>
++            <span className="font-metric text-forest">{awaiting}</span>
++          </div>
+ 
+-        <Card>
+-          <CardHeader>
+-            <CardTitle className="text-sm text-muted-foreground">
+-              {t.farmer.dashboard.knowledgeEntries}
+-            </CardTitle>
+-          </CardHeader>
+-          <CardContent>
+-            <p className="text-3xl font-bold text-forest">{knowledge.length}</p>
+-            <Link href="/farmer/knowledge" className="mt-1 inline-block text-xs font-semibold text-forest hover:underline">
+-              {t.farmer.nav.knowledge} →
+-            </Link>
+-          </CardContent>
+-        </Card>
+-
+-        <Card>
+-          <CardHeader>
+-            <CardTitle className="text-sm text-muted-foreground">
+-              {t.farmer.dashboard.activeExperiences}
+-            </CardTitle>
+-          </CardHeader>
+-          <CardContent>
+-            <p className="text-3xl font-bold text-forest">
+-              {experiences.filter((item) => item.isActive).length}
++          {bookings.filter((b) => b.status === "awaiting_host_response").length === 0 ? (
++            <p className="mt-6 max-w-[55ch] text-sm leading-6 text-muted-foreground">
++              {t.farmer.requests.empty}
+             </p>
+-            <Link href="/farmer/experiences" className="mt-1 inline-block text-xs font-semibold text-forest hover:underline">
+-              {t.farmer.nav.experiences} →
+-            </Link>
+-          </CardContent>
+-        </Card>
++          ) : (
++            <ul className="mt-2 divide-y divide-border">
++              {bookings
++                .filter((b) => b.status === "awaiting_host_response")
++                .slice(0, 4)
++                .map((booking) => (
++                  <li key={booking.id} className="flex flex-wrap items-baseline justify-between gap-3 py-4">
++                    <div>
++                      <p className="font-label text-muted-foreground">{booking.bookingReference}</p>
++                      <p className="mt-1 text-sm text-foreground">
++                        {booking.arrivalDate} → {booking.departureDate} · {booking.visitorCount}{" "}
++                        {t.farmer.requests.visitors.toLowerCase()}
++                      </p>
++                    </div>
++                    <Link
++                      href="/farmer/requests"
++                      className="font-label text-terracotta-deep transition-botanical hover:text-terracotta"
++                    >
++                      {t.farmer.requests.accept} →
++                    </Link>
++                  </li>
++                ))}
++            </ul>
++          )}
+ 
+-        <Card>
+-          <CardHeader>
+-            <CardTitle className="text-sm text-muted-foreground">
+-              {t.farmer.dashboard.upcomingStays}
+-            </CardTitle>
+-          </CardHeader>
+-          <CardContent>
+-            <p className="text-3xl font-bold text-forest">
+-              {countUpcomingConfirmed(bookings, today)}
+-            </p>
+-            <Link href="/farmer/earnings" className="mt-1 inline-block text-xs font-semibold text-forest hover:underline">
+-              {t.farmer.nav.earnings} →
+-            </Link>
+-          </CardContent>
+-        </Card>
+-      </div>
++          <div className="mt-8 grid grid-cols-3 gap-6 border-t border-border pt-6">
++            <div>
++              <p className="font-label text-muted-foreground">{t.farmer.dashboard.knowledgeEntries}</p>
++              <p className="mt-1 font-metric text-foreground">{knowledge.length}</p>
++            </div>
++            <div>
++              <p className="font-label text-muted-foreground">{t.farmer.dashboard.activeExperiences}</p>
++              <p className="mt-1 font-metric text-foreground">
++                {experiences.filter((item) => item.isActive).length}
++              </p>
++            </div>
++            <div>
++              <p className="font-label text-muted-foreground">{t.farmer.dashboard.upcomingStays}</p>
++              <p className="mt-1 font-metric text-foreground">
++                {countUpcomingConfirmed(bookings, today)}
++              </p>
++            </div>
++          </div>
++        </section>
+ 
+-      <div className="mt-6 grid gap-6 md:grid-cols-2">
+-        <Card>
+-          <CardHeader>
+-            <CardTitle>{t.farmer.dashboard.profileHeading}</CardTitle>
+-          </CardHeader>
+-          <CardContent className="space-y-2 text-sm text-muted-foreground">
+-            <p>
+-              <span className="font-semibold text-foreground">{t.farmer.dashboard.village}:</span>{" "}
+-              {workspace.villageName ?? "—"}
+-            </p>
+-            <p>
+-              <span className="font-semibold text-foreground">{t.farmer.dashboard.verification}:</span>{" "}
+-              <Badge variant={workspace.verificationStatus === "verified" ? "forest" : "gold"}>
+-                {workspace.verificationStatus ?? "not_onboarded"}
+-              </Badge>
+-            </p>
+-            <p>
+-              <span className="font-semibold text-foreground">{t.farmer.dashboard.capacity}:</span>{" "}
+-              {workspace.maxVisitorsPerSession ?? "—"}
+-            </p>
+-            <p>
+-              <span className="font-semibold text-foreground">{t.farmer.dashboard.accepting}:</span>{" "}
+-              {workspace.isAcceptingBookings
+-                ? t.farmer.dashboard.acceptingYes
+-                : t.farmer.dashboard.acceptingNo}
+-            </p>
+-          </CardContent>
+-        </Card>
++        {/* Host controls — quiet facts on hairlines, never a stat-card grid. */}
++        <aside className="lg:col-span-5 lg:border-l lg:border-border lg:pl-10">
++          <h3 className="border-b border-border pb-3 font-serif text-[1.35rem] font-semibold text-foreground">
++            {t.farmer.dashboard.accepting}
++          </h3>
+ 
+-        <Card>
+-          <CardHeader>
+-            <CardTitle>{t.farmer.earnings.title}</CardTitle>
+-          </CardHeader>
+-          <CardContent className="space-y-2 text-sm text-muted-foreground">
+-            <p>
+-              <span className="font-semibold text-foreground">{t.farmer.earnings.settledTotal}:</span>{" "}
++          <dl className="mt-4 space-y-3">
++            <div className="flex items-baseline justify-between gap-4">
++              <dt className="font-label text-muted-foreground">{t.farmer.dashboard.village}</dt>
++              <dd className="text-sm text-foreground">{workspace.villageName ?? "—"}</dd>
++            </div>
++            <div className="flex items-baseline justify-between gap-4">
++              <dt className="font-label text-muted-foreground">{t.farmer.dashboard.verification}</dt>
++              <dd>
++                <Badge variant={workspace.verificationStatus === "verified" ? "forest" : "gold"}>
++                  {workspace.verificationStatus ?? "not_onboarded"}
++                </Badge>
++              </dd>
++            </div>
++            <div className="flex items-baseline justify-between gap-4">
++              <dt className="font-label text-muted-foreground">{t.farmer.dashboard.capacity}</dt>
++              <dd className="font-label text-foreground">
++                {workspace.maxVisitorsPerSession ?? "—"}
++              </dd>
++            </div>
++            <div className="flex items-baseline justify-between gap-4">
++              <dt className="font-label text-muted-foreground">{t.farmer.dashboard.accepting}</dt>
++              <dd className="font-label text-foreground">
++                {workspace.isAcceptingBookings
++                  ? t.farmer.dashboard.acceptingYes
++                  : t.farmer.dashboard.acceptingNo}
++              </dd>
++            </div>
++          </dl>
++
++          <div className="mt-8 border-t border-border pt-6">
++            <p className="font-label text-muted-foreground">{t.farmer.earnings.settledTotal}</p>
++            <p className="mt-1 font-metric text-foreground">
+               {formatLocalizedCurrencyINR(earnings.completedInr, locale)}
+             </p>
+-            <p>
+-              <span className="font-semibold text-foreground">{t.farmer.earnings.pendingTotal}:</span>{" "}
++            <p className="mt-4 font-label text-muted-foreground">{t.farmer.earnings.pendingTotal}</p>
++            <p className="mt-1 font-metric text-muted-foreground">
+               {formatLocalizedCurrencyINR(earnings.pendingInr, locale)}
+             </p>
+-            <Link href="/farmer/earnings" className="inline-block text-xs font-semibold text-forest hover:underline">
++            <Link
++              href="/farmer/earnings"
++              className="mt-4 inline-block font-label text-terracotta-deep transition-botanical hover:text-terracotta"
++            >
+               {t.farmer.earnings.perBooking} →
+             </Link>
+-          </CardContent>
+-        </Card>
++          </div>
++
++          <div className="mt-8 space-y-2 border-t border-border pt-6">
++            <Link href="/farmer/availability" className="block font-label text-foreground transition-botanical hover:text-terracotta">
++              {t.farmer.nav.availability} →
++            </Link>
++            <Link href="/farmer/experiences" className="block font-label text-foreground transition-botanical hover:text-terracotta">
++              {t.farmer.nav.experiences} →
++            </Link>
++            <Link href="/farmer/knowledge" className="block font-label text-foreground transition-botanical hover:text-terracotta">
++              {t.farmer.nav.knowledge} →
++            </Link>
++          </div>
++        </aside>
+       </div>
+     </PortalShell>
+   );
+diff --git a/app/(farmer)/farmer/requests/page.tsx b/app/(farmer)/farmer/requests/page.tsx
+index a9874e0..271ca42 100644
+--- a/app/(farmer)/farmer/requests/page.tsx
++++ b/app/(farmer)/farmer/requests/page.tsx
+@@ -31,7 +31,7 @@ async function FarmerRequests() {
+     <PortalShell portalKey="farmer" user={ctx.profile}>
+       <FarmerNav />
+ 
+-      <h2 className="font-serif text-2xl font-bold text-foreground">{t.farmer.requests.title}</h2>
++      <h2 className="font-serif text-[1.9rem] leading-tight font-semibold tracking-[-0.5px] text-foreground">{t.farmer.requests.title}</h2>
+       <p className="mt-1 mb-6 text-sm text-muted-foreground">{t.farmer.requests.subtitle}</p>
+ 
+       {pending.length === 0 ? (
+diff --git a/app/globals.css b/app/globals.css
+index 19bbdae..f75209b 100644
+--- a/app/globals.css
++++ b/app/globals.css
+@@ -1,28 +1,54 @@
+ @import "tailwindcss";
+ 
++/* ---------------------------------------------------------------------------
++   MANVASAM design tokens — "Cinematic Nature & Living Heritage"
++   Source: stitch_manvasam_eco_tourism_experience/manvasam_design_system.md
++   Deep forest emerald surfaces alternate with warm handloom ivory editorial
++   spreads; muted temple gold and earth terracotta carry the accents.
++   --------------------------------------------------------------------------- */
+ :root {
+-  --background: #faf6ee;
+-  --surface: #f3ece0;
+-  --surface-elevated: #fffdf8;
+-  --foreground: #1f241e;
+-  --muted-foreground: #525b50;
+-  --forest: #1b4332;
+-  --forest-soft: #2d6a4f;
+-  --forest-tint: #e6efe9;
+-  --terracotta: #b55239;
+-  --terracotta-deep: #943d27;
+-  --terracotta-tint: #f8ebe6;
+-  --gold: #c89b3c;
+-  --gold-soft: #efe2bd;
+-  --border: #dfd6c5;
++  /* Surfaces */
++  --background: #f6f4e9;        /* ivory-warm */
++  --surface: #edebdd;           /* ivory-sand */
++  --surface-elevated: #fffef8;  /* ivory-cream */
++  --surface-high: #e3dac8;
++
++  /* Ink */
++  --foreground: #183126;        /* forest-ink */
++  --muted-foreground: #425249;  /* forest-muted */
++
++  /* Forest scale */
++  --emerald-deep: #092a20;
++  --emerald-canopy: #123d2b;
++  --emerald-moss: #285c3f;
++  --emerald-mist: #b8c9a6;
++  --forest: #123d2b;
++  --forest-soft: #285c3f;
++  --forest-tint: #e8efdd;
++
++  /* Accents */
++  --terracotta: #b86d4c;
++  --terracotta-deep: #7a2f10;
++  --terracotta-tint: #ffdbcf;
++  --gold: #c2a56b;
++  --gold-soft: #ffefd6;
++  --gold-bright: #e0c589;
++
++  --border: #d8d7c5;            /* outline-variant */
++  --outline: #5c7466;
+ }
+ 
+ @theme inline {
+   --color-background: var(--background);
+   --color-surface: var(--surface);
+   --color-surface-elevated: var(--surface-elevated);
++  --color-surface-high: var(--surface-high);
+   --color-foreground: var(--foreground);
+   --color-muted-foreground: var(--muted-foreground);
++  --color-emerald-deep: var(--emerald-deep);
++  --color-emerald-canopy: var(--emerald-canopy);
++  --color-emerald-moss: var(--emerald-moss);
++  --color-emerald-mist: var(--emerald-mist);
+   --color-forest: var(--forest);
+   --color-forest-soft: var(--forest-soft);
+   --color-forest-tint: var(--forest-tint);
+@@ -31,9 +57,61 @@
+   --color-terracotta-tint: var(--terracotta-tint);
+   --color-gold: var(--gold);
+   --color-gold-soft: var(--gold-soft);
++  --color-gold-bright: var(--gold-bright);
+   --color-border: var(--border);
++  --color-outline: var(--outline);
++
+   --font-serif: "Playfair Display", Georgia, "Noto Sans Tamil", "Noto Sans Devanagari", serif;
+   --font-sans: "Plus Jakarta Sans", "Noto Sans Tamil", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
++  --font-mono: "PT Mono", ui-monospace, "Noto Sans Tamil", monospace;
++
++  --radius-sm: 2px;
++  --radius-DEFAULT: 4px;
++  --radius-md: 8px;
++  --radius-lg: 12px;
++}
++
++body {
++  background-color: var(--background);
++  color: var(--foreground);
++  font-family: var(--font-sans);
++  font-size: 15px;
++  line-height: 24px;
++  text-rendering: optimizeLegibility;
++  -webkit-font-smoothing: antialiased;
++}
++
++h1,
++h2,
++h3,
++h4,
++.font-editorial {
++  font-family: var(--font-serif);
++  letter-spacing: -0.02em;
++}
++
++/* Tracked uppercase monospace, reserved for coordinates, village codes and
++   craft categories — the design system's label-sm. */
++.font-label {
++  font-family: var(--font-mono);
++  font-size: 12px;
++  line-height: 16px;
++  letter-spacing: 0.8px;
++  text-transform: uppercase;
++}
++
++.font-metric {
++  font-family: var(--font-mono);
++  font-size: 28px;
++  line-height: 34px;
++  letter-spacing: -0.5px;
++}
++
++/* Unhurried, botanical motion. */
++.transition-botanical {
++  transition-property: color, background-color, border-color, transform, opacity;
++  transition-duration: 180ms;
++  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+ }
+ 
+ body {
+diff --git a/app/layout.tsx b/app/layout.tsx
+index 7c8178c..018a101 100644
+--- a/app/layout.tsx
++++ b/app/layout.tsx
+@@ -1,5 +1,6 @@
+ import type { Metadata } from "next";
+ import { Suspense } from "react";
++import "@fontsource/pt-mono/400.css";
+ import "@fontsource/playfair-display/500.css";
+ import "@fontsource/playfair-display/600.css";
+ import "@fontsource/playfair-display/700.css";
+diff --git a/components/shared/PortalShell.tsx b/components/shared/PortalShell.tsx
+index ea95168..41e778f 100644
+--- a/components/shared/PortalShell.tsx
++++ b/components/shared/PortalShell.tsx
+@@ -5,9 +5,8 @@ import Link from "next/link";
+ import { ArrowLeft, Lock } from "lucide-react";
+ import { useTranslation } from "@/hooks/useTranslation";
+ import type { UserProfile } from "@/types/domain";
+-import { Badge } from "@/components/ui/badge";
+ import { Alert } from "@/components/ui/alert";
+-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
++import { Badge } from "@/components/ui/badge";
+ 
+ export function PortalShell({
+   portalKey,
+@@ -34,16 +33,18 @@ export function PortalShell({
+             {t.villages.backToHome}
+           </Link>
+           <div className="flex flex-wrap items-center gap-3">
+-            <h1 className="font-serif text-3xl font-bold text-foreground">
++            <h1 className="font-serif text-[1.9rem] leading-tight font-semibold tracking-[-0.5px] text-foreground">
+               {portalCopy.title}
+             </h1>
+-            <Badge variant="forest">
++            <span className="inline-flex items-center gap-1.5 rounded-full border border-forest/20 bg-forest-tint px-2.5 py-0.5 font-label text-forest">
+               <Lock className="h-3 w-3" />
+               {t.status.rbacEnforced}
+-            </Badge>
++            </span>
+           </div>
+-          <p className="mt-1 text-sm text-muted-foreground">
+-            {portalCopy.roleLabel} · {t.status.authenticatedAs}{" "}
++          <p className="mt-2 text-sm text-muted-foreground">
++            <span className="font-label text-terracotta-deep">{portalCopy.roleLabel}</span>
++            <span className="mx-2 text-border">/</span>
++            {t.status.authenticatedAs}{" "}
+             <span className="font-semibold text-foreground">{user.fullName}</span> (
+             {t.auth.roles[user.primaryRole]})
+           </p>
+@@ -61,19 +62,12 @@ export function PortalShell({
+         </Alert>
+       ) : null}
+ 
+-      <Card className="mb-6">
+-        <CardHeader>
+-          <CardTitle>{portalCopy.title}</CardTitle>
+-        </CardHeader>
+-        <CardContent className="space-y-3">
+-          <p className="text-sm leading-relaxed text-muted-foreground">
+-            {portalCopy.summary}
+-          </p>
+-          <p className="text-xs font-semibold text-terracotta-deep">
+-            {portalCopy.status}
+-          </p>
+-        </CardContent>
+-      </Card>
++      <div className="mb-8 border-l-2 border-gold pl-5">
++        <p className="max-w-[65ch] text-sm leading-6 text-muted-foreground">
++          {portalCopy.summary}
++        </p>
++        <p className="mt-2 font-label text-terracotta-deep">{portalCopy.status}</p>
++      </div>
+ 
+       {children}
+     </main>
+diff --git a/components/ui/button.tsx b/components/ui/button.tsx
+index a5c24b9..84eb678 100644
+--- a/components/ui/button.tsx
++++ b/components/ui/button.tsx
+@@ -3,12 +3,12 @@ import { cva, type VariantProps } from "class-variance-authority";
+ import { cn } from "@/lib/utils";
+ 
+ const buttonVariants = cva(
+-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/50 disabled:pointer-events-none disabled:opacity-50",
++  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/50 disabled:pointer-events-none disabled:opacity-50",
+   {
+     variants: {
+       variant: {
+-        default: "bg-forest text-white hover:bg-forest-soft shadow-xs",
+-        secondary: "bg-terracotta text-white hover:bg-terracotta-deep shadow-xs",
++        default: "bg-forest text-white hover:bg-forest-soft ",
++        secondary: "bg-terracotta text-white hover:bg-terracotta-deep ",
+         outline:
+           "border border-border bg-surface-elevated text-foreground hover:bg-surface",
+         ghost: "text-foreground hover:bg-surface",
+diff --git a/components/ui/card.tsx b/components/ui/card.tsx
+index 4d73393..dc087a7 100644
+--- a/components/ui/card.tsx
++++ b/components/ui/card.tsx
+@@ -8,7 +8,7 @@ export function Card({
+   return (
+     <div
+       className={cn(
+-        "rounded-2xl border border-border bg-surface-elevated shadow-xs",
++        "rounded border border-border bg-surface-elevated",
+         className
+       )}
+       {...props}
+diff --git a/features/villages/TouristHomeView.tsx b/features/villages/TouristHomeView.tsx
+index 98e07b8..32f4cf7 100644
+--- a/features/villages/TouristHomeView.tsx
++++ b/features/villages/TouristHomeView.tsx
+@@ -99,12 +99,16 @@ export function TouristHomeView({
+       <section className="relative overflow-hidden border-b border-border bg-forest text-white">
+         <div
+           aria-hidden="true"
+-          className="pointer-events-none absolute inset-0 opacity-20"
++          className="pointer-events-none absolute inset-0"
+           style={{
+-            backgroundImage:
+-              "radial-gradient(circle at 80% 20%, #C89B3C 0%, transparent 45%), radial-gradient(circle at 15% 85%, #B55239 0%, transparent 40%)",
++            background:
++              "linear-gradient(180deg, rgba(9,42,32,0) 0%, rgba(9,42,32,0.55) 62%, rgba(9,42,32,0.92) 100%)",
+           }}
+         />
++        <div
++          aria-hidden="true"
++          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold/40 to-transparent"
++        />
+         <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:py-24 lg:px-8">
+           <div className="space-y-6 lg:col-span-8">
+             <div className="flex flex-wrap items-center gap-2.5">
+@@ -116,7 +120,7 @@ export function TouristHomeView({
+               </span>
+             </div>
+ 
+-            <h1 className="font-serif text-3xl leading-tight font-bold tracking-tight text-white sm:text-5xl">
++            <h1 className="font-serif text-[2rem] leading-[1.12] font-semibold tracking-[-0.5px] text-white sm:text-5xl lg:text-[3.5rem] lg:leading-[1.06] lg:tracking-[-1.2px]">
+               {t.hero.title}
+             </h1>
+ 
+@@ -137,7 +141,7 @@ export function TouristHomeView({
+               </a>
+               <a
+                 href="#portals"
+-                className="inline-flex h-12 items-center justify-center rounded-xl border border-white/25 bg-white/10 px-6 text-base font-semibold text-white transition-colors hover:bg-white/20"
++                className="inline-flex h-12 items-center justify-center rounded border border-white/25 bg-white/5 px-6 text-base font-semibold text-white transition-botanical hover:bg-white/15"
+               >
+                 {t.hero.portalDirectory}
+               </a>
+@@ -145,32 +149,32 @@ export function TouristHomeView({
+           </div>
+ 
+           <div className="lg:col-span-4">
+-            <div className="rounded-2xl border border-white/15 bg-white/10 p-6 backdrop-blur-xs">
+-              <p className="font-serif text-2xl font-bold text-gold-soft">
++            <div className="border-l border-white/20 pl-6">
++              <p className="font-serif text-2xl font-semibold text-gold-bright">
+                 {t.brand.tamilName}
+               </p>
+-              <p className="mt-1 text-sm font-medium text-white/90">
++              <p className="mt-1 text-sm text-white/85">
+                 {t.brand.name} · {t.brand.meaning}
+               </p>
+-              <p className="mt-4 text-xs leading-relaxed text-white/80">
++              <p className="mt-5 max-w-[46ch] text-[13px] leading-6 text-white/70">
+                 {t.hero.verifiedNote}
+               </p>
+-              <div className="mt-5 space-y-2 border-t border-white/15 pt-4 text-xs">
+-                <div className="flex items-center justify-between">
+-                  <span className="text-white/75">Supabase</span>
+-                  <span className="font-semibold text-gold-soft">
++              <dl className="mt-6 space-y-3 border-t border-white/15 pt-4">
++                <div className="flex items-baseline justify-between gap-4">
++                  <dt className="font-label text-white/55">Database</dt>
++                  <dd className="font-label text-gold-bright">
+                     {supabaseConfigured
+                       ? t.status.supabaseConnected
+                       : t.status.supabaseUnconfigured}
+-                  </span>
++                  </dd>
+                 </div>
+-                <div className="flex items-center justify-between">
+-                  <span className="text-white/75">RBAC &amp; RLS</span>
+-                  <span className="font-semibold text-white">
++                <div className="flex items-baseline justify-between gap-4">
++                  <dt className="font-label text-white/55">Access</dt>
++                  <dd className="font-label text-white/90">
+                     {t.status.rbacEnforced}
+-                  </span>
++                  </dd>
+                 </div>
+-              </div>
++              </dl>
+             </div>
+           </div>
+         </div>
+@@ -210,16 +214,16 @@ export function TouristHomeView({
+               <div>
+                 <CardHeader className="space-y-3">
+                   <div className="flex flex-wrap items-center justify-between gap-2">
+-                    <span className="text-xs font-semibold tracking-wider text-muted-foreground">
++                    <span className="font-label text-muted-foreground">
+                       {village.villageCode}
+                     </span>
+                     <VerificationBadge status={village.verificationStatus} />
+                   </div>
+                   <div>
+-                    <CardTitle className="text-2xl">
++                    <CardTitle className="font-serif text-[1.6rem] leading-tight font-semibold tracking-[-0.25px]">
+                       {localizedVillageField(village, locale, "name")}
+                     </CardTitle>
+-                    <p className="mt-1 text-xs font-medium text-terracotta-deep">
++                    <p className="mt-1.5 text-[13px] text-terracotta-deep">
+                       {village.nameTa}
+                     </p>
+                   </div>
+@@ -233,19 +237,21 @@ export function TouristHomeView({
+                     {localizedVillageField(village, locale, "heritageSummary")}
+                   </p>
+ 
+-                  <div className="space-y-1.5 rounded-xl bg-surface p-3 text-xs">
+-                    <div className="flex items-center gap-1.5 text-muted-foreground">
+-                      <MapPin className="h-3.5 w-3.5 text-terracotta" />
+-                      <span className="font-semibold text-foreground">
+-                        {t.villages.districtLabel}:
++                  <div className="space-y-2 border-y border-border py-3 text-[13px]">
++                    <div className="flex items-baseline justify-between gap-3">
++                      <span className="font-label flex items-center gap-1.5 text-muted-foreground">
++                        <MapPin className="h-3 w-3 text-terracotta" />
++                        {t.villages.districtLabel}
+                       </span>
+-                      <span>{village.district}</span>
++                      <span className="text-right text-foreground">{village.district}</span>
+                     </div>
+-                    <div className="text-muted-foreground">
+-                      <span className="font-semibold text-foreground">
+-                        {t.villages.capacityLabel}:{" "}
++                    <div className="flex items-baseline justify-between gap-3">
++                      <span className="font-label text-muted-foreground">
++                        {t.villages.capacityLabel}
++                      </span>
++                      <span className="font-label text-foreground">
++                        {village.dailyVisitorCapacity ?? t.villages.capacityPending}
+                       </span>
+-                      {village.dailyVisitorCapacity ?? t.villages.capacityPending}
+                     </div>
+                   </div>
+                 </CardContent>
+@@ -254,13 +260,10 @@ export function TouristHomeView({
+               <CardFooter>
+                 <Link
+                   href={`/villages/${village.slug}`}
+-                  className={buttonVariants({
+-                    variant: "outline",
+-                    className: "w-full justify-between",
+-                  })}
++                  className="group flex w-full items-center justify-between border-t border-border pt-3 text-sm font-semibold text-terracotta-deep transition-botanical hover:text-terracotta"
+                 >
+                   <span>{t.home.viewVillage}</span>
+-                  <ArrowRight className="h-4 w-4" />
++                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                 </Link>
+               </CardFooter>
+             </Card>
+diff --git a/package-lock.json b/package-lock.json
+index e71a401..214024b 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -12,6 +12,7 @@
+         "@fontsource/noto-sans-tamil": "^5.3.1",
+         "@fontsource/playfair-display": "^5.3.1",
+         "@fontsource/plus-jakarta-sans": "^5.3.1",
++        "@fontsource/pt-mono": "^5.3.1",
+         "@supabase/ssr": "^0.12.7",
+         "@supabase/supabase-js": "^2.120.0",
+         "class-variance-authority": "^0.7.1",
+@@ -465,6 +466,15 @@
+         "url": "https://github.com/sponsors/ayuhito"
+       }
+     },
++    "node_modules/@fontsource/pt-mono": {
++      "version": "5.3.1",
++      "resolved": "https://registry.npmjs.org/@fontsource/pt-mono/-/pt-mono-5.3.1.tgz",
++      "integrity": "sha512-z1NCY/2NsJGYKCge6xEdtez3GZOhQbxc+ermvVfvGCDkXsUw+c3tpMG1u49cl3FYLaQYhui+ffkhV2mVP+L4Fg==",
++      "license": "OFL-1.1",
++      "funding": {
++        "url": "https://github.com/sponsors/ayuhito"
++      }
++    },
+     "node_modules/@humanfs/core": {
+       "version": "0.19.2",
+       "resolved": "https://registry.npmjs.org/@humanfs/core/-/core-0.19.2.tgz",
+diff --git a/package.json b/package.json
+index 5867ea7..24ab341 100644
+--- a/package.json
++++ b/package.json
+@@ -16,6 +16,7 @@
+     "@fontsource/noto-sans-tamil": "^5.3.1",
+     "@fontsource/playfair-display": "^5.3.1",
+     "@fontsource/plus-jakarta-sans": "^5.3.1",
++    "@fontsource/pt-mono": "^5.3.1",
+     "@supabase/ssr": "^0.12.7",
+     "@supabase/supabase-js": "^2.120.0",
+     "class-variance-authority": "^0.7.1",
