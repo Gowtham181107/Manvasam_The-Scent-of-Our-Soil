@@ -96,7 +96,7 @@ async function FarmerRequests() {
       {others.length > 0 ? (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">{t.farmer.nav.dashboard}</CardTitle>
+            <CardTitle className="text-base">{t.farmer.requests.others}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             {others.map((booking) => (

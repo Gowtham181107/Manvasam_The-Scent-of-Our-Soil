@@ -254,6 +254,7 @@ export const enDictionary = {
       dates: "Dates",
       language: "Language support requested",
       earnings: "Your share, once confirmed",
+      others: "Your other requests",
       pending: "Awaiting your decision",
     },
     earnings: {

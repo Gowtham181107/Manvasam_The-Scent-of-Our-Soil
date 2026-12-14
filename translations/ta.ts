@@ -256,6 +256,7 @@ export const taDictionary: TranslationDictionary = {
       dates: "நாட்கள்",
       language: "மொழி உதவி கோரப்பட்டது",
       earnings: "உறுதியான பிறகு உங்கள் பங்கு",
+      others: "உங்கள் மற்ற கோரிக்கைகள்",
       pending: "உங்கள் முடிவுக்காக காத்திருக்கிறது",
     },
     earnings: {

@@ -256,6 +256,7 @@ export const hiDictionary: TranslationDictionary = {
       dates: "तारीखें",
       language: "भाषा सहायता माँगी गई",
       earnings: "पुष्टि के बाद आपका हिस्सा",
+      others: "आपके अन्य अनुरोध",
       pending: "आपके निर्णय की प्रतीक्षा",
     },
     earnings: {

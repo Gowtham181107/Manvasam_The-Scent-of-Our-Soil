@@ -1,6 +1,7 @@
 "use server";
 
 import { formText } from "@/lib/forms/form-data";
+import { getVillageBookingOptions } from "@/features/tourist/repository";
 
 import { revalidatePath } from "next/cache";
 import { requirePortalRole } from "@/lib/rbac/guards";
@@ -75,6 +76,20 @@ export async function createBookingRequestAction(
         .map((issue) => `${issue.path.join(".") || "Form"}: ${issue.message}`)
         .join(" · "),
     };
+  }
+
+  // A village with no host would store a request nobody can answer: the host's
+  // queue filters on their own id, so the visitor would be told a host had been
+  // asked while no host ever saw it. The database refuses this too; this check
+  // exists so the visitor gets a sentence instead of a constraint error.
+  if (!parsed.data.farmerId) {
+    const options = await getVillageBookingOptions(parsed.data.villageId);
+    if (options.custodians.length === 0) {
+      return {
+        error:
+          "No host in this village is accepting requests yet, so nothing was sent. Please try another village or come back later.",
+      };
+    }
   }
 
   // Selected line items arrive as repeated form fields. The visitor count is

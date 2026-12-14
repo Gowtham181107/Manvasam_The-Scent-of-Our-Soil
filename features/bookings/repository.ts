@@ -17,6 +17,7 @@ export type BookingErrorCode =
   | "capacity_blocked"
   | "capacity_invalid"
   | "capacity_unconfigured"
+  | "host_required"
   | "transition_invalid"
   | "decision_unauthorised"
   | "not_permitted"
@@ -30,6 +31,7 @@ const ERROR_CODES: Record<string, BookingErrorCode> = {
   MANVASAM_BOOKING_TRANSITION_INVALID: "transition_invalid",
   MANVASAM_BOOKING_DECISION_UNAUTHORISED: "decision_unauthorised",
   MANVASAM_CAPACITY_UNCONFIGURED: "capacity_unconfigured",
+  MANVASAM_HOST_REQUIRED: "host_required",
 };
 
 /**
