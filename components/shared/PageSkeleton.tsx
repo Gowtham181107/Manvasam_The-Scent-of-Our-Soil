@@ -17,8 +17,8 @@ export function PageSkeleton({
       <div className="on-dark bg-emerald-deep">
         <div className="editorial-shell py-10 md:py-14">
           <p className="font-label text-gold/70">{label}</p>
-          <div className="mt-5 h-9 w-2/3 max-w-lg rounded-[2px] bg-ivory-warm/12 motion-safe:animate-pulse" />
-          <div className="mt-3 h-4 w-1/2 max-w-md rounded-[2px] bg-ivory-warm/10 motion-safe:animate-pulse" />
+          <div className="skeleton-bar mt-5 h-9 w-2/3 max-w-lg rounded-[2px] motion-safe:animate-pulse" />
+          <div className="skeleton-bar mt-3 h-4 w-1/2 max-w-md rounded-[2px] motion-safe:animate-pulse" />
         </div>
       </div>
       <div className="surface-ivory">
@@ -27,7 +27,7 @@ export function PageSkeleton({
             {Array.from({ length: rows }).map((_, index) => (
               <div
                 key={index}
-                className="h-16 rounded-[2px] border border-outline/20 bg-surface motion-safe:animate-pulse"
+                className="skeleton-bar h-16 rounded-[2px] motion-safe:animate-pulse"
               />
             ))}
           </div>

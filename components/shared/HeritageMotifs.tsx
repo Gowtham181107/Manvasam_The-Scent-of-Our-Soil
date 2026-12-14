@@ -14,9 +14,11 @@ export function RidgeDivider({
   className?: string;
   tone?: "ivory" | "evergreen";
 }) {
-  const near = tone === "ivory" ? "#F6F4E9" : "#092A20";
-  const mid = tone === "ivory" ? "rgba(246,244,233,0.45)" : "rgba(9,42,32,0.45)";
-  const far = tone === "ivory" ? "rgba(246,244,233,0.18)" : "rgba(9,42,32,0.18)";
+  const near = tone === "ivory" ? "var(--background)" : "var(--emerald-deep)";
+  const mid =
+    tone === "ivory" ? "rgba(246,244,233,0.45)" : "rgba(9,42,32,0.45)";
+  const far =
+    tone === "ivory" ? "rgba(246,244,233,0.18)" : "rgba(9,42,32,0.18)";
 
   return (
     <svg

@@ -43,7 +43,7 @@ function PrimaryLinks({ items }: { items: NavItem[] }) {
             <span
               aria-hidden="true"
               className={cn(
-                "absolute inset-x-3 -bottom-0.5 h-px origin-left bg-gold-bright transition-transform duration-300",
+                "absolute inset-x-3 -bottom-1 h-[1.5px] origin-left bg-gold-bright transition-transform duration-300",
                 active ? "scale-x-100" : "scale-x-0"
               )}
             />
@@ -118,8 +118,8 @@ export function Navbar({
   ];
 
   return (
-    <header className="on-dark sticky top-0 z-50 border-b border-ivory-warm/12 bg-emerald-deep/96 text-ivory-warm backdrop-blur-md">
-      <div className="editorial-shell flex items-center justify-between gap-4 py-2.5">
+    <header className="on-dark chrome-hairline sticky top-0 z-50 border-b border-ivory-warm/12 bg-emerald-deep/96 text-ivory-warm backdrop-blur-md">
+      <div className="editorial-shell flex items-center justify-between gap-4 py-3">
         <BrandLogo compact />
 
         <Suspense fallback={<StaticLinks items={primary} />}>
@@ -187,7 +187,7 @@ export function Navbar({
               </Link>
               <Link
                 href="/register"
-                className="min-h-9 rounded-[2px] bg-terracotta-deep px-4 py-2 text-[13px] font-semibold text-ivory-cream transition-colors hover:bg-terracotta"
+                className="min-h-9 rounded-[2px] bg-terracotta-deep px-4 py-2 text-[13px] font-semibold text-ivory-cream ring-1 ring-gold-bright/25 ring-inset transition-colors hover:bg-terracotta"
               >
                 {t.nav.register}
               </Link>

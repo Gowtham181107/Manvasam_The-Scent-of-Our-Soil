@@ -2,22 +2,16 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * The editorial card: a 2px corner radius, a hairline in outline-variant and a
- * flat ivory-cream surface. Depth comes from tonal alternation, never a shadow.
+ * The editorial card: a 4px corner, a hairline in outline-variant, an ivory-cream
+ * surface and the single soft bloom. One treatment for village cards, experience
+ * cards, portal tiles and empty states — depth comes from the bloom and tonal
+ * alternation, never from stacked shadows.
  */
 export function Card({
   className,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn(
-        "rounded-[2px] border border-outline/25 bg-surface-elevated",
-        className
-      )}
-      {...props}
-    />
-  );
+  return <div className={cn("card-surface", className)} {...props} />;
 }
 
 export function CardHeader({
@@ -36,7 +30,7 @@ export function CardTitle({
   return (
     <h3
       className={cn(
-        "font-serif text-[1.15rem] leading-snug font-semibold tracking-[-0.01em] text-foreground",
+        "font-serif text-[1.2rem] leading-snug font-semibold tracking-[-0.015em] text-foreground",
         className
       )}
       {...props}

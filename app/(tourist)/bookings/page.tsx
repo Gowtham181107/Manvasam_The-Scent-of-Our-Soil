@@ -12,9 +12,8 @@ import { getServerLocale } from "@/lib/i18n/locale-cookie";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { formatLocalizedDate } from "@/lib/i18n/format";
 import { listVisibleBookings } from "@/features/bookings/repository";
-import { Eyebrow, Metric } from "@/components/shared/Editorial";
+import { Metric, PortalHeader } from "@/components/shared/Editorial";
 import { MarkerBadge } from "@/components/shared/StatusBadge";
-import { ContourWatermark } from "@/components/shared/HeritageMotifs";
 
 // Always rendered per request: a booking's money changes as the host and the
 // visitor act, and a cached page showed a visitor ₹0 after their host had priced it.
@@ -51,23 +50,18 @@ async function MyTrips() {
 
   return (
     <main className="flex-1">
-      <section className="on-dark relative overflow-hidden bg-emerald-deep text-ivory-warm">
-        <ContourWatermark className="pointer-events-none absolute -right-20 -top-24 h-[360px] w-[360px] text-gold/15" />
-        <div className="editorial-shell relative py-10 md:py-14">
-          <Eyebrow tone="ivory">{t.tourist.list.title}</Eyebrow>
-          <h1 className="mt-3 font-serif text-[2rem] leading-tight font-semibold sm:text-[2.6rem]">
-            {t.tourist.list.title}
-          </h1>
-          <p className="mt-3 max-w-[56ch] text-[13px] leading-6 text-ivory-warm/75">
-            {t.tourist.list.subtitle}
-          </p>
-          <div className="mt-6 flex gap-8 border-t border-ivory-warm/20 pt-5">
+      <PortalHeader
+        eyebrow={t.tourist.list.title}
+        title={t.tourist.list.title}
+        subtitle={t.tourist.list.subtitle}
+        metrics={
+          <>
             <Metric tone="light" value={String(mine.length).padStart(2, "0")} label={t.tourist.list.title} size="sm" />
             <Metric tone="light" value={String(open).padStart(2, "0")} label={t.tourist.detail.status} size="sm" />
             <Metric tone="light" value={String(confirmed).padStart(2, "0")} label={t.villages.verificationBadge.verified} size="sm" />
-          </div>
-        </div>
-      </section>
+          </>
+        }
+      />
 
       <section className="surface-ivory">
         <div className="editorial-shell max-w-4xl py-10">
@@ -81,10 +75,10 @@ async function MyTrips() {
           ) : (
             <ul className="divide-y divide-outline/20 border-y border-outline/20">
               {mine.map((booking) => (
-                <li key={booking.id}>
+                <li key={booking.id} className="register-row">
                   <Link
                     href={`/bookings/${booking.bookingReference}`}
-                    className="group grid gap-3 py-4 transition-colors hover:bg-surface/60 sm:grid-cols-12 sm:items-center"
+                    className="group grid gap-3 sm:grid-cols-12 sm:items-center"
                   >
                     <div className="sm:col-span-4">
                       <p className="font-mono text-[12px] tracking-[0.08em] text-foreground">
@@ -102,7 +96,7 @@ async function MyTrips() {
                       {booking.visitorCount} {t.tourist.book.visitors.toLowerCase()}
                     </div>
                     <div className="sm:col-span-2 sm:text-right">
-                      <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-terracotta-deep">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.04em] font-semibold text-terracotta-deep">
                         {t.tourist.detail.title}
                         <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1" />
                       </span>
