@@ -56,3 +56,16 @@ export function isDuplicateSubmission(
 
   return (error.message ?? "").includes(IDEMPOTENCY_INDEX);
 }
+
+/**
+ * A fresh key for a new attempt.
+ *
+ * The form's key comes from the React render position, so the same page visited
+ * twice produces the same key. If the earlier request under that key was
+ * cancelled, the new submission is a new request, not a retry — it needs its own
+ * key rather than the one that belonged to the cancelled attempt.
+ */
+export function freshAttemptKey(key: string, now: number = Date.now()): string {
+  const suffix = now.toString(36).slice(-6);
+  return `${key}-a${suffix}`;
+}

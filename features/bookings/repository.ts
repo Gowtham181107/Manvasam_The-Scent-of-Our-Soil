@@ -1,6 +1,6 @@
 import "server-only";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { isDuplicateSubmission } from "@/lib/bookings/idempotency";
+import { freshAttemptKey, isDuplicateSubmission } from "@/lib/bookings/idempotency";
 import { failure, success, type DataResult } from "@/lib/data/result";
 import { buildBreakdown, stayNights } from "@/lib/bookings/capacity";
 import type { Database } from "@/types/database";
@@ -199,8 +199,17 @@ export async function createBookingRequest(
         .eq("idempotency_key", submissionKey)
         .maybeSingle();
 
-      if (existing) {
+      if (existing && existing.status !== "cancelled") {
         return success(mapBookingRow(existing));
+      }
+
+      // The key belonged to a cancelled attempt. This is a new request, not a
+      // retry, so it gets a fresh key and is created properly.
+      if (existing) {
+        return createBookingRequest({
+          ...input,
+          idempotencyKey: freshAttemptKey(submissionKey),
+        });
       }
     }
 

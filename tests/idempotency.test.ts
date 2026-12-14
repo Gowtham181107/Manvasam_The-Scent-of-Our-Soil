@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   IDEMPOTENCY_INDEX,
   UNIQUE_VIOLATION,
+  freshAttemptKey,
   idempotencyKeyFromFormId,
   isDuplicateSubmission,
 } from "../lib/bookings/idempotency";
@@ -138,4 +139,15 @@ test("a submission without a key can never be de-duplicated", () => {
 test("a missing error is not a duplicate", () => {
   assert.equal(isDuplicateSubmission(null, "bk-abc"), false);
   assert.equal(isDuplicateSubmission(undefined, "bk-abc"), false);
+});
+
+test("a fresh attempt gets a different key from the cancelled one", () => {
+  const original = idempotencyKeyFromFormId("«r0»");
+  const fresh = freshAttemptKey(original, 1_766_000_000_000);
+
+  assert.notEqual(fresh, original);
+  assert.ok(fresh.startsWith(original), "the attempt key stays traceable to the form");
+  assert.ok(fresh.length <= 64, "still inside the schema limit");
+  assert.equal(freshAttemptKey(original, 1), freshAttemptKey(original, 1), "deterministic for a given time");
+  assert.notEqual(freshAttemptKey(original, 1), freshAttemptKey(original, 2));
 });
