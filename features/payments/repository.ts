@@ -578,6 +578,14 @@ export async function markSettlementPaid(input: {
 
   if (error) return { ok: false, message: "The settlement could not be recorded." };
 
+  if (await allSettlementsPaid(current.booking_id)) {
+    await setBookingStatus({
+      bookingId: current.booking_id,
+      status: "settled",
+      allowedFrom: ["settlement_pending", "completed", "partially_paid"],
+    });
+  }
+
   await recordAudit({
     actorUserId: input.actorUserId,
     action: "settlement.marked_paid",
@@ -637,4 +645,49 @@ export async function listFinalSettlementsDue(): Promise<
         disputeOpen: booking.dispute_opened_at !== null,
       };
     });
+}
+
+/**
+ * Advances a booking's status as money moves.
+ *
+ * Server-owned: the caller is the service role, so `guard_booking_updates` does not
+ * apply, and `guard_booking_status_transitions` returns early for a service caller.
+ * The `allowedFrom` list is the guard instead — a status is only moved from a state
+ * where the move makes sense, so a late or replayed webhook cannot rewind a booking.
+ */
+type BookingStatus = Database["public"]["Enums"]["booking_status"];
+
+export async function setBookingStatus(input: {
+  bookingId: string;
+  status: Extract<BookingStatus, "payment_pending" | "partially_paid" | "settlement_pending" | "settled">;
+  allowedFrom: BookingStatus[];
+}): Promise<boolean> {
+  const admin = createSupabaseAdminClient();
+  const { data, error } = await admin
+    .from("bookings")
+    .update({
+      status: input.status as Database["public"]["Enums"]["booking_status"],
+      updated_at: new Date().toISOString(),
+    } as never)
+    .eq("id", input.bookingId)
+    .in("status", input.allowedFrom)
+    .select("id");
+
+  if (error) return false;
+  return (data ?? []).length > 0;
+}
+
+/** True once both instalments for a booking are recorded as paid. */
+export async function allSettlementsPaid(bookingId: string): Promise<boolean> {
+  const admin = createSupabaseAdminClient();
+  const { data } = await admin
+    .from("farmer_settlement_ledger")
+    .select("milestone, status")
+    .eq("booking_id", bookingId);
+
+  const rows = data ?? [];
+  const advance = rows.find((row) => row.milestone === "advance");
+  const final = rows.find((row) => row.milestone === "final");
+
+  return advance?.status === "paid" && final?.status === "paid";
 }

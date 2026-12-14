@@ -27,6 +27,7 @@ import {
   markOrderStatus,
   notifyUser,
   recordAudit,
+  setBookingStatus,
   type BookingForPayment,
   type PaymentOrderRecord,
 } from "./repository";
@@ -232,6 +233,13 @@ export async function applyVerifiedPayment(input: {
     }
   }
 
+  // The visitor has paid; the host has not been settled in full yet.
+  await setBookingStatus({
+    bookingId: booking.id,
+    status: "partially_paid",
+    allowedFrom: ["confirmed", "payment_pending"],
+  });
+
   await notifyUser({
     recipientUserId: booking.touristUserId,
     bookingId: booking.id,
@@ -328,6 +336,12 @@ export async function releaseFinalSettlement(input: {
   });
 
   if (!row) return { ok: true };
+
+  await setBookingStatus({
+    bookingId: booking.id,
+    status: "settlement_pending",
+    allowedFrom: ["completed"],
+  });
 
   if (booking.farmerUserId) {
     await notifyUser({

@@ -8,7 +8,12 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formText } from "@/lib/forms/form-data";
 import { getPaymentProvider } from "@/lib/payments/provider";
 import { signSandboxPayload } from "@/lib/payments/providers/sandbox";
-import { findOrderByProviderOrderId, getBookingForPayment, markSettlementPaid } from "./repository";
+import {
+  findOrderByProviderOrderId,
+  getBookingForPayment,
+  markSettlementPaid,
+  setBookingStatus,
+} from "./repository";
 import { applyVerifiedPayment, createPaymentOrder, releaseFinalSettlement } from "./service";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -83,6 +88,14 @@ export async function confirmPriceAction(
     }
     return { error: "The price could not be saved." };
   }
+
+  // The price is now known, so the booking is awaiting payment. Server-owned: the
+  // update runs with the service role, which the status guard permits.
+  await setBookingStatus({
+    bookingId,
+    status: "payment_pending",
+    allowedFrom: ["confirmed"],
+  });
 
   revalidatePath("/farmer/requests");
   revalidatePath(`/bookings/${booking.reference}`);
