@@ -186,6 +186,60 @@ export function SectionHeading({
   );
 }
 
+/**
+ * A metric card — the figure tile every portal uses.
+ *
+ * Label in tracked mono, the figure in PT Mono, one line of context under it.
+ * Used for the count rows on the landing page and the staff dashboards, so a
+ * figure reads the same wherever it appears.
+ */
+export function MetricCard({
+  label,
+  value,
+  note,
+  tone = "dark",
+  className,
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  note?: ReactNode;
+  tone?: "dark" | "light";
+  className?: string;
+}) {
+  const light = tone === "light";
+  return (
+    <div
+      className={cn(
+        "card-surface p-5",
+        light && "border-ivory-warm/20 bg-emerald-canopy/60 shadow-none",
+        className
+      )}
+    >
+      <p className={cn("font-label", light ? "text-ivory-warm/60" : "text-muted-foreground")}>
+        {label}
+      </p>
+      <p
+        className={cn(
+          "mt-3 font-mono text-[1.75rem] leading-8 tabular-nums",
+          light ? "text-gold-bright" : "text-foreground"
+        )}
+      >
+        {value}
+      </p>
+      {note ? (
+        <p
+          className={cn(
+            "mt-1.5 text-[11px] leading-4",
+            light ? "text-ivory-warm/55" : "text-muted-foreground"
+          )}
+        >
+          {note}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 /** A mono figure with its label — the design system's `mono-metric`. */
 export function Metric({
   value,
