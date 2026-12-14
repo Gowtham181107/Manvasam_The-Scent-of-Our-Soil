@@ -60,40 +60,49 @@ async function BookVillage({ params }: { params: Promise<{ slug: string }> }) {
   }));
 
   return (
-    <main className="editorial-shell w-full max-w-3xl flex-1 py-10">
-      <Link
-        href={`/villages/${slug}`}
-        className="inline-flex items-center gap-1.5 font-label text-muted-foreground transition-colors hover:text-terracotta-deep"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        {village.nameEn}
-      </Link>
+    <main className="flex-1">
+      <section className="on-dark relative overflow-hidden bg-emerald-deep text-ivory-warm">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+          <div className="canopy-aura absolute inset-0" />
+        </div>
+        <div className="editorial-shell relative w-full max-w-3xl pb-10 pt-6 md:pb-12">
+          <Link
+            href={`/villages/${slug}`}
+            className="inline-flex items-center gap-1.5 font-label text-ivory-warm/70 transition-colors hover:text-gold-bright"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            {village.nameEn}
+          </Link>
 
-      <div className="mb-10 mt-8 max-w-[52ch]">
-        <p className="font-label text-terracotta-deep">{village.villageCode}</p>
-        <h1 className="mt-2 font-serif text-[2rem] leading-[1.1] font-semibold tracking-[-0.6px] text-foreground sm:text-[2.6rem] sm:tracking-[-1px]">
-          {t.tourist.book.title}
-        </h1>
-        <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          {t.tourist.book.subtitle}
-        </p>
+          <div className="mt-8 max-w-[52ch]">
+            <p className="font-label text-gold/80">{village.villageCode}</p>
+            <h1 className="mt-2 font-serif text-[2rem] leading-[1.1] font-semibold tracking-[-0.6px] text-ivory-warm sm:text-[2.6rem] sm:tracking-[-1px]">
+              {t.tourist.book.title}
+            </h1>
+            <p className="mt-3 text-sm leading-6 text-ivory-warm/80">
+              {t.tourist.book.subtitle}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <div className="editorial-shell w-full max-w-3xl flex-1 py-10">
+        {hosts.length === 0 ? (
+          <Alert variant="warning" className="mb-4">
+            {t.tourist.discover.none}
+          </Alert>
+        ) : null}
+
+        <BookingRequestForm
+          villageId={village.id}
+          villageName={village.nameEn}
+          locale={locale}
+          hosts={hosts}
+          experiences={experiences}
+          stays={stays}
+          food={food}
+        />
       </div>
-
-      {hosts.length === 0 ? (
-        <Alert variant="warning" className="mb-4">
-          {t.tourist.discover.none}
-        </Alert>
-      ) : null}
-
-      <BookingRequestForm
-        villageId={village.id}
-        villageName={village.nameEn}
-        locale={locale}
-        hosts={hosts}
-        experiences={experiences}
-        stays={stays}
-        food={food}
-      />
     </main>
   );
 }
