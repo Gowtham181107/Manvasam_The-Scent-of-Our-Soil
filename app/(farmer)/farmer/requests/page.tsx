@@ -30,7 +30,18 @@ async function FarmerRequests() {
     : [];
 
   const pending = bookings.filter((booking) => booking.status === "awaiting_host_response");
-  const others = bookings.filter((booking) => booking.status !== "awaiting_host_response");
+
+  // Accepted bookings still need work from the host: a price, then a completion
+  // record. They used to fall into "other requests" with no form at all, which left
+  // no way to price a confirmed booking.
+  const actionable = bookings.filter((booking) =>
+    ["confirmed", "in_progress", "payment_pending", "partially_paid"].includes(booking.status)
+  );
+  const others = bookings.filter(
+    (booking) =>
+      booking.status !== "awaiting_host_response" &&
+      !["confirmed", "in_progress", "payment_pending", "partially_paid"].includes(booking.status)
+  );
 
   return (
     <PortalShell portalKey="farmer" user={ctx.profile}>
@@ -74,15 +85,60 @@ async function FarmerRequests() {
                 </p>
                 <HostDecisionForm bookingReference={booking.bookingReference} />
 
-                {booking.status === "confirmed" ? (
+
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {actionable.length > 0 ? (
+        <div className="mb-8 space-y-4">
+          <h3 className="border-b border-outline/25 pb-2 font-serif text-[1.2rem] font-semibold text-foreground">
+            {t.farmer.requests.confirmed}
+          </h3>
+          {actionable.map((booking) => (
+            <Card key={booking.id}>
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle className="text-base">{booking.bookingReference}</CardTitle>
+                  <Badge variant="forest">{booking.status.replace(/_/g, " ")}</Badge>
+                </div>
+              </CardHeader>
+              <CardContent className="text-sm">
+                <p className="text-muted-foreground">
+                  {formatLocalizedDate(booking.arrivalDate, locale)} ·{" "}
+                  {booking.visitorCount} {t.farmer.requests.visitors}
+                </p>
+                <p className="mt-2">
+                  <span className="font-semibold text-foreground">{t.farmer.requests.earnings}:</span>{" "}
+                  {formatLocalizedCurrencyINR(booking.farmerAllocationInr, locale)}
+                </p>
+
+                {booking.totalAmountInr === 0 ? (
                   <div className="mt-4 border-t border-outline/20 pt-4">
+                    <p className="mb-2 text-[12px] leading-5 text-muted-foreground">
+                      {t.farmer.requests.priceHint}
+                    </p>
                     <ConfirmPriceForm
                       bookingId={booking.id}
                       totalAmountInr={booking.totalAmountInr}
                       farmerAllocationInr={booking.farmerAllocationInr}
                     />
                   </div>
-                ) : null}
+                ) : (
+                  <div className="mt-4 border-t border-outline/20 pt-4">
+                    <p className="text-[12px] leading-5 text-muted-foreground">
+                      {t.farmer.requests.priceSet}:{" "}
+                      {formatLocalizedCurrencyINR(booking.totalAmountInr, locale)}
+                    </p>
+                    <ConfirmPriceForm
+                      bookingId={booking.id}
+                      totalAmountInr={booking.totalAmountInr}
+                      farmerAllocationInr={booking.farmerAllocationInr}
+                    />
+                  </div>
+                )}
 
                 {booking.status === "confirmed" || booking.status === "in_progress" ? (
                   <MarkVisitCompletedForm bookingId={booking.id} />
@@ -91,7 +147,7 @@ async function FarmerRequests() {
             </Card>
           ))}
         </div>
-      )}
+      ) : null}
 
       {others.length > 0 ? (
         <Card>
