@@ -805,6 +805,10 @@ export interface Database {
           during_visit_pct: number;
           after_visit_pct: number;
           platform_fee_pct: number;
+          tourist_payment_mode: Database["public"]["Enums"]["tourist_payment_mode"];
+          farmer_advance_pct: number;
+          farmer_final_pct: number;
+          dispute_window_hours: number;
           is_active: boolean;
           notes: string | null;
           updated_by: string | null;
@@ -818,6 +822,10 @@ export interface Database {
           during_visit_pct?: number;
           after_visit_pct?: number;
           platform_fee_pct?: number;
+          tourist_payment_mode?: Database["public"]["Enums"]["tourist_payment_mode"];
+          farmer_advance_pct?: number;
+          farmer_final_pct?: number;
+          dispute_window_hours?: number;
           is_active?: boolean;
           notes?: string | null;
           updated_by?: string | null;
@@ -827,6 +835,10 @@ export interface Database {
           during_visit_pct?: number;
           after_visit_pct?: number;
           platform_fee_pct?: number;
+          tourist_payment_mode?: Database["public"]["Enums"]["tourist_payment_mode"];
+          farmer_advance_pct?: number;
+          farmer_final_pct?: number;
+          dispute_window_hours?: number;
           is_active?: boolean;
           notes?: string | null;
           updated_by?: string | null;
@@ -1066,6 +1078,139 @@ export interface Database {
           notes?: string | null;
         };
         Update: never;
+        Relationships: [];
+      };
+      payment_orders: {
+        Row: {
+          id: string;
+          booking_id: string;
+          order_reference: string;
+          provider: string;
+          provider_order_id: string | null;
+          amount_minor: number;
+          currency: string;
+          status: Database["public"]["Enums"]["payment_order_status"];
+          idempotency_key: string;
+          expires_at: string | null;
+          paid_at: string | null;
+          verified_at: string | null;
+          verification_source: string | null;
+          provider_payment_id: string | null;
+          failure_reason: string | null;
+          metadata: Json;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          order_reference: string;
+          provider: string;
+          provider_order_id?: string | null;
+          amount_minor: number;
+          currency?: string;
+          status?: Database["public"]["Enums"]["payment_order_status"];
+          idempotency_key: string;
+          expires_at?: string | null;
+          paid_at?: string | null;
+          verified_at?: string | null;
+          verification_source?: string | null;
+          provider_payment_id?: string | null;
+          failure_reason?: string | null;
+          metadata?: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          status?: Database["public"]["Enums"]["payment_order_status"];
+          provider_order_id?: string | null;
+          provider_payment_id?: string | null;
+          paid_at?: string | null;
+          verified_at?: string | null;
+          verification_source?: string | null;
+          failure_reason?: string | null;
+          metadata?: Json;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      farmer_settlement_ledger: {
+        Row: {
+          id: string;
+          booking_id: string;
+          farmer_id: string;
+          payment_order_id: string | null;
+          milestone: Database["public"]["Enums"]["settlement_milestone"];
+          amount_minor: number;
+          currency: string;
+          status: Database["public"]["Enums"]["settlement_ledger_status"];
+          provider_reference: string | null;
+          idempotency_key: string;
+          eligible_at: string;
+          paid_at: string | null;
+          failed_reason: string | null;
+          metadata: Json;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          booking_id: string;
+          farmer_id: string;
+          payment_order_id?: string | null;
+          milestone: Database["public"]["Enums"]["settlement_milestone"];
+          amount_minor: number;
+          currency?: string;
+          status?: Database["public"]["Enums"]["settlement_ledger_status"];
+          provider_reference?: string | null;
+          idempotency_key: string;
+          eligible_at?: string;
+          paid_at?: string | null;
+          failed_reason?: string | null;
+          metadata?: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          status?: Database["public"]["Enums"]["settlement_ledger_status"];
+          provider_reference?: string | null;
+          paid_at?: string | null;
+          failed_reason?: string | null;
+          metadata?: Json;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      payment_webhook_events: {
+        Row: {
+          id: string;
+          provider: string;
+          provider_event_id: string;
+          event_type: string;
+          signature_verified: boolean;
+          payload: Json;
+          processed_at: string | null;
+          outcome: string | null;
+          error: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          provider: string;
+          provider_event_id: string;
+          event_type: string;
+          signature_verified?: boolean;
+          payload: Json;
+          processed_at?: string | null;
+          outcome?: string | null;
+          error?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          processed_at?: string | null;
+          outcome?: string | null;
+          error?: string | null;
+        };
         Relationships: [];
       };
       payments: {
@@ -1390,6 +1535,16 @@ export interface Database {
       };
     };
     Functions: {
+      confirm_booking_price: {
+        Args: {
+          p_booking_id: string;
+          p_actor_user_id: string;
+          p_total_inr: number;
+          p_farmer_allocation_inr: number;
+          p_note?: string | null;
+        };
+        Returns: number;
+      };
       assert_village_capacity_configured: {
         Args: { p_village_id: string };
         Returns: undefined;
@@ -1457,6 +1612,11 @@ export interface Database {
       // revoked from PUBLIC and it is called only by the booking insert guard.
     };
     Enums: {
+      payment_order_status: "created" | "pending" | "paid" | "failed" | "expired" | "cancelled";
+      settlement_milestone: "advance" | "final";
+      settlement_ledger_status: "eligible" | "queued" | "processing" | "paid" | "failed" | "reversed" | "on_hold";
+      tourist_payment_mode: "full_after_approval" | "milestones";
+
       app_role: AppRole;
       account_status: AccountStatus;
       verification_status: VerificationStatus;

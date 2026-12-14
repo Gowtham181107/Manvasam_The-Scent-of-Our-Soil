@@ -12,6 +12,7 @@ import { getServerLocale } from "@/lib/i18n/locale-cookie";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { formatLocalizedCurrencyINR, formatLocalizedDate } from "@/lib/i18n/format";
 import { HostDecisionForm } from "@/features/bookings/HostDecisionForm";
+import { ConfirmPriceForm } from "@/features/payments/PaymentForms";
 import { getFarmerWorkspace, listIncomingRequests } from "@/features/farmers/repository";
 
 async function FarmerRequests() {
@@ -72,6 +73,16 @@ async function FarmerRequests() {
                   )}
                 </p>
                 <HostDecisionForm bookingReference={booking.bookingReference} />
+
+                {booking.status === "confirmed" ? (
+                  <div className="mt-4 border-t border-outline/20 pt-4">
+                    <ConfirmPriceForm
+                      bookingId={booking.id}
+                      totalAmountInr={booking.totalAmountInr}
+                      farmerAllocationInr={booking.farmerAllocationInr}
+                    />
+                  </div>
+                ) : null}
               </CardContent>
             </Card>
           ))}

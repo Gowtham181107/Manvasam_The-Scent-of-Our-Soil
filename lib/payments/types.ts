@@ -90,12 +90,12 @@ export type ProviderName = "sandbox" | "razorpay";
  * Which provider to use. Sandbox is the default and the only one enabled until
  * live payments are separately authorised; see docs/payment-operations-runbook.md.
  */
-export function resolveProviderName(env: { PAYMENT_PROVIDER?: string }): ProviderName {
+export function resolveProviderName(env: Record<string, string | undefined>): ProviderName {
   const requested = (env.PAYMENT_PROVIDER ?? "sandbox").trim().toLowerCase();
   return requested === "razorpay" ? "razorpay" : "sandbox";
 }
 
 /** Live money is off unless someone explicitly turns it on. */
-export function livePaymentsEnabled(env: { ENABLE_LIVE_PAYMENTS?: string }): boolean {
+export function livePaymentsEnabled(env: Record<string, string | undefined>): boolean {
   return (env.ENABLE_LIVE_PAYMENTS ?? "false").trim().toLowerCase() === "true";
 }

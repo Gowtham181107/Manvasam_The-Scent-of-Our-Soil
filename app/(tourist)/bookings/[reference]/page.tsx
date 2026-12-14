@@ -13,6 +13,9 @@ import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { formatLocalizedCurrencyINR, formatLocalizedDate } from "@/lib/i18n/format";
 import { buildItinerary, itineraryIsFullyVerified } from "@/lib/bookings/itinerary";
 import { buildStatusTimeline, isStoppedStatus } from "@/lib/bookings/status-machine";
+import { StartPaymentForm } from "@/features/payments/PaymentForms";
+import { findOrderForBooking } from "@/features/payments/repository";
+import { formatMinorUnits } from "@/lib/payments/money";
 import {
   getBookingDetail,
   getBookingFinancials,
@@ -49,6 +52,7 @@ async function BookingDetail({ reference }: { reference: string }) {
   }
 
   const { booking } = detail;
+  const paymentOrder = await findOrderForBooking(booking.id);
   const options = await getVillageBookingOptions(booking.villageId);
   const notifications = await listNotifications(10);
   const reviewed = await hasReviewForBooking(booking.id);
@@ -109,6 +113,36 @@ async function BookingDetail({ reference }: { reference: string }) {
         {formatLocalizedDate(booking.departureDate, locale)} · {booking.visitorCount}{" "}
         {t.tourist.book.visitors.toLowerCase()}
       </p>
+
+      {paymentOrder ? (
+        <div className="mb-6 rounded-[2px] border border-outline/25 bg-surface-elevated p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="font-label text-muted-foreground">
+                {paymentOrder.status === "paid" ? "Payment received" : "Payment due"}
+              </p>
+              <p className="mt-1 font-mono text-lg text-foreground">
+                {formatMinorUnits(paymentOrder.amountMinor)}
+              </p>
+            </div>
+            {paymentOrder.status === "paid" ? (
+              <p className="text-[11px] font-semibold text-forest">
+                Paid · {paymentOrder.reference}
+              </p>
+            ) : (
+              <StartPaymentForm bookingId={booking.id} />
+            )}
+          </div>
+        </div>
+      ) : booking.status === "confirmed" && booking.totalAmountInr > 0 ? (
+        <div className="mb-6 rounded-[2px] border border-outline/25 bg-surface-elevated p-4">
+          <p className="font-label text-muted-foreground">Payment due</p>
+          <p className="mt-1 mb-3 font-mono text-lg text-foreground">
+            {formatLocalizedCurrencyINR(booking.totalAmountInr, locale)}
+          </p>
+          <StartPaymentForm bookingId={booking.id} />
+        </div>
+      ) : null}
 
       {booking.holdExpiresAt && booking.status === "awaiting_host_response" ? (
         <p className="mb-6 text-xs text-muted-foreground">

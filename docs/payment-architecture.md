@@ -1,9 +1,10 @@
 # MANVASAM — Payment architecture
 
-**Status: increment 1 of 4 — foundation.** Schema, money rules, state machines and
-the provider contract are implemented and tested. The transactional service, the
-checkout UI, the webhook route and the three dashboards are **not built yet**; see
-§8. Live payments are disabled.
+**Status: increment 2 of 4 — foundation and workflow.** Schema, money rules, state
+machines, provider contract, the server service, the signed webhook and a sandbox
+checkout are implemented. The farmer earnings and administrator reconciliation
+screens, refunds and disputes are **not built yet**; see §8. Live payments are
+disabled.
 
 ---
 
@@ -167,3 +168,70 @@ All 107 repository tests pass; typecheck, lint and build are clean.
    refunds can be automated.
 4. **Platform fee.** Currently 8% on the seeded policy row, applied to the tourist
    total. Confirm the rate, and whether it varies per village.
+
+
+---
+
+## 10. Increment 2 — the workflow, as built
+
+### Farmer confirms the price (`202612160002_booking_price_confirmation.sql`)
+
+`confirm_booking_price(booking, actor, total, host_share, note)`:
+
+- the actor must be the assigned host, or a field/super administrator
+- only on an approved (`confirmed` / `payment_pending`), unpaid booking
+- both amounts positive, host share ≤ total
+- the platform fee is **computed by the database** as `total − host_share`
+- writes an audit row and notifies the visitor that payment is due
+- **EXECUTE granted to `service_role` only.** A SECURITY DEFINER function invoked
+  by the farmer would still carry `auth.uid()`, and `guard_booking_updates` refuses
+  every non-administrator financial write — verified by probe. So the server action
+  checks that the caller owns the booking, then calls this with the service role and
+  passes the actor explicitly.
+
+Verified in a rolled-back transaction: tourist refused, host share above total
+refused, the assigned host permitted (₹10,000 total / ₹8,500 share → ₹1,500 fee),
+one `payment.requested` notification written.
+
+### Service (`features/payments/service.ts`)
+
+- `createPaymentOrder` — authorises the visitor, reads the booking row, computes the
+  amount **from the database**, reuses a live order instead of duplicating it, asks
+  the provider for an order, records it, audits it.
+- `applyVerifiedPayment` — re-checks the guard (paid already, expired, amount
+  mismatch), marks the order paid, creates the **advance** ledger row exactly once,
+  notifies host and visitor, audits. Safe to call twice.
+- `failOrder` — records a failure without touching any settlement.
+
+The advance row is written as **`queued`**, never `paid`: the configured provider has
+no connected accounts, so a human must make the transfer. This is the honest state
+and it is labelled as such in the note.
+
+### Webhook (`POST /api/payments/webhook`)
+
+Raw body → signature check **before parsing a field** → record the event (unique
+`(provider, event_id)` makes a replay a no-op) → apply. Bad signature: `401` and
+recorded as unverified. Malformed but signed: `200` with an outcome so the provider
+stops retrying. Processing error: `500` so it retries, which is safe because the
+event row already exists.
+
+### Sandbox checkout (`/pay/sandbox/[orderId]`)
+
+`noindex`, says plainly that no money moves. The button builds the same signed
+payload a provider would send and runs it through `verifyPayment` and
+`applyVerifiedPayment` — the real verification path, not a bypass.
+
+### Entry points
+
+- farmer: `/farmer/requests` → **Confirm the price** on an approved request
+- visitor: `/bookings/[reference]` → **Pay now** once a price exists
+
+### Still missing (increment 3)
+
+- farmer earnings screen reading `farmer_settlement_ledger` (the rows exist; nothing
+  displays them yet)
+- administrator settlement queue — rows land as `queued` with no screen to mark a
+  real transfer done
+- refunds, disputes, cancellation policy
+- end-to-end browser run: needs `PAYMENT_SANDBOX_SECRET` set, both migrations
+  applied, and a signed-in visitor
