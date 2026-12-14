@@ -10,7 +10,7 @@ import { Alert } from "@/components/ui/alert";
 import { requirePortalRole } from "@/lib/rbac/guards";
 import { getServerLocale } from "@/lib/i18n/locale-cookie";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
-import { formatLocalizedDate } from "@/lib/i18n/format";
+import { formatLocalizedCurrencyINR, formatLocalizedDate } from "@/lib/i18n/format";
 import { availableAssignmentActions } from "@/lib/bookings/assignment-machine";
 import { buildItinerary } from "@/lib/bookings/itinerary";
 import { getMitraAssignment, getMitraWorkspace } from "@/features/mitra/repository";
@@ -241,6 +241,13 @@ async function AssignmentDetail({ reference }: { reference: string }) {
             <Ledger
               className="mt-2"
               rows={[
+                {
+                  label: "Your assistance fee",
+                  value:
+                    assignment.assistanceFeeInr > 0
+                      ? formatLocalizedCurrencyINR(assignment.assistanceFeeInr, locale)
+                      : "—",
+                },
                 {
                   label: t.mitra.assignments.language,
                   value: assignment.languageAssistanceRequired

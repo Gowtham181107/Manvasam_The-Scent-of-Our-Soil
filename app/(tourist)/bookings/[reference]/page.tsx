@@ -134,13 +134,26 @@ async function BookingDetail({ reference }: { reference: string }) {
             )}
           </div>
         </div>
-      ) : booking.status === "confirmed" && booking.totalAmountInr > 0 ? (
+      ) : booking.totalAmountInr > 0 &&
+        ["confirmed", "payment_pending", "partially_paid"].includes(booking.status) ? (
         <div className="mb-6 rounded-[2px] border border-outline/25 bg-surface-elevated p-4">
           <p className="font-label text-muted-foreground">Payment due</p>
-          <p className="mt-1 mb-3 font-mono text-lg text-foreground">
+          <p className="mt-1 mb-1 font-mono text-lg text-foreground">
             {formatLocalizedCurrencyINR(booking.totalAmountInr, locale)}
           </p>
-          <StartPaymentForm bookingId={booking.id} />
+          <p className="mb-3 text-[11px] leading-5 text-muted-foreground">
+            Your host accepted and the platform priced the visit. The breakdown is on
+            the payment slip.
+          </p>
+          <div className="flex flex-wrap items-center gap-4">
+            <StartPaymentForm bookingId={booking.id} />
+            <Link
+              href={`/bookings/${booking.bookingReference}/slip`}
+              className="text-[11px] font-semibold text-terracotta-deep underline decoration-gold underline-offset-4"
+            >
+              View payment slip
+            </Link>
+          </div>
         </div>
       ) : null}
 

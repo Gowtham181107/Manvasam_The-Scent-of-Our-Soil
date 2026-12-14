@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { formatMinorUnits } from "@/lib/payments/money";
 import {
   completeSandboxPaymentAction,
+  quoteBookingAction,
   confirmCompletionAction,
   confirmPriceAction,
   markSettlementPaidAction,
@@ -281,5 +282,22 @@ export function ReleaseFinalForm({
       ) : null}
       <Feedback state={state} />
     </form>
+  );
+}
+
+/** Asks the platform to price an accepted booking that has no amount yet. */
+export function QuoteBookingForm({ bookingId }: { bookingId: string }) {
+  const [state, action, pending] = useActionState(quoteBookingAction, INITIAL);
+
+  return (
+    <div className="mt-3">
+      <form action={action}>
+        <input type="hidden" name="bookingId" value={bookingId} />
+        <Button type="submit" size="sm" disabled={pending}>
+          {pending ? "Pricing…" : "Get the platform quote"}
+        </Button>
+      </form>
+      <Feedback state={state} />
+    </div>
   );
 }

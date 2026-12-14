@@ -407,11 +407,20 @@ export async function quoteBookingOnAcceptance(input: {
     return null;
   }
 
+  const mitraMinor = quote.lines
+    .filter((line) => line.key === "mitra" || line.key === "circuit")
+    .reduce((sum, line) => sum + line.amountMinor, 0);
+  const stayMinor = quote.lines
+    .filter((line) => line.key === "stay")
+    .reduce((sum, line) => sum + line.amountMinor, 0);
+
   const applied = await applyQuote({
     bookingId: input.bookingId,
     totalMinor: quote.totalMinor,
     hostPayoutMinor: quote.hostPayoutMinor,
     platformFeeMinor: quote.platformFeeMinor,
+    mitraMinor,
+    stayMinor,
     actorUserId: input.actorUserId,
   });
 

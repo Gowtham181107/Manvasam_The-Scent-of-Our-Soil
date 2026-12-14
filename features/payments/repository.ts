@@ -814,6 +814,8 @@ export async function applyQuote(input: {
   totalMinor: number;
   hostPayoutMinor: number;
   platformFeeMinor: number;
+  mitraMinor: number;
+  stayMinor: number;
   actorUserId: string | null;
 }): Promise<boolean> {
   const admin = createSupabaseAdminClient();
@@ -824,6 +826,8 @@ export async function applyQuote(input: {
       total_amount_inr: input.totalMinor / 100,
       farmer_allocation_inr: input.hostPayoutMinor / 100,
       platform_fee_inr: input.platformFeeMinor / 100,
+      mitra_allocation_inr: input.mitraMinor / 100,
+      accommodation_allocation_inr: input.stayMinor / 100,
       quotation_status: "platform_quoted",
       status: "payment_pending",
       updated_at: new Date().toISOString(),

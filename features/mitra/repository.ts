@@ -36,6 +36,8 @@ export interface MitraAssignment {
   preferredLanguage: string | null;
   languageAssistanceRequired: boolean;
   villageName: string | null;
+  /** What the platform quoted for this Mitra's assistance, from the booking. */
+  assistanceFeeInr: number;
 }
 
 export async function getMitraWorkspace(userId: string): Promise<MitraWorkspace> {
@@ -106,6 +108,7 @@ function mapAssignmentRow(
     preferredLanguage: booking?.preferredLanguage ?? null,
     languageAssistanceRequired: booking?.languageAssistanceRequired ?? false,
     villageName,
+    assistanceFeeInr: booking?.mitraAllocationInr ?? 0,
   };
 }
 

@@ -14,7 +14,7 @@ import { getServerLocale } from "@/lib/i18n/locale-cookie";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { formatLocalizedCurrencyINR, formatLocalizedDate } from "@/lib/i18n/format";
 import { HostDecisionForm } from "@/features/bookings/HostDecisionForm";
-import { MarkVisitCompletedForm } from "@/features/payments/PaymentForms";
+import { MarkVisitCompletedForm, QuoteBookingForm } from "@/features/payments/PaymentForms";
 import { getFarmerWorkspace, listIncomingRequests } from "@/features/farmers/repository";
 
 async function FarmerRequests() {
@@ -124,6 +124,9 @@ async function FarmerRequests() {
                       ? `${t.farmer.requests.priceSet}: ${formatLocalizedCurrencyINR(booking.totalAmountInr, locale)}`
                       : t.farmer.requests.priceHint}
                   </p>
+                  {booking.totalAmountInr === 0 ? (
+                    <QuoteBookingForm bookingId={booking.id} />
+                  ) : null}
                   <Link
                     href={`/bookings/${booking.bookingReference}/slip`}
                     className="mt-2 inline-block text-[11px] font-semibold text-terracotta-deep underline decoration-gold underline-offset-4"

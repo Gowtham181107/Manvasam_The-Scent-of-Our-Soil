@@ -14,7 +14,8 @@ import {
   markSettlementPaid,
   setBookingStatus,
 } from "./repository";
-import { applyVerifiedPayment, createPaymentOrder, releaseFinalSettlement } from "./service";
+import { applyVerifiedPayment, createPaymentOrder, quoteBookingOnAcceptance, releaseFinalSettlement } from "./service";
+import { formatMinorUnits } from "@/lib/payments/money";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -362,4 +363,45 @@ export async function releaseFinalSettlementAction(
   revalidatePath("/admin/payments");
   revalidatePath("/farmer/earnings");
   return { successMessage: "Final instalment queued for settlement." };
+}
+
+/**
+ * Prices an already-accepted booking.
+ *
+ * Quotes are applied when a host accepts, but a booking accepted before the rate
+ * card existed has no amount. This lets the host (or an administrator) ask for the
+ * platform quote on it, so no accepted booking is stranded without a price.
+ */
+export async function quoteBookingAction(
+  _prevState: PaymentActionState,
+  formData: FormData
+): Promise<PaymentActionState> {
+  const ctx = await requirePortalRole(["farmer", "host", ...ADMIN_ROLES], "/farmer/requests");
+  const bookingId = formText(formData, "bookingId");
+  if (!bookingId) return { error: "Missing booking." };
+
+  const booking = await getBookingForPayment(bookingId);
+  if (!booking) return { error: "That booking does not exist." };
+
+  const isAdmin = ADMIN_ROLES.some((role) => ctx.activeRoles.includes(role));
+  if (!isAdmin && booking.farmerUserId !== ctx.userId) {
+    return { error: "Only the assigned host can price this booking." };
+  }
+  if (booking.totalAmountInr > 0) {
+    return { error: "This booking is already priced." };
+  }
+
+  const quoted = await quoteBookingOnAcceptance({ bookingId, actorUserId: ctx.userId });
+  if (!quoted) {
+    return {
+      error:
+        "Nothing on this request can be priced yet. Add an experience or a stay, then try again.",
+    };
+  }
+
+  revalidatePath("/farmer/requests");
+  revalidatePath(`/bookings/${booking.reference}`);
+  return {
+    successMessage: `Quoted at ${formatMinorUnits(quoted.totalMinor)}. Your share is ${formatMinorUnits(quoted.hostPayoutMinor)}.`,
+  };
 }
