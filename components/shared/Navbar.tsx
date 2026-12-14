@@ -102,6 +102,7 @@ export function Navbar({
     { href: "/villages", label: t.nav.villages },
     { href: "/experiences", label: t.nav.experiences },
     { href: "/knowledge", label: t.nav.knowledge },
+    { href: "/travel-planner", label: "AI Travel" },
   ];
 
   const portals: NavItem[] = [
