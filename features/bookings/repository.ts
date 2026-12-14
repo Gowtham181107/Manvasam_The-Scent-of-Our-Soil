@@ -2,7 +2,8 @@ import "server-only";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { freshAttemptKey, isDuplicateSubmission } from "@/lib/bookings/idempotency";
 import { failure, success, type DataResult } from "@/lib/data/result";
-import { buildBreakdown, stayNights } from "@/lib/bookings/capacity";
+import { paymentSplit } from "@/lib/payments/split";
+import { stayNights } from "@/lib/bookings/capacity";
 import type { Database } from "@/types/database";
 import type { Booking, BookingStatus, CapacitySnapshot } from "@/types/domain";
 import type { SupportedLocale } from "@/types/i18n";
@@ -400,27 +401,26 @@ export interface BookingFinancials {
   balanced: boolean;
 }
 
-const LINE_LABELS: Record<string, string> = {
-  farmerAllocationInr: "Host / knowledge custodian",
-  accommodationAllocationInr: "Stay",
-  mitraAllocationInr: "Mitra assistance",
-  transportAllocationInr: "Local transport",
-  mealAllocationInr: "Meals",
-  platformFeeInr: "MANVASAM platform fee",
-};
 
 /** Reads the stored split and verifies it still adds up to the stored total. */
 export function getBookingFinancials(booking: Booking): BookingFinancials {
-  const breakdown = buildBreakdown(booking);
+  // One split, used by the visitor's breakdown, the host's earnings card and the
+  // slip, so no two screens can show a different fee.
+  const split = paymentSplit({
+    totalInr: booking.totalAmountInr,
+    hostInr: booking.farmerAllocationInr,
+    mitraInr: booking.mitraAllocationInr,
+    platformFeeInr: booking.platformFeeInr,
+  });
 
   return {
-    lines: breakdown.lines.map((line) => ({
+    lines: split.lines.map((line) => ({
       key: line.key,
-      label: LINE_LABELS[line.key] ?? line.key,
+      label: line.label,
       amountInr: line.amountInr,
     })),
-    totalInr: booking.totalAmountInr,
-    balanced: breakdown.balanced,
+    totalInr: split.totalInr,
+    balanced: split.balanced,
   };
 }
 

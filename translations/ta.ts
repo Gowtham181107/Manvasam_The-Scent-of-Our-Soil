@@ -334,6 +334,8 @@ export const taDictionary: TranslationDictionary = {
       timeline: "முன்னேற்றம்",
       itinerary: "பயணத் திட்டம்",
       selection: "நீங்கள் தேர்ந்தெடுத்தவை",
+      youPay: "நீங்கள் செலுத்துவது",
+      unbalanced: "இந்தப் பங்குகள் மொத்தத்துடன் பொருந்தவில்லை. பணம் செலுத்தும் முன் நிர்வாகியிடம் தெரிவிக்கவும்.",
       breakdown: "கட்டணப் பிரிவு",
       pending: "மதிப்பீடு சரிபார்ப்பில்",
       mitra: "மித்ரா உதவி",

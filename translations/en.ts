@@ -332,6 +332,8 @@ export const enDictionary = {
       timeline: "Progress",
       itinerary: "Itinerary",
       selection: "What you chose",
+      youPay: "What you pay",
+      unbalanced: "These shares do not add up to the total. Tell an administrator before paying.",
       breakdown: "Payment breakdown",
       pending: "Quote pending verification",
       mitra: "Mitra assistance",

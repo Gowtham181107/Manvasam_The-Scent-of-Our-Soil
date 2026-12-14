@@ -6,6 +6,7 @@ import { getServerLocale } from "@/lib/i18n/locale-cookie";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { formatLocalizedDate } from "@/lib/i18n/format";
 import { formatMinorUnits, toMinorUnits } from "@/lib/payments/money";
+import { paymentSplit } from "@/lib/payments/split";
 import { findOrderForBooking, getActivePolicy, listSettlementsForFarmer } from "@/features/payments/repository";
 
 export const metadata = { title: "Payment slip", robots: { index: false, follow: false } };
@@ -47,12 +48,14 @@ export default async function PaymentSlipPage({
 
   const mine = settlements.filter((row) => row.bookingId === booking.id);
 
-  const totalMinor = toMinorUnits(booking.totalAmountInr.toFixed(2));
-  const hostMinor = toMinorUnits(booking.farmerAllocationInr.toFixed(2));
-  // Read the stored fee. Deriving it as total minus host share counted the Mitra
-  // fee as platform income, which it is not.
-  const feeMinor = toMinorUnits(booking.platformFeeInr.toFixed(2));
-  const mitraMinor = toMinorUnits(booking.mitraAllocationInr.toFixed(2));
+  const split = paymentSplit({
+    totalInr: booking.totalAmountInr,
+    hostInr: booking.farmerAllocationInr,
+    mitraInr: booking.mitraAllocationInr,
+    platformFeeInr: booking.platformFeeInr,
+  });
+  const totalMinor = toMinorUnits(split.totalInr.toFixed(2));
+  const hostMinor = toMinorUnits(split.hostInr.toFixed(2));
 
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-6 py-10 print:max-w-none print:px-0">
@@ -84,16 +87,27 @@ export default async function PaymentSlipPage({
         <h2 className="font-serif text-[1.1rem] font-semibold text-foreground">
           {t.farmer.requests.priceSet}
         </h2>
-        <dl className="mt-3 space-y-2 text-sm">
-          <Row label="Total the visitor pays" value={formatMinorUnits(totalMinor)} />
-          <Row label="Platform fee" value={formatMinorUnits(feeMinor)} />
-          {mitraMinor > 0 ? (
-            <Row label="Mitra assistance (paid to the Mitra)" value={formatMinorUnits(mitraMinor)} />
-          ) : null}
-          <Row label="Host share" value={formatMinorUnits(hostMinor)} strong />
-          <Row label="Advance (on payment)" value={formatMinorUnits(Math.round(hostMinor / 2))} />
-          <Row label="Final (after the visit)" value={formatMinorUnits(hostMinor - Math.round(hostMinor / 2))} />
+        <dl className="mt-3 space-y-3 text-sm">
+          <Row label="Total the visitor pays" value={formatMinorUnits(totalMinor)} strong />
+          {split.lines.map((line) => (
+            <div key={line.key}>
+              <Row label={line.label} value={formatMinorUnits(toMinorUnits(line.amountInr.toFixed(2)))} />
+              <p className="mt-0.5 text-[10px] leading-4 text-muted-foreground">{line.note}</p>
+            </div>
+          ))}
+          <div className="border-t border-outline/30 pt-2">
+            <Row label="Host advance (on payment)" value={formatMinorUnits(Math.round(hostMinor / 2))} />
+            <Row
+              label="Host final (after the visit)"
+              value={formatMinorUnits(hostMinor - Math.round(hostMinor / 2))}
+            />
+          </div>
         </dl>
+        {split.balanced ? null : (
+          <p className="mt-2 text-[11px] font-semibold text-terracotta-deep">
+            These shares do not add up to the total: {formatMinorUnits(toMinorUnits(split.differenceInr.toFixed(2)))} is unaccounted for. Tell an administrator.
+          </p>
+        )}
         <p className="mt-3 text-[11px] leading-5 text-muted-foreground">
           The split follows the active policy: {policy.farmerAdvancePct}% advance,{" "}
           {policy.farmerFinalPct}% final. Amounts are in rupees.

@@ -277,7 +277,11 @@ async function BookingDetail({ reference }: { reference: string }) {
             <CardTitle className="text-base">{t.tourist.detail.breakdown}</CardTitle>
           </CardHeader>
           <CardContent className="text-sm">
-            <ul className="space-y-1">
+            <p className="mb-2 flex justify-between gap-4 font-semibold">
+              <span>{t.tourist.detail.youPay}</span>
+              <span>{formatLocalizedCurrencyINR(financials.totalInr, locale)}</span>
+            </p>
+            <ul className="space-y-2 border-t border-border pt-2">
               {financials.lines.map((line) => (
                 <li key={line.key} className="flex justify-between gap-4">
                   <span className="text-muted-foreground">{line.label}</span>
@@ -287,10 +291,11 @@ async function BookingDetail({ reference }: { reference: string }) {
                 </li>
               ))}
             </ul>
-            <p className="mt-3 flex justify-between gap-4 border-t border-border pt-2 font-semibold">
-              <span>{t.farmer.earnings.total}</span>
-              <span>{formatLocalizedCurrencyINR(financials.totalInr, locale)}</span>
-            </p>
+            {financials.balanced ? null : (
+              <p className="mt-2 text-[11px] font-semibold text-terracotta-deep">
+                {t.tourist.detail.unbalanced}
+              </p>
+            )}
             <p className="mt-2 text-xs text-muted-foreground">{t.tourist.detail.pending}</p>
             <Alert variant="info" className="mt-3">
               {t.tourist.detail.sandboxNote}

@@ -334,6 +334,8 @@ export const hiDictionary: TranslationDictionary = {
       timeline: "प्रगति",
       itinerary: "यात्रा क्रम",
       selection: "आपने क्या चुना",
+      youPay: "आप क्या भुगतान करते हैं",
+      unbalanced: "ये हिस्से कुल राशि से मेल नहीं खाते। भुगतान से पहले प्रशासक को बताएँ।",
       breakdown: "भुगतान विवरण",
       pending: "कोटेशन सत्यापन लंबित",
       mitra: "मित्र सहायता",
