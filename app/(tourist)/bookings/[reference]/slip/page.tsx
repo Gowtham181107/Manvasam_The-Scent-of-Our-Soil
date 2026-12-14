@@ -49,7 +49,10 @@ export default async function PaymentSlipPage({
 
   const totalMinor = toMinorUnits(booking.totalAmountInr.toFixed(2));
   const hostMinor = toMinorUnits(booking.farmerAllocationInr.toFixed(2));
-  const feeMinor = totalMinor - hostMinor;
+  // Read the stored fee. Deriving it as total minus host share counted the Mitra
+  // fee as platform income, which it is not.
+  const feeMinor = toMinorUnits(booking.platformFeeInr.toFixed(2));
+  const mitraMinor = toMinorUnits(booking.mitraAllocationInr.toFixed(2));
 
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-6 py-10 print:max-w-none print:px-0">
@@ -84,6 +87,9 @@ export default async function PaymentSlipPage({
         <dl className="mt-3 space-y-2 text-sm">
           <Row label="Total the visitor pays" value={formatMinorUnits(totalMinor)} />
           <Row label="Platform fee" value={formatMinorUnits(feeMinor)} />
+          {mitraMinor > 0 ? (
+            <Row label="Mitra assistance (paid to the Mitra)" value={formatMinorUnits(mitraMinor)} />
+          ) : null}
           <Row label="Host share" value={formatMinorUnits(hostMinor)} strong />
           <Row label="Advance (on payment)" value={formatMinorUnits(Math.round(hostMinor / 2))} />
           <Row label="Final (after the visit)" value={formatMinorUnits(hostMinor - Math.round(hostMinor / 2))} />
@@ -148,7 +154,7 @@ async function findBookingByReference(reference: string) {
 
   const { data } = await supabase
     .from("bookings")
-    .select("id, booking_reference, status, tourist_user_id, farmer_id, arrival_date, departure_date, visitor_count, total_amount_inr, farmer_allocation_inr, villages(name_en)")
+    .select("id, booking_reference, status, tourist_user_id, farmer_id, arrival_date, departure_date, visitor_count, total_amount_inr, farmer_allocation_inr, platform_fee_inr, mitra_allocation_inr, villages(name_en)")
     .eq("booking_reference", reference)
     .maybeSingle();
 
@@ -177,6 +183,8 @@ async function findBookingByReference(reference: string) {
     visitorCount: data.visitor_count,
     totalAmountInr: Number(data.total_amount_inr),
     farmerAllocationInr: Number(data.farmer_allocation_inr),
+    platformFeeInr: Number(data.platform_fee_inr),
+    mitraAllocationInr: Number(data.mitra_allocation_inr),
     villageNameEn: village?.name_en ?? "",
   };
 }

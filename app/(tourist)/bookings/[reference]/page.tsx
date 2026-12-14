@@ -1,3 +1,5 @@
+export const dynamic = "force-dynamic";
+
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
 import { Suspense } from "react";

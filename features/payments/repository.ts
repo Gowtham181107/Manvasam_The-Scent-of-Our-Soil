@@ -845,8 +845,12 @@ export async function applyQuote(input: {
       total_amount_inr: input.totalMinor / 100,
       farmer_allocation_inr: input.hostPayoutMinor / 100,
       platform_fee_inr: input.platformFeeMinor / 100,
+      // The Mitra's fee is paid to the Mitra, outside the host's share, so it is
+      // recorded separately. The stay is NOT recorded as a separate allocation:
+      // it is already part of the host payout, and writing both made the visible
+      // breakdown add up to more than the visitor pays.
       mitra_allocation_inr: input.mitraMinor / 100,
-      accommodation_allocation_inr: input.stayMinor / 100,
+      accommodation_allocation_inr: 0,
       quotation_status: "platform_quoted",
       status: "payment_pending",
       updated_at: new Date().toISOString(),

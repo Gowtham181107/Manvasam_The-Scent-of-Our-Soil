@@ -16,6 +16,10 @@ import { Eyebrow, Metric } from "@/components/shared/Editorial";
 import { MarkerBadge } from "@/components/shared/StatusBadge";
 import { ContourWatermark } from "@/components/shared/HeritageMotifs";
 
+// Always rendered per request: a booking's money changes as the host and the
+// visitor act, and a cached page showed a visitor ₹0 after their host had priced it.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = { title: "My trips" };
 
 const OPEN_STATES = [
