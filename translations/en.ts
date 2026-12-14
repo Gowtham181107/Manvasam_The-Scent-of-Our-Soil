@@ -257,6 +257,7 @@ export const enDictionary = {
       confirmed: "Confirmed bookings",
       priceHint: "Set the total the visitor pays and your own share. The visitor can pay as soon as you do.",
       priceSet: "Your confirmed price",
+      slip: "Download the payment slip",
       others: "Your other requests",
       pending: "Awaiting your decision",
     },

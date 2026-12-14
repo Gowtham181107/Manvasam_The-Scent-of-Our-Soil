@@ -691,3 +691,160 @@ export async function allSettlementsPaid(bookingId: string): Promise<boolean> {
 
   return advance?.status === "paid" && final?.status === "paid";
 }
+
+export interface RateCardRow {
+  code: string;
+  label: string;
+  unit: "per_participant" | "per_night" | "per_visitor_day" | "per_booking";
+  amountInr: number;
+}
+
+/** The published rate card. Public data; RLS allows any reader. */
+export async function loadRateCard(): Promise<RateCardRow[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data } = await supabase
+    .from("platform_rate_card")
+    .select("code, label, unit, amount_inr")
+    .eq("is_active", true);
+
+  return (data ?? []).map((row) => ({
+    code: row.code,
+    label: row.label,
+    unit: row.unit,
+    amountInr: Number(row.amount_inr),
+  }));
+}
+
+export interface QuoteInputs {
+  visitors: number;
+  nights: number;
+  experiences: Array<{ participants: number; cataloguePriceInr: number | null }>;
+  stay: { type: "homestay" | "farm_stay" | "hotel" | "guesthouse"; cataloguePriceInr: number | null } | null;
+  mealDays: number;
+  circuit: { cataloguePriceInr: number | null } | null;
+  mitraRequired: boolean;
+}
+
+/** Everything a quote needs, read from the booking itself. */
+export async function loadQuoteInputs(bookingId: string): Promise<QuoteInputs | null> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return null;
+
+  const { data: booking } = await supabase
+    .from("bookings")
+    .select("id, visitor_count, arrival_date, departure_date, accommodation_id, micro_circuit_id, language_assistance_required")
+    .eq("id", bookingId)
+    .maybeSingle();
+
+  if (!booking) return null;
+
+  const nights = Math.max(
+    1,
+    Math.round(
+      (new Date(booking.departure_date).getTime() - new Date(booking.arrival_date).getTime()) /
+        86_400_000
+    )
+  );
+
+  const [{ data: experiences }, { data: meals }, { data: stay }, { data: circuit }] =
+    await Promise.all([
+      supabase
+        .from("booking_experiences")
+        .select("participant_count, unit_price_inr")
+        .eq("booking_id", bookingId),
+      supabase.from("booking_food_selections").select("meal_count").eq("booking_id", bookingId),
+      booking.accommodation_id
+        ? supabase
+            .from("accommodations")
+            .select("accommodation_type, nightly_rate_inr, is_price_verified")
+            .eq("id", booking.accommodation_id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+      booking.micro_circuit_id
+        ? supabase
+            .from("micro_circuits")
+            .select("additional_price_inr, is_price_verified")
+            .eq("id", booking.micro_circuit_id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
+
+  const mealCount = (meals ?? []).reduce((sum, row) => sum + (row.meal_count ?? 1), 0);
+
+  return {
+    visitors: booking.visitor_count,
+    nights,
+    experiences: (experiences ?? []).map((row) => ({
+      participants: row.participant_count,
+      cataloguePriceInr: row.unit_price_inr && row.unit_price_inr > 0 ? Number(row.unit_price_inr) : null,
+    })),
+    stay: stay
+      ? {
+          type: stay.accommodation_type as "homestay" | "farm_stay" | "hotel" | "guesthouse",
+          cataloguePriceInr:
+            stay.is_price_verified && stay.nightly_rate_inr && stay.nightly_rate_inr > 0
+              ? Number(stay.nightly_rate_inr)
+              : null,
+        }
+      : null,
+    mealDays: mealCount > 0 ? nights : 0,
+    circuit: circuit
+      ? {
+          cataloguePriceInr:
+            circuit.is_price_verified && circuit.additional_price_inr && circuit.additional_price_inr > 0
+              ? Number(circuit.additional_price_inr)
+              : null,
+        }
+      : null,
+    mitraRequired: booking.language_assistance_required,
+  };
+}
+
+/**
+ * Writes the platform quote onto the booking.
+ *
+ * Server-owned financial fields, so this runs with the service role. The status
+ * moves to payment_pending in the same call, which is what makes the visitor see an
+ * amount and a Pay button at the moment the host accepts.
+ */
+export async function applyQuote(input: {
+  bookingId: string;
+  totalMinor: number;
+  hostPayoutMinor: number;
+  platformFeeMinor: number;
+  actorUserId: string | null;
+}): Promise<boolean> {
+  const admin = createSupabaseAdminClient();
+
+  const { data, error } = await admin
+    .from("bookings")
+    .update({
+      total_amount_inr: input.totalMinor / 100,
+      farmer_allocation_inr: input.hostPayoutMinor / 100,
+      platform_fee_inr: input.platformFeeMinor / 100,
+      quotation_status: "platform_quoted",
+      status: "payment_pending",
+      updated_at: new Date().toISOString(),
+    } as never)
+    .eq("id", input.bookingId)
+    .in("status", ["confirmed", "awaiting_mitra_assignment"])
+    .select("id");
+
+  if (error) return false;
+
+  await recordAudit({
+    actorUserId: input.actorUserId,
+    action: "booking.quoted",
+    entityType: "booking",
+    entityId: input.bookingId,
+    metadata: {
+      total_minor: input.totalMinor,
+      host_payout_minor: input.hostPayoutMinor,
+      platform_fee_minor: input.platformFeeMinor,
+    },
+  });
+
+  return (data ?? []).length > 0;
+}

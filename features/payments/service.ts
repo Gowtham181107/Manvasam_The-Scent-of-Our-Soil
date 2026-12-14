@@ -2,7 +2,8 @@ import "server-only";
 
 import { getPaymentProvider } from "@/lib/payments/provider";
 import { buildPaymentBreakdown, type PaymentBreakdown } from "@/lib/payments/policy";
-import { toMinorUnits } from "@/lib/payments/money";
+import { formatMinorUnits, toMinorUnits } from "@/lib/payments/money";
+import { computeQuote } from "@/lib/payments/quote";
 import {
   paymentOrderKey,
   orderReference,
@@ -18,8 +19,11 @@ import {
 } from "@/lib/payments/state-machine";
 import {
   findOrderForBooking,
+  applyQuote,
   findSettlement,
   getActivePolicy,
+  loadQuoteInputs,
+  loadRateCard,
   getBookingForPayment,
   insertOrder,
   insertSettlement,
@@ -367,4 +371,71 @@ export async function releaseFinalSettlement(input: {
   });
 
   return { ok: true };
+}
+
+/**
+ * Quotes a booking the moment a host accepts it.
+ *
+ * The visitor should not have to wait for the host to type figures: the platform
+ * prices the request from the published rate card, writes the amounts, moves the
+ * booking to payment_pending and tells the visitor what it costs.
+ *
+ * Returns the quote so the caller can report it, or null when the request has
+ * nothing to price (no experience, no stay).
+ */
+export async function quoteBookingOnAcceptance(input: {
+  bookingId: string;
+  actorUserId: string | null;
+}): Promise<{ totalMinor: number; hostPayoutMinor: number } | null> {
+  const booking = await getBookingForPayment(input.bookingId);
+  if (!booking) return null;
+
+  const [inputs, rates, policy] = await Promise.all([
+    loadQuoteInputs(input.bookingId),
+    loadRateCard(),
+    getActivePolicy(),
+  ]);
+
+  if (!inputs || rates.length === 0) return null;
+
+  let quote;
+  try {
+    quote = computeQuote({ ...inputs, rates, platformFeePct: policy.platformFeePct });
+  } catch {
+    // Nothing to price: leave the booking confirmed and let an administrator or the
+    // host add a catalogue item. Never invent an amount.
+    return null;
+  }
+
+  const applied = await applyQuote({
+    bookingId: input.bookingId,
+    totalMinor: quote.totalMinor,
+    hostPayoutMinor: quote.hostPayoutMinor,
+    platformFeeMinor: quote.platformFeeMinor,
+    actorUserId: input.actorUserId,
+  });
+
+  if (!applied) return null;
+
+  await notifyUser({
+    recipientUserId: booking.touristUserId,
+    bookingId: booking.id,
+    eventType: "payment.requested",
+    title: "Your host has accepted, and the price is ready",
+    body: `Booking ${booking.reference} is priced at ${formatMinorUnits(quote.totalMinor)}. Pay to confirm your visit.`,
+    actionUrl: `/bookings/${booking.reference}`,
+  });
+
+  if (booking.farmerUserId) {
+    await notifyUser({
+      recipientUserId: booking.farmerUserId,
+      bookingId: booking.id,
+      eventType: "booking.quoted",
+      title: "Booking accepted and priced",
+      body: `Booking ${booking.reference}: your share is ${formatMinorUnits(quote.hostPayoutMinor)}, paid half on payment and half after the visit.`,
+      actionUrl: "/farmer/earnings",
+    });
+  }
+
+  return { totalMinor: quote.totalMinor, hostPayoutMinor: quote.hostPayoutMinor };
 }

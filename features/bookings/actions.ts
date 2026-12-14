@@ -2,6 +2,8 @@
 
 import { formText } from "@/lib/forms/form-data";
 import { getVillageBookingOptions } from "@/features/tourist/repository";
+import { quoteBookingOnAcceptance } from "@/features/payments/service";
+import { formatMinorUnits } from "@/lib/payments/money";
 
 import { revalidatePath } from "next/cache";
 import { requirePortalRole } from "@/lib/rbac/guards";
@@ -160,13 +162,25 @@ export async function hostDecisionAction(
     return { error: result.error };
   }
 
+  // Accepting prices the request from the published rate card, so the visitor sees
+  // an amount immediately instead of waiting for the host to type figures.
+  let quoted: { totalMinor: number; hostPayoutMinor: number } | null = null;
+  if (parsed.data.decision === "accepted") {
+    quoted = await quoteBookingOnAcceptance({
+      bookingId: result.data.id,
+      actorUserId: ctx.userId,
+    });
+  }
+
   revalidatePath("/farmer");
   revalidatePath("/farmer/requests");
   revalidatePath("/bookings");
   return {
     successMessage:
       parsed.data.decision === "accepted"
-        ? `Request ${parsed.data.bookingReference} accepted.`
+        ? quoted
+          ? `Request ${parsed.data.bookingReference} accepted and priced at ${formatMinorUnits(quoted.totalMinor)}. Your share is ${formatMinorUnits(quoted.hostPayoutMinor)}.`
+          : `Request ${parsed.data.bookingReference} accepted. It has nothing to price yet, so the visitor cannot pay until an experience or stay is added.`
         : `Request ${parsed.data.bookingReference} declined and released.`,
   };
 }

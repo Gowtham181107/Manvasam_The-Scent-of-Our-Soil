@@ -1,5 +1,7 @@
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 
+import Link from "next/link";
+
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { PortalShell } from "@/components/shared/PortalShell";
@@ -12,7 +14,7 @@ import { getServerLocale } from "@/lib/i18n/locale-cookie";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { formatLocalizedCurrencyINR, formatLocalizedDate } from "@/lib/i18n/format";
 import { HostDecisionForm } from "@/features/bookings/HostDecisionForm";
-import { ConfirmPriceForm, MarkVisitCompletedForm } from "@/features/payments/PaymentForms";
+import { MarkVisitCompletedForm } from "@/features/payments/PaymentForms";
 import { getFarmerWorkspace, listIncomingRequests } from "@/features/farmers/repository";
 
 async function FarmerRequests() {
@@ -42,6 +44,7 @@ async function FarmerRequests() {
       booking.status !== "awaiting_host_response" &&
       !["confirmed", "in_progress", "payment_pending", "partially_paid"].includes(booking.status)
   );
+
 
   return (
     <PortalShell portalKey="farmer" user={ctx.profile}>
@@ -115,30 +118,19 @@ async function FarmerRequests() {
                   {formatLocalizedCurrencyINR(booking.farmerAllocationInr, locale)}
                 </p>
 
-                {booking.totalAmountInr === 0 ? (
-                  <div className="mt-4 border-t border-outline/20 pt-4">
-                    <p className="mb-2 text-[12px] leading-5 text-muted-foreground">
-                      {t.farmer.requests.priceHint}
-                    </p>
-                    <ConfirmPriceForm
-                      bookingId={booking.id}
-                      totalAmountInr={booking.totalAmountInr}
-                      farmerAllocationInr={booking.farmerAllocationInr}
-                    />
-                  </div>
-                ) : (
-                  <div className="mt-4 border-t border-outline/20 pt-4">
-                    <p className="text-[12px] leading-5 text-muted-foreground">
-                      {t.farmer.requests.priceSet}:{" "}
-                      {formatLocalizedCurrencyINR(booking.totalAmountInr, locale)}
-                    </p>
-                    <ConfirmPriceForm
-                      bookingId={booking.id}
-                      totalAmountInr={booking.totalAmountInr}
-                      farmerAllocationInr={booking.farmerAllocationInr}
-                    />
-                  </div>
-                )}
+                <div className="mt-4 border-t border-outline/20 pt-4">
+                  <p className="text-[12px] leading-5 text-muted-foreground">
+                    {booking.totalAmountInr > 0
+                      ? `${t.farmer.requests.priceSet}: ${formatLocalizedCurrencyINR(booking.totalAmountInr, locale)}`
+                      : t.farmer.requests.priceHint}
+                  </p>
+                  <Link
+                    href={`/bookings/${booking.bookingReference}/slip`}
+                    className="mt-2 inline-block text-[11px] font-semibold text-terracotta-deep underline decoration-gold underline-offset-4"
+                  >
+                    {t.farmer.requests.slip}
+                  </Link>
+                </div>
 
                 {booking.status === "confirmed" || booking.status === "in_progress" ? (
                   <MarkVisitCompletedForm bookingId={booking.id} />
@@ -167,11 +159,8 @@ async function FarmerRequests() {
                 <Badge variant={booking.status === "cancelled" ? "neutral" : "forest"}>
                   {booking.status.replace(/_/g, " ")}
                 </Badge>
-                <span className="font-semibold text-foreground">
-                  {formatLocalizedCurrencyINR(
-                    booking.farmerAllocationInr + booking.mealAllocationInr,
-                    locale
-                  )}
+                <span className="text-muted-foreground">
+                  {formatLocalizedCurrencyINR(booking.farmerAllocationInr, locale)}
                 </span>
               </div>
             ))}

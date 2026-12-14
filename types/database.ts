@@ -1084,6 +1084,40 @@ export interface Database {
         Update: never;
         Relationships: [];
       };
+      platform_rate_card: {
+        Row: {
+          id: string;
+          code: string;
+          label: string;
+          unit: "per_participant" | "per_night" | "per_visitor_day" | "per_booking";
+          amount_inr: number;
+          is_active: boolean;
+          notes: string | null;
+          updated_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          code: string;
+          label: string;
+          unit: "per_participant" | "per_night" | "per_visitor_day" | "per_booking";
+          amount_inr: number;
+          is_active?: boolean;
+          notes?: string | null;
+          updated_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount_inr?: number;
+          is_active?: boolean;
+          notes?: string | null;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       payment_orders: {
         Row: {
           id: string;
