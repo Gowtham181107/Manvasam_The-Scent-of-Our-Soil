@@ -383,12 +383,16 @@ export async function releaseFinalSettlement(input: {
  * Returns the quote so the caller can report it, or null when the request has
  * nothing to price (no experience, no stay).
  */
+export type QuoteOutcome =
+  | { ok: true; totalMinor: number; hostPayoutMinor: number }
+  | { ok: false; reason: "rate_card_missing" | "nothing_to_price" | "not_applicable" };
+
 export async function quoteBookingOnAcceptance(input: {
   bookingId: string;
   actorUserId: string | null;
-}): Promise<{ totalMinor: number; hostPayoutMinor: number } | null> {
+}): Promise<QuoteOutcome> {
   const booking = await getBookingForPayment(input.bookingId);
-  if (!booking) return null;
+  if (!booking) return { ok: false, reason: "not_applicable" };
 
   const [inputs, rates, policy] = await Promise.all([
     loadQuoteInputs(input.bookingId),
@@ -396,7 +400,11 @@ export async function quoteBookingOnAcceptance(input: {
     getActivePolicy(),
   ]);
 
-  if (!inputs || rates.length === 0) return null;
+  if (!inputs) return { ok: false, reason: "not_applicable" };
+
+  // A missing rate card is an operational fault, not a pricing decision: say so
+  // rather than leaving the booking silently unpriced.
+  if (rates.length === 0) return { ok: false, reason: "rate_card_missing" };
 
   let quote;
   try {
@@ -404,7 +412,7 @@ export async function quoteBookingOnAcceptance(input: {
   } catch {
     // Nothing to price: leave the booking confirmed and let an administrator or the
     // host add a catalogue item. Never invent an amount.
-    return null;
+    return { ok: false, reason: "nothing_to_price" };
   }
 
   const mitraMinor = quote.lines
@@ -424,7 +432,7 @@ export async function quoteBookingOnAcceptance(input: {
     actorUserId: input.actorUserId,
   });
 
-  if (!applied) return null;
+  if (!applied) return { ok: false, reason: "not_applicable" };
 
   await notifyUser({
     recipientUserId: booking.touristUserId,
@@ -446,5 +454,5 @@ export async function quoteBookingOnAcceptance(input: {
     });
   }
 
-  return { totalMinor: quote.totalMinor, hostPayoutMinor: quote.hostPayoutMinor };
+  return { ok: true, totalMinor: quote.totalMinor, hostPayoutMinor: quote.hostPayoutMinor };
 }

@@ -164,12 +164,24 @@ export async function hostDecisionAction(
 
   // Accepting prices the request from the published rate card, so the visitor sees
   // an amount immediately instead of waiting for the host to type figures.
-  let quoted: { totalMinor: number; hostPayoutMinor: number } | null = null;
+  let quoted: { ok: true; totalMinor: number; hostPayoutMinor: number } | null = null;
+  let quoteProblem: string | null = null;
+
   if (parsed.data.decision === "accepted") {
-    quoted = await quoteBookingOnAcceptance({
+    const outcome = await quoteBookingOnAcceptance({
       bookingId: result.data.id,
       actorUserId: ctx.userId,
     });
+
+    if (outcome.ok) {
+      quoted = outcome;
+    } else if (outcome.reason === "rate_card_missing") {
+      quoteProblem =
+        "This deployment has no rate card yet, so the visitor cannot be asked to pay. Apply migration 202612160005_platform_rate_card.";
+    } else if (outcome.reason === "nothing_to_price") {
+      quoteProblem =
+        "This request has nothing to price yet, so the visitor cannot pay until an experience or a stay is added.";
+    }
   }
 
   revalidatePath("/farmer");
@@ -180,7 +192,7 @@ export async function hostDecisionAction(
       parsed.data.decision === "accepted"
         ? quoted
           ? `Request ${parsed.data.bookingReference} accepted and priced at ${formatMinorUnits(quoted.totalMinor)}. Your share is ${formatMinorUnits(quoted.hostPayoutMinor)}.`
-          : `Request ${parsed.data.bookingReference} accepted. It has nothing to price yet, so the visitor cannot pay until an experience or stay is added.`
+          : `Request ${parsed.data.bookingReference} accepted, but not priced. ${quoteProblem ?? ""}`
         : `Request ${parsed.data.bookingReference} declined and released.`,
   };
 }

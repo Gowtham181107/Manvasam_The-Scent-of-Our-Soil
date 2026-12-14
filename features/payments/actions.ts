@@ -391,17 +391,20 @@ export async function quoteBookingAction(
     return { error: "This booking is already priced." };
   }
 
-  const quoted = await quoteBookingOnAcceptance({ bookingId, actorUserId: ctx.userId });
-  if (!quoted) {
+  const outcome = await quoteBookingOnAcceptance({ bookingId, actorUserId: ctx.userId });
+
+  if (!outcome.ok) {
     return {
       error:
-        "Nothing on this request can be priced yet. Add an experience or a stay, then try again.",
+        outcome.reason === "rate_card_missing"
+          ? "This deployment has no rate card yet. Apply migration 202612160005_platform_rate_card, then try again."
+          : "Nothing on this request can be priced yet. Add an experience or a stay, then try again.",
     };
   }
 
   revalidatePath("/farmer/requests");
   revalidatePath(`/bookings/${booking.reference}`);
   return {
-    successMessage: `Quoted at ${formatMinorUnits(quoted.totalMinor)}. Your share is ${formatMinorUnits(quoted.hostPayoutMinor)}.`,
+    successMessage: `Quoted at ${formatMinorUnits(outcome.totalMinor)}. Your share is ${formatMinorUnits(outcome.hostPayoutMinor)}.`,
   };
 }
