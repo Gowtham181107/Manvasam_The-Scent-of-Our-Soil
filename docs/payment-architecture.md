@@ -1,9 +1,8 @@
 # MANVASAM — Payment architecture
 
-**Status: increment 2 of 4 — foundation and workflow.** Schema, money rules, state
+**Status: increment 3 of 4 — foundation, workflow and both dashboards.** Schema, money rules, state
 machines, provider contract, the server service, the signed webhook and a sandbox
-checkout are implemented. The farmer earnings and administrator reconciliation
-screens, refunds and disputes are **not built yet**; see §8. Live payments are
+checkout are implemented. Refunds and disputes are **not built yet**; see §8. Live payments are
 disabled.
 
 ---
@@ -235,3 +234,40 @@ payload a provider would send and runs it through `verifyPayment` and
 - refunds, disputes, cancellation policy
 - end-to-end browser run: needs `PAYMENT_SANDBOX_SECRET` set, both migrations
   applied, and a signed-in visitor
+
+
+---
+
+## 11. Increment 3 — the two dashboards
+
+### Farmer earnings (`/farmer/earnings`)
+
+A new **Your instalments** section reads `farmer_settlement_ledger` through the
+farmer's own session, so RLS decides what is visible. Each row shows the booking,
+the instalment, the amount in rupees, the status and the date. The copy states what
+`queued` and `paid` mean, because the difference matters: queued means a bank
+transfer has not happened yet.
+
+### Administrator payments (`/admin/payments`)
+
+Two registers on one page:
+
+- **Settlement queue** — every ledger row in `queued`, `processing` or `failed`,
+  with a mandatory **transfer reference** field. Recording a transfer moves the row
+  to `paid`, writes the reference and an audit entry. The transition is refused if
+  the row is already paid or not payable, so a double-click cannot record two
+  payments.
+- **Tourist payments** — recent orders with amount, status, verification source and
+  date, for reconciliation.
+
+The page says plainly that the provider cannot pay a host directly, so the transfer
+is made by hand and recorded here. Nothing on this screen can mark a settlement paid
+without a reference.
+
+### Still missing (increment 4)
+
+- refunds and the cancellation policy they depend on
+- dispute handling for visit completion (the guard exists; no screen opens a dispute)
+- final-instalment eligibility: the ledger supports `final`, but nothing yet sets
+  the booking to `completed` and releases it
+- a real browser run of the whole chain

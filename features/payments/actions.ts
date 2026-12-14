@@ -8,7 +8,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formText } from "@/lib/forms/form-data";
 import { getPaymentProvider } from "@/lib/payments/provider";
 import { signSandboxPayload } from "@/lib/payments/providers/sandbox";
-import { findOrderByProviderOrderId, getBookingForPayment } from "./repository";
+import { findOrderByProviderOrderId, getBookingForPayment, markSettlementPaid } from "./repository";
 import { applyVerifiedPayment, createPaymentOrder } from "./service";
 
 /**
@@ -172,4 +172,38 @@ export async function completeSandboxPaymentAction(
   revalidatePath("/bookings");
   revalidatePath(`/bookings/${booking.reference}`);
   redirect(`/bookings/${booking.reference}?paid=1`);
+}
+
+/**
+ * Records that an administrator has transferred a farmer's instalment.
+ *
+ * The provider cannot pay a beneficiary, so this is the manual settlement step the
+ * operations runbook describes. It refuses to record a payment twice and writes an
+ * audit row naming the transfer reference.
+ */
+export async function markSettlementPaidAction(
+  _prevState: PaymentActionState,
+  formData: FormData
+): Promise<PaymentActionState> {
+  const ctx = await requirePortalRole([...ADMIN_ROLES], "/admin/payments");
+
+  const settlementId = formText(formData, "settlementId");
+  const reference = (formText(formData, "providerReference") ?? "").trim();
+
+  if (!settlementId) return { error: "Missing settlement." };
+  if (reference.length < 4) {
+    return { error: "Record the transfer reference (UTR or bank reference), at least 4 characters." };
+  }
+
+  const result = await markSettlementPaid({
+    settlementId,
+    providerReference: reference,
+    actorUserId: ctx.userId,
+  });
+
+  if (!result.ok) return { error: result.message };
+
+  revalidatePath("/admin/payments");
+  revalidatePath("/farmer/earnings");
+  return { successMessage: "Settlement recorded as paid." };
 }

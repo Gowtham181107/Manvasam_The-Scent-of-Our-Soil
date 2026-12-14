@@ -14,6 +14,8 @@ import { formatLocalizedCurrencyINR, formatLocalizedDate } from "@/lib/i18n/form
 import { summariseEarnings } from "@/lib/bookings/earnings";
 import { getBookingFinancials } from "@/features/bookings/repository";
 import { getFarmerWorkspace, listIncomingRequests } from "@/features/farmers/repository";
+import { listFarmerSettlements } from "@/features/payments/repository";
+import { formatMinorUnits } from "@/lib/payments/money";
 
 async function FarmerEarnings() {
   await connection();
@@ -29,6 +31,7 @@ async function FarmerEarnings() {
     ? await listIncomingRequests(workspace.farmerProfileId)
     : [];
   const earnings = summariseEarnings(bookings);
+  const settlements = workspace.farmerProfileId ? await listFarmerSettlements() : [];
 
   return (
     <PortalShell portalKey="farmer" user={ctx.profile}>
@@ -69,6 +72,43 @@ async function FarmerEarnings() {
           </CardContent>
         </Card>
       </div>
+
+      <section className="mt-8">
+        <h3 className="border-b border-outline/25 pb-2 font-serif text-[1.2rem] font-semibold text-foreground">
+          {t.farmer.earnings.settlementTitle}
+        </h3>
+        <p className="mt-2 max-w-[60ch] text-[12px] leading-5 text-muted-foreground">
+          {t.farmer.earnings.settlementNote}
+        </p>
+
+        {settlements.length === 0 ? (
+          <p className="mt-4 text-sm text-muted-foreground">{t.farmer.earnings.settlementEmpty}</p>
+        ) : (
+          <ul className="mt-4 divide-y divide-outline/20">
+            {settlements.map((row) => (
+              <li key={row.id} className="grid gap-2 py-3 sm:grid-cols-12 sm:items-center">
+                <p className="font-mono text-[11px] text-muted-foreground sm:col-span-3">
+                  {row.bookingReference}
+                </p>
+                <p className="text-[13px] text-foreground sm:col-span-3">
+                  {row.milestone === "advance" ? t.admin.payments.advance : t.admin.payments.final}
+                </p>
+                <p className="font-mono text-[13px] text-foreground sm:col-span-2">
+                  {formatMinorUnits(row.amountMinor)}
+                </p>
+                <p className="text-[11px] uppercase tracking-[0.14em] text-forest-muted sm:col-span-2">
+                  {row.status}
+                </p>
+                <p className="text-[11px] text-muted-foreground sm:col-span-2 sm:text-right">
+                  {row.paidAt
+                    ? formatLocalizedDate(row.paidAt, locale)
+                    : formatLocalizedDate(row.eligibleAt, locale)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {earnings.lines.length === 0 ? (
         <Alert variant="info">{t.farmer.earnings.empty}</Alert>

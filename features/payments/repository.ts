@@ -415,3 +415,175 @@ export async function recordAudit(input: {
     metadata: (input.metadata ?? {}) as never,
   });
 }
+
+export interface SettlementWithBooking extends SettlementRecord {
+  bookingReference: string;
+  arrivalDate: string;
+  departureDate: string;
+  villageNameEn: string;
+  note: string | null;
+  eligibleAt: string;
+  paidAt: string | null;
+}
+
+async function attachBookings(
+  rows: LedgerRow[]
+): Promise<SettlementWithBooking[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase || rows.length === 0) return [];
+
+  const bookingIds = [...new Set(rows.map((row) => row.booking_id))];
+  const { data: bookings } = await supabase
+    .from("bookings")
+    .select("id, booking_reference, arrival_date, departure_date, villages(name_en)")
+    .in("id", bookingIds);
+
+  const byId = new Map(
+    (bookings ?? []).map((booking) => {
+      const village = booking.villages as unknown as { name_en: string } | null;
+      return [
+        booking.id,
+        {
+          reference: booking.booking_reference,
+          arrival: booking.arrival_date,
+          departure: booking.departure_date,
+          village: village?.name_en ?? "",
+        },
+      ];
+    })
+  );
+
+  return rows.map((row) => {
+    const booking = byId.get(row.booking_id);
+    const note = (row.metadata as { note?: string } | null)?.note ?? null;
+    return {
+      ...mapSettlement(row),
+      bookingReference: booking?.reference ?? "—",
+      arrivalDate: booking?.arrival ?? "",
+      departureDate: booking?.departure ?? "",
+      villageNameEn: booking?.village ?? "",
+      note,
+      eligibleAt: row.eligible_at,
+      paidAt: row.paid_at,
+    };
+  });
+}
+
+/** The signed-in farmer's own instalments, newest first. RLS scopes the rows. */
+export async function listFarmerSettlements(): Promise<SettlementWithBooking[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data } = await supabase
+    .from("farmer_settlement_ledger")
+    .select("*")
+    .order("eligible_at", { ascending: false })
+    .limit(50);
+
+  return attachBookings(data ?? []);
+}
+
+/**
+ * The administrator settlement queue.
+ *
+ * Every row here is money MANVASAM owes a farmer and has not yet transferred. The
+ * configured provider cannot pay a beneficiary, so this queue is the operational
+ * surface: an administrator makes the transfer, then records it.
+ */
+export async function listSettlementQueue(): Promise<SettlementWithBooking[]> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data } = await supabase
+    .from("farmer_settlement_ledger")
+    .select("*")
+    .in("status", ["queued", "processing", "failed"])
+    .order("eligible_at", { ascending: true })
+    .limit(100);
+
+  return attachBookings(data ?? []);
+}
+
+/** Recent tourist payments, for the administrator's reconciliation view. */
+export async function listRecentOrders(limit = 25): Promise<
+  Array<PaymentOrderRecord & { bookingReference: string; createdAt: string; verificationSource: string | null }>
+> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data } = await supabase
+    .from("payment_orders")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  const rows = data ?? [];
+  if (rows.length === 0) return [];
+
+  const { data: bookings } = await supabase
+    .from("bookings")
+    .select("id, booking_reference")
+    .in("id", [...new Set(rows.map((row) => row.booking_id))]);
+
+  const references = new Map((bookings ?? []).map((b) => [b.id, b.booking_reference]));
+
+  return rows.map((row) => ({
+    ...mapOrder(row),
+    bookingReference: references.get(row.booking_id) ?? "—",
+    createdAt: row.created_at,
+    verificationSource: row.verification_source,
+  }));
+}
+
+/**
+ * Records that an administrator has actually transferred a farmer's instalment.
+ *
+ * The caller has already checked the role. A settlement can only move to paid from
+ * queued, processing or failed — never from paid, and never twice.
+ */
+export async function markSettlementPaid(input: {
+  settlementId: string;
+  providerReference: string;
+  actorUserId: string;
+}): Promise<{ ok: true } | { ok: false; message: string }> {
+  const admin = createSupabaseAdminClient();
+
+  const { data: current } = await admin
+    .from("farmer_settlement_ledger")
+    .select("id, status, booking_id, milestone, amount_minor")
+    .eq("id", input.settlementId)
+    .maybeSingle();
+
+  if (!current) return { ok: false, message: "That settlement does not exist." };
+  if (current.status === "paid") return { ok: false, message: "This instalment is already recorded as paid." };
+  if (!["queued", "processing", "failed"].includes(current.status)) {
+    return { ok: false, message: "This instalment is not in a payable state." };
+  }
+
+  const { error } = await admin
+    .from("farmer_settlement_ledger")
+    .update({
+      status: "paid",
+      paid_at: new Date().toISOString(),
+      provider_reference: input.providerReference,
+    })
+    .eq("id", input.settlementId)
+    .in("status", ["queued", "processing", "failed"]);
+
+  if (error) return { ok: false, message: "The settlement could not be recorded." };
+
+  await recordAudit({
+    actorUserId: input.actorUserId,
+    action: "settlement.marked_paid",
+    entityType: "farmer_settlement",
+    entityId: input.settlementId,
+    metadata: {
+      booking_id: current.booking_id,
+      milestone: current.milestone,
+      amount_minor: current.amount_minor,
+      provider_reference: input.providerReference,
+    },
+  });
+
+  return { ok: true };
+}

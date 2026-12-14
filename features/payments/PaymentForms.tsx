@@ -9,6 +9,7 @@ import { formatMinorUnits } from "@/lib/payments/money";
 import {
   completeSandboxPaymentAction,
   confirmPriceAction,
+  markSettlementPaidAction,
   startPaymentAction,
   type PaymentActionState,
 } from "./actions";
@@ -143,6 +144,43 @@ export function ConfirmPriceForm({
       </Button>
 
       <Feedback state={state} />
+    </form>
+  );
+}
+
+/**
+ * Records a transfer an administrator has actually made.
+ *
+ * The reference is mandatory: a settlement marked paid without a UTR or bank
+ * reference is unverifiable later, which is exactly the situation this screen
+ * exists to prevent.
+ */
+export function SettlementPaidForm({ settlementId }: { settlementId: string }) {
+  const [state, action, pending] = useActionState(markSettlementPaidAction, INITIAL);
+
+  return (
+    <form action={action} className="flex flex-wrap items-end gap-2">
+      <input type="hidden" name="settlementId" value={settlementId} />
+      <div className="min-w-[180px] flex-1">
+        <Label htmlFor={`utr-${settlementId}`} className="text-[11px]">
+          Transfer reference
+        </Label>
+        <Input
+          id={`utr-${settlementId}`}
+          name="providerReference"
+          required
+          minLength={4}
+          maxLength={64}
+          placeholder="UTR / bank reference"
+          className="field mt-1"
+        />
+      </div>
+      <Button type="submit" size="sm" variant="outline" disabled={pending}>
+        {pending ? "Recording…" : "Record transfer"}
+      </Button>
+      <div className="w-full">
+        <Feedback state={state} />
+      </div>
     </form>
   );
 }

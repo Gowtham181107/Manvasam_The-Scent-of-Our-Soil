@@ -90,6 +90,7 @@ export function AdminNav() {
         { href: "/admin/bookings", label: t.admin.nav.bookings },
         { href: "/admin/mitras", label: t.admin.nav.mitras },
         { href: "/admin/grievances", label: t.admin.nav.grievances },
+        { href: "/admin/payments", label: t.admin.payments.title },
         { href: "/admin/impact", label: t.admin.impact.title },
       ]}
     />
