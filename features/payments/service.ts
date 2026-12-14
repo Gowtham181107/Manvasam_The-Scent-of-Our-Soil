@@ -11,7 +11,9 @@ import {
 import {
   guardAdvanceEligibility,
   guardCreateOrder,
+  guardFinalEligibility,
   guardVerifyPayment,
+  disputeWindowClosed,
   type PaymentOrderStatus,
 } from "@/lib/payments/state-machine";
 import {
@@ -270,4 +272,85 @@ export async function failOrder(
     severity: "warning",
     metadata: { order: order.reference, reason },
   });
+}
+
+/**
+ * Releases the final instalment.
+ *
+ * Allowed only when the tourist's payment is paid, the visit is recorded complete,
+ * no dispute is open, and the dispute window has closed — or the visitor confirmed
+ * completion, which closes it early. An administrator may override the window; that
+ * is recorded in the audit trail with the actor.
+ */
+export async function releaseFinalSettlement(input: {
+  bookingId: string;
+  actorUserId: string;
+  overrideWindow?: boolean;
+}): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const booking = await getBookingForPayment(input.bookingId);
+  if (!booking) return { ok: false, reason: "not_found" };
+
+  const order = await findOrderForBooking(input.bookingId);
+  const policy = await getActivePolicy();
+  const breakdown = breakdownForBooking(booking, policy);
+  const existing = await findSettlement(input.bookingId, "final");
+
+  const guard = guardFinalEligibility({
+    paymentStatus: (order?.status ?? "created") as PaymentOrderStatus,
+    bookingStatus: booking.status,
+    visitCompletedAt: booking.completedAt,
+    disputeOpen: booking.disputeOpenedAt !== null,
+    existingSettlementStatus: existing?.status ?? null,
+  });
+
+  if (!guard.ok) return { ok: false, reason: guard.reason };
+
+  const windowClosed =
+    Boolean(booking.completionConfirmedAt) ||
+    disputeWindowClosed(booking.completedAt, policy.disputeWindowHours) ||
+    Boolean(input.overrideWindow);
+
+  if (!windowClosed) return { ok: false, reason: "dispute_window_open" };
+
+  if (!booking.farmerId) return { ok: false, reason: "no_host" };
+
+  const row = await insertSettlement({
+    bookingId: booking.id,
+    farmerId: booking.farmerId,
+    paymentOrderId: order?.id ?? "",
+    milestone: "final",
+    amountMinor: breakdown.farmerFinalMinor,
+    idempotencyKey: settlementKey(booking.id, "final"),
+    status: "queued",
+    note: input.overrideWindow
+      ? "Final instalment released by an administrator before the dispute window closed."
+      : "Final instalment released after the dispute window closed.",
+  });
+
+  if (!row) return { ok: true };
+
+  if (booking.farmerUserId) {
+    await notifyUser({
+      recipientUserId: booking.farmerUserId,
+      bookingId: booking.id,
+      eventType: "settlement.final_eligible",
+      title: "Final instalment queued",
+      body: `Booking ${booking.reference}: your final instalment is queued for settlement.`,
+      actionUrl: "/farmer/earnings",
+    });
+  }
+
+  await recordAudit({
+    actorUserId: input.actorUserId,
+    action: "settlement.final_released",
+    entityType: "booking",
+    entityId: booking.id,
+    metadata: {
+      amount_minor: breakdown.farmerFinalMinor,
+      override_window: Boolean(input.overrideWindow),
+      visitor_confirmed: Boolean(booking.completionConfirmedAt),
+    },
+  });
+
+  return { ok: true };
 }

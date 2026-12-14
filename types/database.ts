@@ -880,6 +880,10 @@ export interface Database {
           cancellation_reason: string | null;
           cancelled_at: string | null;
           hold_expires_at: string | null;
+          completed_at: string | null;
+          completion_confirmed_at: string | null;
+          dispute_opened_at: string | null;
+          dispute_reason: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -1535,6 +1539,18 @@ export interface Database {
       };
     };
     Functions: {
+      mark_visit_completed: {
+        Args: { p_booking_id: string; p_actor_user_id: string; p_note?: string | null };
+        Returns: undefined;
+      };
+      confirm_visit_completion: {
+        Args: { p_booking_id: string; p_actor_user_id: string };
+        Returns: undefined;
+      };
+      open_visit_dispute: {
+        Args: { p_booking_id: string; p_actor_user_id: string; p_reason: string };
+        Returns: undefined;
+      };
       confirm_booking_price: {
         Args: {
           p_booking_id: string;

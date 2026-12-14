@@ -1,6 +1,6 @@
 # MANVASAM — Payment architecture
 
-**Status: increment 3 of 4 — foundation, workflow and both dashboards.** Schema, money rules, state
+**Status: increment 4 of 4 — the 50/50 lifecycle is complete in sandbox.** Schema, money rules, state
 machines, provider contract, the server service, the signed webhook and a sandbox
 checkout are implemented. Refunds and disputes are **not built yet**; see §8. Live payments are
 disabled.
@@ -271,3 +271,60 @@ without a reference.
 - final-instalment eligibility: the ledger supports `final`, but nothing yet sets
   the booking to `completed` and releases it
 - a real browser run of the whole chain
+
+
+---
+
+## 12. Increment 4 — completion, confirmation, dispute, final instalment
+
+### The missing column
+
+The booking lifecycle already referenced a completion time, but
+`bookings.completed_at` had **never been created**. The first probe caught it:
+`record "v_booking" has no field "completed_at"`. Migration `202612160003` adds it
+alongside the three dispute facts.
+
+### Three server workflows (`202612160003_visit_completion.sql`)
+
+| Function | Who | Effect |
+|---|---|---|
+| `mark_visit_completed` | assigned host, or admin | `confirmed`/`in_progress` → `completed`, stamps `completed_at`, notifies the visitor. Idempotent: a second call changes nothing and notifies nobody. |
+| `confirm_visit_completion` | the visitor on the booking | stamps `completion_confirmed_at`, which closes the dispute window early |
+| `open_visit_dispute` | the visitor on the booking | `completed` → `disputed`, records the reason, notifies the host and every administrator |
+
+All three are `service_role` only, for the same reason as the price confirmation:
+`guard_booking_updates` refuses non-administrator changes into financial states. The
+server action authorises the caller and passes the actor explicitly.
+
+Verified in a rolled-back transaction on the live booking: tourist marking completion
+**denied**, host marking completion **allowed** (status `completed`, `completed_at`
+set), host confirming as the visitor **denied**, visitor confirming **allowed**
+(`completion_confirmed_at` set), and a separate probe opening a dispute **allowed**
+(status `disputed`, `dispute_opened_at` set).
+
+### Releasing the final instalment
+
+`releaseFinalSettlement()` refuses unless: the order is paid, the visit is recorded
+complete, no dispute is open, and the dispute window has closed — **or** the visitor
+confirmed completion, which closes it early — **or** an administrator ticks the
+override, which is written into the audit row with their id.
+
+The row lands in the ledger as `queued`, never `paid`, and the host is notified.
+
+### Screens
+
+- host: **Mark visit complete** on `/farmer/requests`
+- visitor: **Confirm the visit** / **Raise an issue** on `/bookings/[reference]`,
+  and a paused-settlement notice when a dispute is open
+- administrator: **Final settlements due** on `/admin/payments`, with the override
+  checkbox and a release button
+
+### What is still not built
+
+- **Refunds.** No cancellation policy exists in the repository, so no refund
+  percentages were invented. A refund record has to reconcile payment, platform fee,
+  an advance already transferred, and any recovery obligation — that is a policy
+  decision before it is code.
+- **Dispute resolution.** A dispute pauses settlement and notifies administrators;
+  there is no screen to resolve, refund or release.
+- **A real browser run** of the whole chain.

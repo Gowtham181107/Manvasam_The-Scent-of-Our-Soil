@@ -500,6 +500,10 @@ export const enDictionary = {
       advance: "Advance",
       final: "Final settlement",
       settlementNote: "The configured provider cannot pay a host directly, so a transfer is made by hand and recorded here.",
+      finalDueTitle: "Final settlements due",
+      finalDueNote:
+        "Visits that are complete and paid. The final instalment is released once the visitor confirms, or the dispute window closes.",
+      finalDueEmpty: "No final instalments are waiting.",
     },
     audit: {
       title: "Accountability trail",

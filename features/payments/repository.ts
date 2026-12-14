@@ -34,6 +34,9 @@ export interface BookingForPayment {
   departureDate: string;
   visitorCount: number;
   villageNameEn: string;
+  completedAt: string | null;
+  completionConfirmedAt: string | null;
+  disputeOpenedAt: string | null;
 }
 
 export interface PaymentOrderRecord {
@@ -121,7 +124,7 @@ export async function getBookingForPayment(bookingId: string): Promise<BookingFo
   const { data } = await supabase
     .from("bookings")
     .select(
-      "id, booking_reference, status, tourist_user_id, farmer_id, total_amount_inr, farmer_allocation_inr, arrival_date, departure_date, visitor_count, villages(name_en)"
+      "id, booking_reference, status, tourist_user_id, farmer_id, total_amount_inr, farmer_allocation_inr, arrival_date, departure_date, visitor_count, completed_at, completion_confirmed_at, dispute_opened_at, villages(name_en)"
     )
     .eq("id", bookingId)
     .maybeSingle();
@@ -153,6 +156,9 @@ export async function getBookingForPayment(bookingId: string): Promise<BookingFo
     departureDate: data.departure_date,
     visitorCount: data.visitor_count,
     villageNameEn: village?.name_en ?? "",
+    completedAt: data.completed_at ?? null,
+    completionConfirmedAt: data.completion_confirmed_at ?? null,
+    disputeOpenedAt: data.dispute_opened_at ?? null,
   };
 }
 
@@ -586,4 +592,49 @@ export async function markSettlementPaid(input: {
   });
 
   return { ok: true };
+}
+
+
+/** Bookings whose visit is complete and whose final instalment has not been raised. */
+export async function listFinalSettlementsDue(): Promise<
+  Array<{
+    bookingId: string;
+    bookingReference: string;
+    villageNameEn: string;
+    completedAt: string | null;
+    disputeOpen: boolean;
+  }>
+> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return [];
+
+  const { data: bookings } = await supabase
+    .from("bookings")
+    .select("id, booking_reference, status, completed_at, dispute_opened_at, villages(name_en)")
+    .in("status", ["completed", "settlement_pending"])
+    .order("completed_at", { ascending: true })
+    .limit(50);
+
+  if (!bookings || bookings.length === 0) return [];
+
+  const { data: finals } = await supabase
+    .from("farmer_settlement_ledger")
+    .select("booking_id")
+    .eq("milestone", "final")
+    .in("booking_id", bookings.map((b) => b.id));
+
+  const raised = new Set((finals ?? []).map((row) => row.booking_id));
+
+  return bookings
+    .filter((booking) => !raised.has(booking.id))
+    .map((booking) => {
+      const village = booking.villages as unknown as { name_en: string } | null;
+      return {
+        bookingId: booking.id,
+        bookingReference: booking.booking_reference,
+        villageNameEn: village?.name_en ?? "",
+        completedAt: booking.completed_at,
+        disputeOpen: booking.dispute_opened_at !== null,
+      };
+    });
 }

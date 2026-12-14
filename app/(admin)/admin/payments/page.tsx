@@ -11,8 +11,8 @@ import { formatLocalizedDate } from "@/lib/i18n/format";
 import { formatMinorUnits } from "@/lib/payments/money";
 import { Metric } from "@/components/shared/Editorial";
 import { EmptyState, RegistrySection, StateChip } from "@/components/shared/Registry";
-import { SettlementPaidForm } from "@/features/payments/PaymentForms";
-import { listRecentOrders, listSettlementQueue } from "@/features/payments/repository";
+import { ReleaseFinalForm, SettlementPaidForm } from "@/features/payments/PaymentForms";
+import { listFinalSettlementsDue, listRecentOrders, listSettlementQueue } from "@/features/payments/repository";
 
 export const metadata = { title: "Payments · Administration" };
 
@@ -22,7 +22,11 @@ async function AdminPayments() {
   const locale = await getServerLocale();
   const t = getDictionary(locale);
 
-  const [queue, orders] = await Promise.all([listSettlementQueue(), listRecentOrders(25)]);
+  const [queue, orders, finalsDue] = await Promise.all([
+    listSettlementQueue(),
+    listRecentOrders(25),
+    listFinalSettlementsDue(),
+  ]);
 
   const queuedMinor = queue.reduce((total, row) => total + row.amountMinor, 0);
   const paidMinor = orders
@@ -97,6 +101,37 @@ async function AdminPayments() {
 
                   <div className="md:col-span-5">
                     <SettlementPaidForm settlementId={row.id} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </RegistrySection>
+      </div>
+
+      <div className="mt-10">
+        <RegistrySection
+          eyebrow={t.admin.payments.finalDueTitle}
+          title={t.admin.payments.finalDueTitle}
+          lead={t.admin.payments.finalDueNote}
+        >
+          {finalsDue.length === 0 ? (
+            <EmptyState title={t.admin.payments.finalDueEmpty} body={t.admin.payments.finalDueNote} />
+          ) : (
+            <ul className="divide-y divide-outline/20">
+              {finalsDue.map((row) => (
+                <li key={row.bookingId} className="grid gap-3 py-4 md:grid-cols-12 md:items-start">
+                  <div className="md:col-span-5">
+                    <p className="font-mono text-[11px] text-muted-foreground">
+                      {row.bookingReference}
+                    </p>
+                    <p className="mt-1 text-[12px] leading-5 text-muted-foreground">
+                      {row.villageNameEn}
+                      {row.completedAt ? ` · completed ${formatLocalizedDate(row.completedAt, locale)}` : ""}
+                    </p>
+                  </div>
+                  <div className="md:col-span-7">
+                    <ReleaseFinalForm bookingId={row.bookingId} disputeOpen={row.disputeOpen} />
                   </div>
                 </li>
               ))}

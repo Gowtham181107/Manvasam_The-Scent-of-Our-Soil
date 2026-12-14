@@ -108,6 +108,9 @@ export function mapBookingRow(row: BookingRow): Booking {
     hostConfirmationChannel: row.host_confirmation_channel,
     hostDecisionNote: row.host_decision_note,
     holdExpiresAt: row.hold_expires_at,
+    completedAt: row.completed_at ?? null,
+    completionConfirmedAt: row.completion_confirmed_at ?? null,
+    disputeOpenedAt: row.dispute_opened_at ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

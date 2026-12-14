@@ -8,8 +8,12 @@ import { Button } from "@/components/ui/button";
 import { formatMinorUnits } from "@/lib/payments/money";
 import {
   completeSandboxPaymentAction,
+  confirmCompletionAction,
   confirmPriceAction,
   markSettlementPaidAction,
+  markVisitCompletedAction,
+  openDisputeAction,
+  releaseFinalSettlementAction,
   startPaymentAction,
   type PaymentActionState,
 } from "./actions";
@@ -181,6 +185,101 @@ export function SettlementPaidForm({ settlementId }: { settlementId: string }) {
       <div className="w-full">
         <Feedback state={state} />
       </div>
+    </form>
+  );
+}
+
+/** The host records that the visit happened. */
+export function MarkVisitCompletedForm({ bookingId }: { bookingId: string }) {
+  const [state, action, pending] = useActionState(markVisitCompletedAction, INITIAL);
+
+  return (
+    <form action={action} className="mt-4 border-t border-outline/20 pt-4">
+      <input type="hidden" name="bookingId" value={bookingId} />
+      <p className="font-label text-terracotta-deep">After the visit</p>
+      <p className="mt-1 mb-3 text-[12px] leading-5 text-muted-foreground">
+        Record that the visit took place. Your final instalment becomes eligible once
+        the visitor confirms, or the dispute window closes.
+      </p>
+      <Button type="submit" size="sm" variant="outline" disabled={pending}>
+        {pending ? "Recording…" : "Mark visit complete"}
+      </Button>
+      <Feedback state={state} />
+    </form>
+  );
+}
+
+/** The visitor confirms the visit, or raises an issue. */
+export function CompletionForms({ bookingId }: { bookingId: string }) {
+  const [confirmState, confirmForm, confirmPending] = useActionState(confirmCompletionAction, INITIAL);
+  const [disputeState, disputeForm, disputePending] = useActionState(openDisputeAction, INITIAL);
+
+  return (
+    <div className="mt-4 rounded-[2px] border border-outline/25 bg-surface-elevated p-4">
+      <p className="font-label text-terracotta-deep">Your visit is recorded as complete</p>
+      <p className="mt-1 text-[12px] leading-5 text-muted-foreground">
+        Confirm it, or tell us if something went wrong. Raising an issue pauses the
+        host&apos;s final payment while an administrator reviews it.
+      </p>
+
+      <form action={confirmForm} className="mt-3">
+        <input type="hidden" name="bookingId" value={bookingId} />
+        <Button type="submit" size="sm" disabled={confirmPending}>
+          {confirmPending ? "Confirming…" : "Confirm the visit"}
+        </Button>
+      </form>
+      <Feedback state={confirmState} />
+
+      <form action={disputeForm} className="mt-4 border-t border-outline/20 pt-4">
+        <input type="hidden" name="bookingId" value={bookingId} />
+        <Label htmlFor={`dispute-${bookingId}`} className="text-[11px]">
+          Something went wrong?
+        </Label>
+        <textarea
+          id={`dispute-${bookingId}`}
+          name="reason"
+          required
+          minLength={10}
+          maxLength={1000}
+          rows={3}
+          className="field mt-1"
+          placeholder="What happened, in your own words"
+        />
+        <Button type="submit" size="sm" variant="outline" className="mt-2" disabled={disputePending}>
+          {disputePending ? "Sending…" : "Raise an issue"}
+        </Button>
+        <Feedback state={disputeState} />
+      </form>
+    </div>
+  );
+}
+
+/** An administrator releases the final instalment. */
+export function ReleaseFinalForm({
+  bookingId,
+  disputeOpen,
+}: {
+  bookingId: string;
+  disputeOpen: boolean;
+}) {
+  const [state, action, pending] = useActionState(releaseFinalSettlementAction, INITIAL);
+
+  return (
+    <form action={action} className="space-y-2">
+      <input type="hidden" name="bookingId" value={bookingId} />
+      <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
+        <input type="checkbox" name="overrideWindow" className="h-3.5 w-3.5" />
+        Release before the dispute window closes
+      </label>
+      <Button type="submit" size="sm" disabled={pending || disputeOpen}>
+        {pending ? "Releasing…" : "Release final instalment"}
+      </Button>
+      {disputeOpen ? (
+        <p className="text-[11px] text-terracotta-deep">
+          A dispute is open. Resolve it before releasing.
+        </p>
+      ) : null}
+      <Feedback state={state} />
     </form>
   );
 }

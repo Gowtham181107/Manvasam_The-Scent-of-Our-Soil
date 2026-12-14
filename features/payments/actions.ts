@@ -9,7 +9,8 @@ import { formText } from "@/lib/forms/form-data";
 import { getPaymentProvider } from "@/lib/payments/provider";
 import { signSandboxPayload } from "@/lib/payments/providers/sandbox";
 import { findOrderByProviderOrderId, getBookingForPayment, markSettlementPaid } from "./repository";
-import { applyVerifiedPayment, createPaymentOrder } from "./service";
+import { applyVerifiedPayment, createPaymentOrder, releaseFinalSettlement } from "./service";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 /**
  * Payment actions.
@@ -206,4 +207,146 @@ export async function markSettlementPaidAction(
   revalidatePath("/admin/payments");
   revalidatePath("/farmer/earnings");
   return { successMessage: "Settlement recorded as paid." };
+}
+
+/** The host records that the visit happened. */
+export async function markVisitCompletedAction(
+  _prevState: PaymentActionState,
+  formData: FormData
+): Promise<PaymentActionState> {
+  const ctx = await requirePortalRole(["farmer", "host", ...ADMIN_ROLES], "/farmer/requests");
+  const bookingId = formText(formData, "bookingId");
+  const note = formText(formData, "note") ?? null;
+
+  if (!bookingId) return { error: "Missing booking." };
+
+  const booking = await getBookingForPayment(bookingId);
+  if (!booking) return { error: "That booking does not exist." };
+
+  const isAdmin = ADMIN_ROLES.some((role) => ctx.activeRoles.includes(role));
+  if (!isAdmin && booking.farmerUserId !== ctx.userId) {
+    return { error: "Only the assigned host can record this visit." };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin.rpc("mark_visit_completed", {
+    p_booking_id: bookingId,
+    p_actor_user_id: ctx.userId,
+    p_note: note,
+  });
+
+  if (error) {
+    if (error.message.includes("MANVASAM_COMPLETION_STATE_INVALID")) {
+      return { error: "This booking cannot be marked complete from its current status." };
+    }
+    return { error: "The completion could not be recorded." };
+  }
+
+  revalidatePath("/farmer/requests");
+  revalidatePath(`/bookings/${booking.reference}`);
+  return { successMessage: "Visit recorded as complete. The visitor has been asked to confirm." };
+}
+
+/** The visitor confirms the visit happened, closing the dispute window early. */
+export async function confirmCompletionAction(
+  _prevState: PaymentActionState,
+  formData: FormData
+): Promise<PaymentActionState> {
+  const ctx = await requirePortalRole(
+    ["tourist", "farmer", "host", "field_admin", "super_admin"],
+    "/bookings"
+  );
+  const bookingId = formText(formData, "bookingId");
+  if (!bookingId) return { error: "Missing booking." };
+
+  const booking = await getBookingForPayment(bookingId);
+  if (!booking) return { error: "That booking does not exist." };
+  if (booking.touristUserId !== ctx.userId) {
+    return { error: "Only the visitor on this booking can confirm it." };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin.rpc("confirm_visit_completion", {
+    p_booking_id: bookingId,
+    p_actor_user_id: ctx.userId,
+  });
+
+  if (error) return { error: "The confirmation could not be recorded." };
+
+  revalidatePath(`/bookings/${booking.reference}`);
+  return { successMessage: "Thank you — the visit is confirmed." };
+}
+
+/** The visitor raises an issue, which pauses the final instalment. */
+export async function openDisputeAction(
+  _prevState: PaymentActionState,
+  formData: FormData
+): Promise<PaymentActionState> {
+  const ctx = await requirePortalRole(
+    ["tourist", "farmer", "host", "field_admin", "super_admin"],
+    "/bookings"
+  );
+  const bookingId = formText(formData, "bookingId");
+  const reason = (formText(formData, "reason") ?? "").trim();
+
+  if (!bookingId) return { error: "Missing booking." };
+  if (reason.length < 10) return { error: "Describe what went wrong in at least 10 characters." };
+
+  const booking = await getBookingForPayment(bookingId);
+  if (!booking) return { error: "That booking does not exist." };
+  if (booking.touristUserId !== ctx.userId) {
+    return { error: "Only the visitor on this booking can raise an issue." };
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin.rpc("open_visit_dispute", {
+    p_booking_id: bookingId,
+    p_actor_user_id: ctx.userId,
+    p_reason: reason,
+  });
+
+  if (error) {
+    if (error.message.includes("MANVASAM_DISPUTE_REASON_REQUIRED")) {
+      return { error: "Describe what went wrong in at least 10 characters." };
+    }
+    return { error: "The issue could not be recorded." };
+  }
+
+  revalidatePath(`/bookings/${booking.reference}`);
+  revalidatePath("/admin/payments");
+  return { successMessage: "Your issue has been recorded. Settlement is paused while it is reviewed." };
+}
+
+/** An administrator releases the final instalment, with an optional window override. */
+export async function releaseFinalSettlementAction(
+  _prevState: PaymentActionState,
+  formData: FormData
+): Promise<PaymentActionState> {
+  const ctx = await requirePortalRole([...ADMIN_ROLES], "/admin/payments");
+  const bookingId = formText(formData, "bookingId");
+  const override = formText(formData, "overrideWindow") === "on";
+
+  if (!bookingId) return { error: "Missing booking." };
+
+  const result = await releaseFinalSettlement({
+    bookingId,
+    actorUserId: ctx.userId,
+    overrideWindow: override,
+  });
+
+  if (!result.ok) {
+    const messages: Record<string, string> = {
+      not_found: "That booking does not exist.",
+      dispute_open: "A dispute is open, so the final instalment stays paused.",
+      not_yet_eligible: "The payment is not verified, or the visit is not complete yet.",
+      dispute_window_open: "The dispute window has not closed. Override it deliberately if you mean to.",
+      invalid_transition: "The final instalment has already been raised.",
+      no_host: "This booking has no host recorded.",
+    };
+    return { error: messages[result.reason] ?? "The final instalment could not be released." };
+  }
+
+  revalidatePath("/admin/payments");
+  revalidatePath("/farmer/earnings");
+  return { successMessage: "Final instalment queued for settlement." };
 }

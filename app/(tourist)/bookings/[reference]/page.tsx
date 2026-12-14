@@ -13,7 +13,7 @@ import { getDictionary } from "@/lib/i18n/get-dictionary";
 import { formatLocalizedCurrencyINR, formatLocalizedDate } from "@/lib/i18n/format";
 import { buildItinerary, itineraryIsFullyVerified } from "@/lib/bookings/itinerary";
 import { buildStatusTimeline, isStoppedStatus } from "@/lib/bookings/status-machine";
-import { StartPaymentForm } from "@/features/payments/PaymentForms";
+import { CompletionForms, StartPaymentForm } from "@/features/payments/PaymentForms";
 import { findOrderForBooking } from "@/features/payments/repository";
 import { formatMinorUnits } from "@/lib/payments/money";
 import {
@@ -148,6 +148,17 @@ async function BookingDetail({ reference }: { reference: string }) {
         <p className="mb-6 text-xs text-muted-foreground">
           {t.tourist.detail.expiresOn}: {formatLocalizedDate(booking.holdExpiresAt, locale)}
         </p>
+      ) : null}
+
+      {booking.status === "completed" && !booking.disputeOpenedAt ? (
+        <CompletionForms bookingId={booking.id} />
+      ) : null}
+
+      {booking.disputeOpenedAt ? (
+        <Alert variant="warning" className="mb-6">
+          An issue was raised on this booking. Settlement is paused while an
+          administrator reviews it.
+        </Alert>
       ) : null}
 
       {stopped ? (

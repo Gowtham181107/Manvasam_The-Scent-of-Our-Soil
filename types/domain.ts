@@ -345,6 +345,9 @@ export interface Booking {
   hostDecisionNote: string | null;
   /** When an unanswered request stops reserving capacity. Null once decided. */
   holdExpiresAt: string | null;
+  completedAt: string | null;
+  completionConfirmedAt: string | null;
+  disputeOpenedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
