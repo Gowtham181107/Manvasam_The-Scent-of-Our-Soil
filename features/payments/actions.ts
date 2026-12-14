@@ -12,8 +12,12 @@ import {
   findOrderByProviderOrderId,
   getBookingForPayment,
   markSettlementPaid,
+  paymentSchemaReady,
   setBookingStatus,
 } from "./repository";
+
+const SCHEMA_MISSING =
+  "Payments are not set up on this deployment yet: apply migrations 202612160001 to 202612160004, then try again.";
 import { applyVerifiedPayment, createPaymentOrder, quoteBookingOnAcceptance, releaseFinalSettlement } from "./service";
 import { formatMinorUnits } from "@/lib/payments/money";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -44,6 +48,8 @@ export async function confirmPriceAction(
   _prevState: PaymentActionState,
   formData: FormData
 ): Promise<PaymentActionState> {
+  if (!(await paymentSchemaReady())) return { error: SCHEMA_MISSING };
+
   const ctx = await requirePortalRole(["farmer", "host", ...ADMIN_ROLES], "/farmer/requests");
 
   const bookingId = formText(formData, "bookingId");
@@ -108,6 +114,8 @@ export async function startPaymentAction(
   _prevState: PaymentActionState,
   formData: FormData
 ): Promise<PaymentActionState> {
+  if (!(await paymentSchemaReady())) return { error: SCHEMA_MISSING };
+
   const ctx = await requirePortalRole(
     ["tourist", "farmer", "host", "field_admin", "super_admin"],
     "/bookings"
@@ -376,6 +384,8 @@ export async function quoteBookingAction(
   _prevState: PaymentActionState,
   formData: FormData
 ): Promise<PaymentActionState> {
+  if (!(await paymentSchemaReady())) return { error: SCHEMA_MISSING };
+
   const ctx = await requirePortalRole(["farmer", "host", ...ADMIN_ROLES], "/farmer/requests");
   const bookingId = formText(formData, "bookingId");
   if (!bookingId) return { error: "Missing booking." };

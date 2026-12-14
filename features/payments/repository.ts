@@ -94,6 +94,21 @@ function mapSettlement(row: LedgerRow): SettlementRecord {
   };
 }
 
+/**
+ * True when the payment migrations have been applied to this database.
+ *
+ * Without this check a missing table or column surfaces as "that booking does not
+ * exist", because the query fails rather than returning a row. That message sent a
+ * host looking for a booking that was right in front of them.
+ */
+export async function paymentSchemaReady(): Promise<boolean> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return false;
+
+  const { error } = await supabase.from("payment_orders").select("id").limit(1);
+  return !error;
+}
+
 /** The active policy row, or the documented default if none is configured. */
 export async function getActivePolicy(): Promise<PaymentPolicy> {
   const supabase = await createSupabaseServerClient();
@@ -121,7 +136,7 @@ export async function getBookingForPayment(bookingId: string): Promise<BookingFo
   const supabase = await createSupabaseServerClient();
   if (!supabase) return null;
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("bookings")
     .select(
       "id, booking_reference, status, tourist_user_id, farmer_id, total_amount_inr, farmer_allocation_inr, arrival_date, departure_date, visitor_count, completed_at, completion_confirmed_at, dispute_opened_at, villages(name_en)"
@@ -129,6 +144,10 @@ export async function getBookingForPayment(bookingId: string): Promise<BookingFo
     .eq("id", bookingId)
     .maybeSingle();
 
+  if (error) {
+    console.error("[payments] booking read failed:", error.message);
+    return null;
+  }
   if (!data) return null;
 
   let farmerUserId: string | null = null;
