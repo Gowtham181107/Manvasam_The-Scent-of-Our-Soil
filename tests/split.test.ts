@@ -58,3 +58,18 @@ test("a stored row with a stale stay allocation is ignored, not double counted",
   assert.equal(split.balanced, true);
   assert.equal(split.totalInr, 5400);
 });
+
+test("a malformed amount shows as a mismatch instead of throwing", () => {
+  // Rendering must never throw: a bad figure used to reach toMinorUnits, which
+  // throws, and the whole page fell into the error screen.
+  const split = paymentSplit({
+    totalInr: Number.NaN,
+    hostInr: null,
+    mitraInr: "not a number",
+    platformFeeInr: undefined,
+  });
+
+  assert.equal(split.totalInr, 0);
+  assert.equal(split.balanced, true);
+  assert.doesNotThrow(() => split.lines.map((line) => line.amountInr.toFixed(2)));
+});

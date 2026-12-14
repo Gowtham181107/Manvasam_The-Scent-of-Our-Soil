@@ -40,10 +40,12 @@ export default async function PaymentSlipPage({
   const isAdmin = ctx.activeRoles.includes("field_admin") || ctx.activeRoles.includes("super_admin");
   if (!isHost && !isTourist && !isAdmin) notFound();
 
+  // The payment tables arrive with a migration. If that migration has not been
+  // applied, these reads fail — and a slip is not worth an error screen.
   const [order, settlements, policy] = await Promise.all([
-    findOrderForBooking(booking.id),
-    listSettlementsForFarmer(),
-    getActivePolicy(),
+    findOrderForBooking(booking.id).catch(() => null),
+    listSettlementsForFarmer().catch(() => []),
+    getActivePolicy().catch(() => null),
   ]);
 
   const mine = settlements.filter((row) => row.bookingId === booking.id);
@@ -109,8 +111,9 @@ export default async function PaymentSlipPage({
           </p>
         )}
         <p className="mt-3 text-[11px] leading-5 text-muted-foreground">
-          The split follows the active policy: {policy.farmerAdvancePct}% advance,{" "}
-          {policy.farmerFinalPct}% final. Amounts are in rupees.
+          {policy
+            ? `The split follows the active policy: ${policy.farmerAdvancePct}% advance, ${policy.farmerFinalPct}% final. Amounts are in rupees.`
+            : "Amounts are in rupees."}
         </p>
       </section>
 

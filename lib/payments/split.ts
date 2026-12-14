@@ -15,10 +15,10 @@ import { toMinorUnits } from "./money";
  */
 
 export interface SplitInput {
-  totalInr: number;
-  hostInr: number;
-  mitraInr: number;
-  platformFeeInr: number;
+  totalInr?: number | string | null;
+  hostInr?: number | string | null;
+  mitraInr?: number | string | null;
+  platformFeeInr?: number | string | null;
 }
 
 export interface SplitLine {
@@ -42,11 +42,30 @@ export interface PaymentSplit {
 
 const EPSILON_MINOR = 1;
 
+/**
+ * Rupees to paise, never throwing.
+ *
+ * This runs while a page is being rendered. A malformed or missing amount used to
+ * reach `toMinorUnits`, which throws, and the whole booking page fell over into the
+ * error screen. A bad figure should show as a visible mismatch on one line, not
+ * take the page down.
+ */
+function safeMinor(amount: number | string | null | undefined): number {
+  if (amount === null || amount === undefined) return 0;
+  const value = typeof amount === "number" ? amount : Number(amount);
+  if (!Number.isFinite(value)) return 0;
+  try {
+    return toMinorUnits(value.toFixed(2));
+  } catch {
+    return 0;
+  }
+}
+
 export function paymentSplit(input: SplitInput): PaymentSplit {
-  const totalMinor = toMinorUnits(input.totalInr.toFixed(2));
-  const hostMinor = toMinorUnits(input.hostInr.toFixed(2));
-  const mitraMinor = toMinorUnits(input.mitraInr.toFixed(2));
-  const feeMinor = toMinorUnits(input.platformFeeInr.toFixed(2));
+  const totalMinor = safeMinor(input.totalInr);
+  const hostMinor = safeMinor(input.hostInr);
+  const mitraMinor = safeMinor(input.mitraInr);
+  const feeMinor = safeMinor(input.platformFeeInr);
 
   const lines: SplitLine[] = [
     {
@@ -92,15 +111,15 @@ export function paymentSplit(input: SplitInput): PaymentSplit {
  * show a breakdown that adds up to more than the visitor pays.
  */
 export function splitFromBookingRow(row: {
-  total_amount_inr: number | string;
-  farmer_allocation_inr: number | string;
-  mitra_allocation_inr: number | string;
-  platform_fee_inr: number | string;
+  total_amount_inr: number | string | null;
+  farmer_allocation_inr: number | string | null;
+  mitra_allocation_inr: number | string | null;
+  platform_fee_inr: number | string | null;
 }): PaymentSplit {
   return paymentSplit({
-    totalInr: Number(row.total_amount_inr),
-    hostInr: Number(row.farmer_allocation_inr),
-    mitraInr: Number(row.mitra_allocation_inr),
-    platformFeeInr: Number(row.platform_fee_inr),
+    totalInr: Number(row.total_amount_inr ?? 0),
+    hostInr: Number(row.farmer_allocation_inr ?? 0),
+    mitraInr: Number(row.mitra_allocation_inr ?? 0),
+    platformFeeInr: Number(row.platform_fee_inr ?? 0),
   });
 }

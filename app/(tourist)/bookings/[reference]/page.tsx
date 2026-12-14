@@ -54,7 +54,7 @@ async function BookingDetail({ reference }: { reference: string }) {
   }
 
   const { booking } = detail;
-  const paymentOrder = await findOrderForBooking(booking.id);
+  const paymentOrder = await findOrderForBooking(booking.id).catch(() => null);
   const options = await getVillageBookingOptions(booking.villageId);
   const notifications = await listNotifications(10);
   const reviewed = await hasReviewForBooking(booking.id);
