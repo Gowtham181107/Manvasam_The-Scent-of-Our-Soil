@@ -109,6 +109,10 @@ export function TouristHomeView({
         <div aria-hidden="true" className="scrim-evergreen absolute inset-0" />
         <div
           aria-hidden="true"
+          className="canopy-shaft animate-shaft pointer-events-none absolute -top-32 right-[16%] h-[150%] w-28 rotate-12 sm:w-40"
+        />
+        <div
+          aria-hidden="true"
           className="animate-mist absolute inset-x-0 bottom-0 h-1/2 bg-[radial-gradient(60%_100%_at_50%_100%,rgba(184,201,166,0.22),transparent_70%)]"
         />
 
@@ -125,7 +129,7 @@ export function TouristHomeView({
 
             <h1
               id="hero-title"
-              className="animate-editorial-in delay-1 mt-6 max-w-[24ch] font-serif text-[2.1rem] leading-[1.06] font-semibold tracking-[-0.02em] text-ivory-warm sm:text-[2.9rem] lg:text-[4rem] lg:leading-[1.02]"
+              className="animate-editorial-in delay-1 mt-6 max-w-[22ch] font-serif text-[2.15rem] leading-[1.04] font-semibold tracking-[-0.025em] text-ivory-warm sm:text-[3rem] lg:text-[4.35rem] lg:leading-[1]"
             >
               {t.hero.title}
             </h1>
@@ -137,7 +141,7 @@ export function TouristHomeView({
             <div className="animate-editorial-in delay-3 mt-8 flex flex-wrap items-center gap-3">
               <Link
                 href="/villages"
-                className="inline-flex min-h-12 items-center gap-2 rounded-[2px] bg-terracotta-deep px-6 text-[14px] font-semibold text-ivory-cream transition-colors duration-200 hover:bg-terracotta"
+                className="inline-flex min-h-12 items-center gap-2 rounded-[2px] bg-terracotta-deep px-6 text-[14px] font-semibold text-ivory-cream ring-1 ring-gold-bright/30 ring-inset transition-colors duration-200 hover:bg-terracotta"
               >
                 {t.hero.exploreVillages}
                 <ArrowRight className="h-4 w-4" />
@@ -272,7 +276,7 @@ export function TouristHomeView({
               <Reveal className="lg:col-span-7" delay={1}>
                 <article className="group relative">
                   <Link href={`/villages/${featured.slug}`} className="block">
-                    <div className="image-frame image-frame-zoom aspect-[4/3] sm:aspect-[16/11]">
+                    <div className="image-frame image-frame-zoom card-surface aspect-[4/3] sm:aspect-[16/11]">
                       <BackgroundPhoto image={IMAGERY.kalrayanRidge} />
                       <div aria-hidden="true" className="scrim-base absolute inset-0" />
                       <div className="absolute inset-0 flex flex-col justify-between p-5 sm:p-7">
@@ -308,7 +312,7 @@ export function TouristHomeView({
             <div className="grid gap-8 lg:col-span-5 lg:content-start">
               {rest.map((village, index) => (
                 <Reveal key={village.villageCode} delay={(index + 2) as 2 | 3}>
-                  <article className="group border-t border-outline/25 pt-4">
+                  <article className="card-surface group p-2">
                     <Link href={`/villages/${village.slug}`} className="block">
                       <div className="image-frame image-frame-zoom aspect-[16/10]">
                         <BackgroundPhoto
@@ -319,7 +323,7 @@ export function TouristHomeView({
                           }
                         />
                       </div>
-                      <div className="mt-4 flex items-start justify-between gap-4">
+                      <div className="mt-4 flex items-start justify-between gap-4 px-3">
                         <div>
                           <IndexMark current={index + 2} total={villages.length || 3} tone="dark" />
                           <h3 className="mt-1.5 font-serif text-[1.4rem] leading-tight font-semibold text-foreground">
@@ -331,10 +335,10 @@ export function TouristHomeView({
                         </div>
                         <VerificationBadge status={village.verificationStatus} />
                       </div>
-                      <p className="mt-2 max-w-[44ch] text-[13px] leading-6 text-muted-foreground">
+                      <p className="mt-2 max-w-[44ch] px-3 text-[13px] leading-6 text-muted-foreground">
                         {localizedVillageField(village, locale, "tagline")}
                       </p>
-                      <p className="mt-3 inline-flex items-center gap-1.5 text-[12px] font-semibold text-terracotta-deep">
+                      <p className="mt-3 inline-flex items-center gap-1.5 px-3 pb-3 text-[12px] font-semibold text-terracotta-deep">
                         {t.explore.viewVillage}
                         <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
                       </p>
@@ -540,7 +544,7 @@ export function TouristHomeView({
           </div>
           <Link
             href="/villages"
-            className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-[2px] bg-emerald-canopy px-6 text-[14px] font-semibold text-ivory-cream transition-colors hover:bg-emerald-moss"
+            className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-[2px] bg-emerald-canopy px-6 text-[14px] font-semibold text-ivory-cream ring-1 ring-gold-bright/25 ring-inset transition-colors hover:bg-emerald-moss"
           >
             {t.hero.exploreVillages}
             <ArrowRight className="h-4 w-4" />

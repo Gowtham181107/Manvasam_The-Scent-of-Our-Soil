@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { ContourWatermark } from "./HeritageMotifs";
+import { ContourWatermark, RidgeDivider } from "./HeritageMotifs";
 
 /**
  * Editorial primitives shared by every portal.
@@ -49,8 +49,10 @@ export function PortalHeader({
   metrics,
   actions,
   note,
+  footer,
   backLink,
   watermark = true,
+  ridge = false,
   className,
 }: {
   eyebrow?: ReactNode;
@@ -59,8 +61,10 @@ export function PortalHeader({
   metrics?: ReactNode;
   actions?: ReactNode;
   note?: ReactNode;
+  footer?: ReactNode;
   backLink?: ReactNode;
   watermark?: boolean;
+  ridge?: boolean;
   className?: string;
 }) {
   return (
@@ -101,21 +105,27 @@ export function PortalHeader({
         </div>
 
         {metrics ? (
-          <div className="flex flex-wrap items-end gap-x-10 gap-y-5 border-t border-ivory-warm/18 pt-5 pb-8 md:pb-10">
+          <div className="flex flex-wrap items-end gap-x-10 gap-y-5 border-t border-ivory-warm/18 pt-5">
             {metrics}
           </div>
-        ) : (
-          <div className="pb-8 md:pb-10" />
-        )}
+        ) : null}
+
+        {footer ? <div className="mt-6">{footer}</div> : null}
 
         {note ? (
-          <p className="border-l-2 border-gold pl-3 text-[11px] leading-5 text-ivory-warm/60">
+          <p className="mt-6 border-l-2 border-gold pl-3 text-[11px] leading-5 text-ivory-warm/60">
             {note}
           </p>
         ) : null}
 
-        {note ? <div className="pb-8 md:pb-10" /> : null}
+        <div className={ridge ? "pb-3" : "pb-8 md:pb-10"} />
       </div>
+
+      {ridge ? (
+        <div aria-hidden="true" className="relative h-10 w-full sm:h-14">
+          <RidgeDivider tone="ivory" className="absolute inset-x-0 bottom-0 h-full w-full" />
+        </div>
+      ) : null}
     </section>
   );
 }

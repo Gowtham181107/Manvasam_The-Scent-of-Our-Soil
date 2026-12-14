@@ -7,9 +7,8 @@ import type { Village } from "@/types/domain";
 import { Alert } from "@/components/ui/alert";
 import { VerificationBadge, MarkerBadge } from "@/components/shared/StatusBadge";
 import { BackgroundPhoto } from "@/components/shared/EditorialImage";
-import { Eyebrow, IndexMark, Ledger, Metric } from "@/components/shared/Editorial";
+import { Eyebrow, IndexMark, Ledger, Metric, PortalHeader } from "@/components/shared/Editorial";
 import { Reveal } from "@/components/motion/Reveal";
-import { ContourWatermark, RidgeDivider } from "@/components/shared/HeritageMotifs";
 import { imageryForVillage } from "@/lib/media/imagery";
 import type { SupportedLocale } from "@/types/i18n";
 
@@ -60,18 +59,13 @@ export function VillageDiscoveryView({
   return (
     <main className="flex-1">
       {/* ========================= HEADER ========================= */}
-      <section className="on-dark relative overflow-hidden bg-emerald-deep text-ivory-warm">
-        <ContourWatermark className="pointer-events-none absolute -right-20 -top-24 h-[460px] w-[460px] text-gold/15" />
-        <div className="editorial-shell relative pb-12 pt-12 md:pb-16 md:pt-16">
-          <Eyebrow tone="ivory">{t.explore.villagesEyebrow}</Eyebrow>
-          <h1 className="animate-editorial-in mt-4 max-w-[24ch] font-serif text-[2.1rem] leading-[1.06] font-semibold tracking-[-0.02em] sm:text-[3rem] lg:text-[3.5rem]">
-            {t.explore.villagesTitle}
-          </h1>
-          <p className="mt-5 max-w-[62ch] text-[14px] leading-7 text-ivory-warm/80">
-            {t.explore.villagesLead}
-          </p>
-
-          <div className="mt-8 grid max-w-2xl grid-cols-2 gap-6 border-t border-ivory-warm/20 pt-6 sm:grid-cols-4">
+      <PortalHeader
+        eyebrow={t.explore.villagesEyebrow}
+        title={t.explore.villagesTitle}
+        subtitle={t.explore.villagesLead}
+        ridge
+        metrics={
+          <>
             <Metric
               tone="light"
               value={String(chapters.length).padStart(2, "0")}
@@ -92,14 +86,15 @@ export function VillageDiscoveryView({
               value={String(totals.knowledge).padStart(2, "0")}
               label={t.explore.knowledgeEntries}
             />
-          </div>
-
-          <nav aria-label={t.nav.villages} className="mt-8 flex flex-wrap gap-2">
+          </>
+        }
+        footer={
+          <nav aria-label={t.nav.villages} className="flex flex-wrap gap-2">
             {chapters.map((chapter, index) => (
               <a
                 key={chapter.village.slug}
                 href={`#${chapter.village.slug}`}
-                className="inline-flex min-h-9 items-center gap-2 rounded-full border border-ivory-warm/25 px-3 text-[12px] text-ivory-warm/85 transition-colors hover:border-gold/70 hover:text-gold-bright"
+                className="inline-flex min-h-9 items-center gap-2 rounded-full border border-ivory-warm/30 px-3.5 text-[12px] text-ivory-warm/85 transition-colors hover:border-gold/70 hover:bg-ivory-warm/5 hover:text-gold-bright"
               >
                 <span className="font-mono text-[10px] text-ivory-warm/45">
                   {String(index + 1).padStart(2, "0")}
@@ -113,11 +108,8 @@ export function VillageDiscoveryView({
               </a>
             ))}
           </nav>
-        </div>
-        <div aria-hidden="true" className="relative h-10 w-full sm:h-14">
-          <RidgeDivider tone="ivory" className="absolute inset-x-0 bottom-0 h-full w-full" />
-        </div>
-      </section>
+        }
+      />
 
       {dataNote ? (
         <div className="editorial-shell pt-6">
@@ -162,7 +154,7 @@ export function VillageDiscoveryView({
                       className="group block"
                       aria-label={pick(locale, village.nameEn, village.nameTa, village.nameHi)}
                     >
-                      <div className="image-frame image-frame-zoom aspect-[4/3]">
+                      <div className="image-frame image-frame-zoom card-surface aspect-[4/3]">
                         <BackgroundPhoto image={image} />
                         <div aria-hidden="true" className="scrim-base absolute inset-0" />
                         <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-5">
