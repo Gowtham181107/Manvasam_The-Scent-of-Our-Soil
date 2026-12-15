@@ -373,3 +373,5 @@ Ensure:
 ---
 
 **MANVASAM — Preserving heritage. Empowering communities. Connecting travellers.**
+**Sandbox only.** No gateway is integrated, no payment record is written by the
+booking flow, and the interface states this. Do not present it as live.
