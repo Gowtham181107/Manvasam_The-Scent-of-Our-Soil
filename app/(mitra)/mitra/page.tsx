@@ -7,6 +7,7 @@ import { PortalShell } from "@/components/shared/PortalShell";
 import { MitraNav } from "@/components/shared/PortalNav";
 import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/ui/alert";
+import { MetricCard } from "@/components/shared/Editorial";
 import { requirePortalRole } from "@/lib/rbac/guards";
 import { getServerLocale } from "@/lib/i18n/locale-cookie";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
@@ -51,27 +52,23 @@ async function MitraDashboard() {
         </Alert>
       ) : null}
 
-      {/* Assignment counts as one rule of mono figures. */}
-      <div className="grid grid-cols-3 gap-8 border-y border-border py-6">
+      {/* Assignment counts as one row of metric cards. */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Link href="/mitra/assignments" className="group block">
-          <p className="font-label text-muted-foreground">{t.mitra.dashboard.pending}</p>
-          <p className="mt-2 font-metric text-terracotta-deep transition-botanical group-hover:text-terracotta">
-            {counts.pending}
-          </p>
+          <MetricCard
+            label={t.mitra.dashboard.pending}
+            value={counts.pending}
+            note={t.mitra.nav.assignments}
+            className="transition-colors duration-200 group-hover:border-terracotta/40"
+          />
         </Link>
-        <div>
-          <p className="font-label text-muted-foreground">{t.mitra.dashboard.active}</p>
-          <p className="mt-2 font-metric text-forest">{counts.active}</p>
-        </div>
-        <div>
-          <p className="font-label text-muted-foreground">{t.mitra.dashboard.completed}</p>
-          <p className="mt-2 font-metric text-foreground">{counts.completed}</p>
-        </div>
+        <MetricCard label={t.mitra.dashboard.active} value={counts.active} />
+        <MetricCard label={t.mitra.dashboard.completed} value={counts.completed} />
       </div>
 
       <div className="mt-10 grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
         {/* Assigned work leads — it is the Mitra's whole job. */}
-        <section className="lg:col-span-7">
+        <section className="card-surface p-5 lg:col-span-7">
           <div className="flex items-baseline justify-between gap-4 border-b border-border pb-3">
             <h3 className="font-serif text-[1.35rem] font-semibold text-foreground">
               {t.mitra.assignments.title}
@@ -97,7 +94,7 @@ async function MitraDashboard() {
         </section>
 
         {/* Readiness facts on hairlines. */}
-        <aside className="lg:col-span-5 lg:border-l lg:border-border lg:pl-10">
+        <aside className="card-surface p-5 lg:col-span-5">
           <h3 className="border-b border-border pb-3 font-serif text-[1.35rem] font-semibold text-foreground">
             {t.mitra.dashboard.availability}
           </h3>

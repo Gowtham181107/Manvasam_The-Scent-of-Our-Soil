@@ -15,7 +15,7 @@ import {
   listPendingVerifications,
   listRecentAuditEvents,
 } from "@/features/admin/repository";
-import { Metric } from "@/components/shared/Editorial";
+import { MetricCard } from "@/components/shared/Editorial";
 import { EmptyState, RegistrySection, StateChip } from "@/components/shared/Registry";
 import { CapacityConfigForm, VillageVerificationForm } from "@/features/admin/AdminForms";
 import { MarkerBadge } from "@/components/shared/StatusBadge";
@@ -85,18 +85,20 @@ async function AdminDashboard() {
           </Link>
         }
       >
-        {/* Platform totals — one rule, five mono figures. */}
-        <div className="grid grid-cols-2 gap-6 border-b border-outline/25 py-5 sm:grid-cols-3 lg:grid-cols-5">
+        {/* Platform totals — one row of metric cards. */}
+        <div className="grid grid-cols-2 gap-4 py-5 sm:grid-cols-3 lg:grid-cols-5">
           {totals.map((item) => (
             <Link key={item.label} href={item.href} className="group block">
-              <Metric
-                value={formatLocalizedNumber(item.value, locale)}
+              <MetricCard
                 label={item.label}
-                size="md"
+                value={formatLocalizedNumber(item.value, locale)}
+                note={
+                  <span className="opacity-0 transition-opacity group-hover:opacity-100">
+                    {t.admin.dashboard.viewAll} →
+                  </span>
+                }
+                className="transition-colors duration-200 group-hover:border-terracotta/40"
               />
-              <span className="mt-1 inline-block text-[10px] text-terracotta-deep opacity-0 transition-opacity group-hover:opacity-100">
-                {t.admin.dashboard.viewAll} →
-              </span>
             </Link>
           ))}
         </div>
@@ -116,7 +118,7 @@ async function AdminDashboard() {
 
           <ul className="divide-y divide-outline/20">
             {impact.villages.map((village) => (
-              <li key={village.villageId} className="py-4">
+              <li key={village.villageId} className="register-row">
                 <div className="flex flex-wrap items-baseline justify-between gap-3">
                   <p className="font-serif text-[1.15rem] font-semibold text-foreground">
                     {village.villageName}
@@ -203,8 +205,8 @@ async function AdminDashboard() {
         </section>
 
         {/* Queue, registry state and the accountability trail. */}
-        <aside className="space-y-8 lg:col-span-5 lg:border-l lg:border-outline/25 lg:pl-10">
-          <div>
+        <aside className="space-y-4 lg:col-span-5">
+          <div className="card-surface p-5">
             <div className="flex items-baseline justify-between gap-4 border-b border-outline/30 pb-3">
               <h3 className="font-serif text-[1.3rem] font-semibold text-foreground">
                 {t.admin.dashboard.pendingVerifications}
@@ -232,7 +234,7 @@ async function AdminDashboard() {
                 {pending.slice(0, 5).map((item) => (
                   <li
                     key={`${item.kind}-${item.id}`}
-                    className="flex items-baseline justify-between gap-3 py-3"
+                    className="register-row flex items-baseline justify-between gap-3"
                   >
                     <span className="text-[13px] text-foreground">{item.title}</span>
                     <span className="font-label text-muted-foreground">{item.kind}</span>
@@ -247,7 +249,7 @@ async function AdminDashboard() {
             )}
           </div>
 
-          <div>
+          <div className="card-surface p-5">
             <div className="flex items-center justify-between gap-3 border-b border-outline/30 pb-3">
               <h3 className="font-serif text-[1.3rem] font-semibold text-foreground">
                 {t.admin.audit.title}
@@ -265,7 +267,7 @@ async function AdminDashboard() {
             ) : (
               <ol className="mt-3 divide-y divide-outline/20">
                 {audit.map((event) => (
-                  <li key={event.id} className="flex items-start justify-between gap-3 py-2.5">
+                  <li key={event.id} className="register-row flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate font-mono text-[11px] text-foreground">
                         {event.action}
@@ -284,7 +286,7 @@ async function AdminDashboard() {
             )}
           </div>
 
-          <div className="space-y-2 border-t border-outline/25 pt-5">
+          <div className="card-surface space-y-2 p-5">
             {[
               { href: "/admin/bookings", label: t.admin.nav.bookings },
               { href: "/admin/mitras", label: t.admin.nav.mitras },

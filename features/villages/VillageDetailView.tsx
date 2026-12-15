@@ -63,6 +63,10 @@ export function VillageDetailView({
           <BackgroundPhoto image={image} priority className="animate-canopy" />
         </div>
         <div aria-hidden="true" className="scrim-evergreen absolute inset-0" />
+        <div
+          aria-hidden="true"
+          className="canopy-shaft animate-shaft pointer-events-none absolute -top-32 right-[20%] h-[150%] w-28 rotate-12 sm:w-40"
+        />
 
         <div className="editorial-shell relative z-10 pb-14 pt-6 lg:pb-20">
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -114,7 +118,7 @@ export function VillageDetailView({
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <Link
                   href={`/villages/${village.slug}/book`}
-                  className="inline-flex min-h-12 items-center gap-2 rounded-[2px] bg-terracotta-deep px-6 text-[14px] font-semibold text-ivory-cream transition-colors hover:bg-terracotta"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-[2px] bg-terracotta-deep px-6 text-[14px] font-semibold text-ivory-cream ring-1 ring-gold-bright/30 ring-inset transition-colors hover:bg-terracotta"
                 >
                   {t.tourist.discover.requestVisit}
                   <ArrowRight className="h-4 w-4" />
@@ -276,7 +280,7 @@ export function VillageDetailView({
             <div className="lg:col-span-5">
               <div className="grid grid-cols-2 gap-3">
                 {identity.imagery.detail.map((key) => (
-                  <div key={key} className="image-frame image-frame-zoom aspect-[3/4]">
+                  <div key={key} className="image-frame image-frame-zoom card-surface aspect-[3/4]">
                     <BackgroundPhoto image={IMAGERY[key]} />
                   </div>
                 ))}
@@ -338,10 +342,10 @@ export function VillageDetailView({
 
               <div className="lg:col-span-7">
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="image-frame image-frame-zoom aspect-[4/5] sm:mt-8">
+                  <div className="image-frame image-frame-zoom card-surface aspect-[4/5] sm:mt-8">
                     <BackgroundPhoto image={IMAGERY.kolam} />
                   </div>
-                  <div className="image-frame image-frame-zoom aspect-[4/5]">
+                  <div className="image-frame image-frame-zoom card-surface aspect-[4/5]">
                     <BackgroundPhoto image={IMAGERY.handloom} />
                   </div>
                 </div>
@@ -407,7 +411,7 @@ export function VillageDetailView({
             ) : (
               <ul className="mt-4 divide-y divide-outline/20 border-t border-outline/25">
                 {food.map((meal) => (
-                  <li key={meal.id} className="flex items-baseline justify-between gap-4 py-3">
+                  <li key={meal.id} className="register-row flex items-baseline justify-between gap-4">
                     <div>
                       <p className="text-[13px] font-medium text-foreground">{meal.name}</p>
                       <p className="text-[11px] text-muted-foreground">{meal.mealType}</p>
@@ -437,7 +441,7 @@ export function VillageDetailView({
                 {attractions.map((attraction) => (
                   <li
                     key={attraction.id}
-                    className="flex items-baseline justify-between gap-4 py-3"
+                    className="register-row flex items-baseline justify-between gap-4"
                   >
                     <div>
                       <p className="text-[13px] font-medium text-foreground">
