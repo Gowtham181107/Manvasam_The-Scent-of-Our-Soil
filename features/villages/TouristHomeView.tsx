@@ -31,7 +31,7 @@ import {
   SectionHeading,
 } from "@/components/shared/Editorial";
 import { IMAGERY, imageryForVillage } from "@/lib/media/imagery";
-import { ThirukkuralBand } from "@/components/shared/Thirukkural";
+import { ThirukkuralHero } from "@/components/shared/Thirukkural";
 
 function localizedVillageField(
   village: Village,
@@ -93,6 +93,9 @@ export function TouristHomeView({
 
   return (
     <main className="flex-1">
+      {/* ================= THIRUKKURAL OPENING HERO ================= */}
+      <ThirukkuralHero />
+
       {/* ============================ HERO ============================ */}
       <section
         aria-labelledby="hero-title"
@@ -423,9 +426,6 @@ export function TouristHomeView({
           </Reveal>
         </div>
       </section>
-
-      {/* ====================== THIRUKKURAL ====================== */}
-      <ThirukkuralBand />
 
       {/* ==================== FOUR-PORTAL DIRECTORY ==================== */}
       <section
