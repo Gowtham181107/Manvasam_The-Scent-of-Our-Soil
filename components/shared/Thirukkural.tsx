@@ -3,14 +3,15 @@
 import { useTranslation } from "@/hooks/useTranslation";
 
 /**
- * The opening hero: the Madurai Meenakshi tower and Thirukkural 1032.
+ * The opening hero: the Madurai Meenakshi temple-family illustration and
+ * Thirukkural 1032.
  *
  * Kural 1032 (உழவு) exactly as written — seven words, four on the first line and
  * three on the second, the classical split. The first line is ivory, the second
  * gold. The meaning follows the reader's chosen language.
  *
- * Display only: no data, no action, no state. The photograph is decorative
- * behind the verse, so it is aria-hidden and carries no caption.
+ * Display only: no data, no action, no state. The illustration is decorative
+ * beside the verse, so it is aria-hidden and carries no caption.
  */
 
 const LINE_ONE = ["சுழன்றும்", "ஏர்ப்பின்னது", "உலகம்", "அதனால்"];
@@ -51,15 +52,15 @@ export function ThirukkuralHero() {
           <figure className="card-surface p-2">
             {/* eslint-disable-next-line @next/next/no-img-element -- fixed-size frame, explicit dimensions, no optimiser needed */}
             <img
-              src="/images/thirukkural-meenakshi.webp"
+              src="/images/thirukkural-temple-family.webp"
               alt=""
               aria-hidden="true"
               width={1400}
-              height={917}
+              height={933}
               loading="eager"
               fetchPriority="high"
               decoding="async"
-              className="aspect-[4/3] w-full rounded-[2px] object-cover lg:aspect-[4/5]"
+              className="aspect-[3/2] w-full rounded-[2px] object-cover"
             />
           </figure>
         </div>
