@@ -6,11 +6,40 @@ import { cn } from "@/lib/utils";
 import type { VerificationStatus } from "@/types/domain";
 
 /**
- * Verification state.
+ * The status chip — one shape, one size, one tracking value, every portal.
  *
- * Colour is never the only signal: every badge carries an icon and the status
- * word itself, and an unverified state is never styled to look approved.
+ * Verified / pending / negative differ by colour only; the word itself is
+ * whatever the server already decided. Colour is never the only signal: every
+ * verification chip carries an icon as well.
  */
+export const chipBase =
+  "inline-flex items-center gap-1.5 rounded-[2px] border px-2 py-[3px] text-[10.5px] leading-4 font-semibold uppercase tracking-[0.07em] whitespace-nowrap";
+
+export const chipTones = {
+  verified: "border-emerald-moss/45 bg-forest-tint text-emerald-canopy",
+  pending: "border-gold/60 bg-gold-soft text-gold-deep",
+  negative: "border-terracotta/45 bg-terracotta-tint text-terracotta-ink",
+  neutral: "border-outline/35 bg-surface text-muted-foreground",
+  onDark: "border-ivory-warm/30 bg-emerald-canopy text-ivory-warm/85",
+} as const;
+
+export type ChipTone = keyof typeof chipTones;
+
+/** The chip on its own, for any state the server reports. */
+export function StatusChip({
+  children,
+  tone = "neutral",
+  className,
+}: {
+  children: React.ReactNode;
+  tone?: ChipTone;
+  className?: string;
+}) {
+  return (
+    <span className={cn(chipBase, chipTones[tone], className)}>{children}</span>
+  );
+}
+
 export function VerificationBadge({
   status,
   size = "md",
@@ -30,11 +59,11 @@ export function VerificationBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-[2px] border font-label whitespace-nowrap",
-        size === "sm" ? "px-1.5 py-0.5 text-[9px]" : "px-2 py-1 text-[10px]",
-        verified && "border-emerald-moss bg-emerald-moss text-ivory-warm",
-        negative && "border-terracotta bg-terracotta-tint text-terracotta-ink",
-        !verified && !negative && "border-gold/60 bg-gold-soft text-gold-deep",
+        chipBase,
+        verified && chipTones.verified,
+        negative && chipTones.negative,
+        !verified && !negative && chipTones.pending,
+        size === "sm" && "gap-1 px-1.5 text-[9.5px]",
         className
       )}
     >
@@ -57,10 +86,10 @@ export function MarkerBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-[2px] border px-2 py-1 font-label text-[10px]",
+        chipBase,
         tone === "ivory" && "border-outline/40 bg-surface-elevated text-muted-foreground",
-        tone === "evergreen" && "border-ivory-warm/30 bg-emerald-canopy text-ivory-warm/85",
-        tone === "terracotta" && "border-terracotta/40 bg-terracotta-tint text-terracotta-ink",
+        tone === "evergreen" && chipTones.onDark,
+        tone === "terracotta" && chipTones.negative,
         className
       )}
     >

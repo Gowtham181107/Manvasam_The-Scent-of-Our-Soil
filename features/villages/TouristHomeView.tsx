@@ -27,10 +27,10 @@ import {
   Eyebrow,
   IndexMark,
   Ledger,
-  Metric,
+  MetricCard,
   SectionHeading,
 } from "@/components/shared/Editorial";
-import { IMAGERY } from "@/lib/media/imagery";
+import { IMAGERY, imageryForVillage } from "@/lib/media/imagery";
 
 function localizedVillageField(
   village: Village,
@@ -76,8 +76,6 @@ export function TouristHomeView({
     (village) => village.verificationStatus === "verified"
   ).length;
 
-  const [featured, ...rest] = villages;
-
   const portalCards = [
     { key: "tourist" as const, href: "/villages", icon: Compass, index: "01" },
     { key: "farmer" as const, href: "/farmer", icon: Sprout, index: "02" },
@@ -109,6 +107,10 @@ export function TouristHomeView({
         <div aria-hidden="true" className="scrim-evergreen absolute inset-0" />
         <div
           aria-hidden="true"
+          className="canopy-shaft animate-shaft pointer-events-none absolute -top-32 right-[16%] h-[150%] w-28 rotate-12 sm:w-40"
+        />
+        <div
+          aria-hidden="true"
           className="animate-mist absolute inset-x-0 bottom-0 h-1/2 bg-[radial-gradient(60%_100%_at_50%_100%,rgba(184,201,166,0.22),transparent_70%)]"
         />
 
@@ -125,7 +127,7 @@ export function TouristHomeView({
 
             <h1
               id="hero-title"
-              className="animate-editorial-in delay-1 mt-6 max-w-[24ch] font-serif text-[2.1rem] leading-[1.06] font-semibold tracking-[-0.02em] text-ivory-warm sm:text-[2.9rem] lg:text-[4rem] lg:leading-[1.02]"
+              className="animate-editorial-in delay-1 mt-6 max-w-[22ch] font-serif text-[2.15rem] leading-[1.04] font-semibold tracking-[-0.025em] text-ivory-warm sm:text-[3rem] lg:text-[4.35rem] lg:leading-[1]"
             >
               {t.hero.title}
             </h1>
@@ -137,7 +139,7 @@ export function TouristHomeView({
             <div className="animate-editorial-in delay-3 mt-8 flex flex-wrap items-center gap-3">
               <Link
                 href="/villages"
-                className="inline-flex min-h-12 items-center gap-2 rounded-[2px] bg-terracotta-deep px-6 text-[14px] font-semibold text-ivory-cream transition-colors duration-200 hover:bg-terracotta"
+                className="inline-flex min-h-12 items-center gap-2 rounded-[2px] bg-terracotta-deep px-6 text-[14px] font-semibold text-ivory-cream ring-1 ring-gold-bright/30 ring-inset transition-colors duration-200 hover:bg-terracotta"
               >
                 {t.hero.exploreVillages}
                 <ArrowRight className="h-4 w-4" />
@@ -206,18 +208,18 @@ export function TouristHomeView({
           </div>
 
           <div className="md:col-span-8">
-            <div className="grid grid-cols-2 gap-6 sm:grid-cols-3">
-              <Metric
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              <MetricCard
                 value={String(villages.length).padStart(2, "0")}
                 label={t.explore.pilotVillages}
                 note={supabaseConfigured ? t.status.supabaseConnected : t.status.supabaseUnconfigured}
               />
-              <Metric
+              <MetricCard
                 value={String(verifiedVillages).padStart(2, "0")}
                 label={t.villages.verificationBadge.verified}
                 note={t.villages.verificationBadge.pending_verification}
               />
-              <Metric
+              <MetricCard
                 value="04"
                 label={t.explore.circuitEyebrow}
                 note={t.explore.circuitTitle}
@@ -266,83 +268,54 @@ export function TouristHomeView({
             />
           </Reveal>
 
-          {/* Asymmetrical composition: one featured canvas, two staggered panels. */}
-          <div className="mt-10 grid gap-8 lg:grid-cols-12">
-            {featured ? (
-              <Reveal className="lg:col-span-7" delay={1}>
-                <article className="group relative">
-                  <Link href={`/villages/${featured.slug}`} className="block">
-                    <div className="image-frame image-frame-zoom aspect-[4/3] sm:aspect-[16/11]">
-                      <BackgroundPhoto image={IMAGERY.kalrayanRidge} />
+          {/* Three landscapes, one rhythm: equal cards, capacity and trail in the same place. */}
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {villages.map((village, index) => (
+              <Reveal key={village.villageCode} delay={(index % 3) as 0 | 1 | 2}>
+                <article className="card-surface group flex h-full flex-col p-2">
+                  <Link href={`/villages/${village.slug}`} className="flex h-full flex-col">
+                    <div className="image-frame image-frame-zoom aspect-[4/3]">
+                      <BackgroundPhoto image={imageryForVillage(village.slug)} />
                       <div aria-hidden="true" className="scrim-base absolute inset-0" />
-                      <div className="absolute inset-0 flex flex-col justify-between p-5 sm:p-7">
-                        <div className="flex items-start justify-between gap-3">
-                          <span className="font-mono text-[10px] tracking-[0.16em] text-ivory-warm/80 uppercase">
-                            {featured.villageCode}
-                          </span>
-                          <VerificationBadge status={featured.verificationStatus} />
-                        </div>
+                      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4">
+                        <span className="font-mono text-[10px] tracking-[0.16em] text-ivory-warm/80 uppercase">
+                          {village.villageCode}
+                        </span>
+                        <IndexMark current={index + 1} total={villages.length || 3} />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-1 flex-col px-3 pt-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <h3 className="font-serif text-[1.35rem] leading-tight font-semibold text-foreground">
+                          {localizedVillageField(village, locale, "name")}
+                        </h3>
+                        <VerificationBadge status={village.verificationStatus} size="sm" />
+                      </div>
+                      <p className="mt-1 text-[12px] text-terracotta-deep">{village.nameTa}</p>
+                      <p className="mt-2 text-[13px] leading-6 text-muted-foreground">
+                        {localizedVillageField(village, locale, "tagline")}
+                      </p>
+
+                      <div className="mt-4 flex items-end justify-between gap-3 border-t border-outline/20 pt-3">
                         <div>
-                          <IndexMark current={1} total={villages.length || 3} />
-                          <h3 className="mt-2 font-serif text-[1.9rem] leading-tight font-semibold text-ivory-warm sm:text-[2.5rem]">
-                            {localizedVillageField(featured, locale, "name")}
-                          </h3>
-                          <p className="mt-1 text-[13px] text-gold-bright">
-                            {featured.nameTa}
+                          <p className="font-label text-muted-foreground">
+                            {t.villages.capacityLabel}
                           </p>
-                          <p className="mt-3 max-w-[42ch] text-[13px] leading-6 text-ivory-warm/85">
-                            {localizedVillageField(featured, locale, "tagline")}
-                          </p>
-                          <p className="mt-4 inline-flex items-center gap-1.5 text-[12px] font-semibold text-ivory-warm">
-                            {t.explore.viewVillage}
-                            <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
+                          <p className="mt-1 font-mono text-[13px] tabular-nums text-foreground">
+                            {village.dailyVisitorCapacity ?? t.villages.capacityPending}
                           </p>
                         </div>
+                        <p className="inline-flex items-center gap-1.5 pb-1 text-[12px] font-semibold text-terracotta-deep">
+                          {t.explore.viewVillage}
+                          <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
+                        </p>
                       </div>
                     </div>
                   </Link>
                 </article>
               </Reveal>
-            ) : null}
-
-            <div className="grid gap-8 lg:col-span-5 lg:content-start">
-              {rest.map((village, index) => (
-                <Reveal key={village.villageCode} delay={(index + 2) as 2 | 3}>
-                  <article className="group border-t border-outline/25 pt-4">
-                    <Link href={`/villages/${village.slug}`} className="block">
-                      <div className="image-frame image-frame-zoom aspect-[16/10]">
-                        <BackgroundPhoto
-                          image={
-                            village.slug === "sitheri-hills"
-                              ? IMAGERY.sitheriHills
-                              : IMAGERY.paddyKaripatti
-                          }
-                        />
-                      </div>
-                      <div className="mt-4 flex items-start justify-between gap-4">
-                        <div>
-                          <IndexMark current={index + 2} total={villages.length || 3} tone="dark" />
-                          <h3 className="mt-1.5 font-serif text-[1.4rem] leading-tight font-semibold text-foreground">
-                            {localizedVillageField(village, locale, "name")}
-                          </h3>
-                          <p className="mt-0.5 text-[12px] text-terracotta-deep">
-                            {village.nameTa}
-                          </p>
-                        </div>
-                        <VerificationBadge status={village.verificationStatus} />
-                      </div>
-                      <p className="mt-2 max-w-[44ch] text-[13px] leading-6 text-muted-foreground">
-                        {localizedVillageField(village, locale, "tagline")}
-                      </p>
-                      <p className="mt-3 inline-flex items-center gap-1.5 text-[12px] font-semibold text-terracotta-deep">
-                        {t.explore.viewVillage}
-                        <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
-                      </p>
-                    </Link>
-                  </article>
-                </Reveal>
-              ))}
-            </div>
+            ))}
           </div>
 
           <p className="mt-10 max-w-[70ch] border-l-2 border-gold pl-4 text-[12px] leading-6 text-muted-foreground">
@@ -540,7 +513,7 @@ export function TouristHomeView({
           </div>
           <Link
             href="/villages"
-            className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-[2px] bg-emerald-canopy px-6 text-[14px] font-semibold text-ivory-cream transition-colors hover:bg-emerald-moss"
+            className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-[2px] bg-emerald-canopy px-6 text-[14px] font-semibold text-ivory-cream ring-1 ring-gold-bright/25 ring-inset transition-colors hover:bg-emerald-moss"
           >
             {t.hero.exploreVillages}
             <ArrowRight className="h-4 w-4" />

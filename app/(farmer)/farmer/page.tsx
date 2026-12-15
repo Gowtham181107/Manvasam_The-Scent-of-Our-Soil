@@ -7,6 +7,7 @@ import { PortalShell } from "@/components/shared/PortalShell";
 import { FarmerNav } from "@/components/shared/PortalNav";
 import { Badge } from "@/components/ui/badge";
 import { Alert } from "@/components/ui/alert";
+import { MetricCard } from "@/components/shared/Editorial";
 import { requirePortalRole } from "@/lib/rbac/guards";
 import { getServerLocale } from "@/lib/i18n/locale-cookie";
 import { getDictionary } from "@/lib/i18n/get-dictionary";
@@ -67,7 +68,7 @@ async function FarmerDashboard() {
 
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
         {/* Incoming requests — the custodian's first job, given the widest column. */}
-        <section className="lg:col-span-7">
+        <section className="card-surface p-5 lg:col-span-7">
           <div className="flex items-baseline justify-between gap-4 border-b border-border pb-3">
             <h3 className="font-serif text-[1.35rem] font-semibold text-foreground">
               {t.farmer.dashboard.incomingRequests}
@@ -85,7 +86,7 @@ async function FarmerDashboard() {
                 .filter((b) => b.status === "awaiting_host_response")
                 .slice(0, 4)
                 .map((booking) => (
-                  <li key={booking.id} className="flex flex-wrap items-baseline justify-between gap-3 py-4">
+                  <li key={booking.id} className="register-row flex flex-wrap items-baseline justify-between gap-3">
                     <div>
                       <p className="font-label text-muted-foreground">{booking.bookingReference}</p>
                       <p className="mt-1 text-sm text-foreground">
@@ -104,28 +105,24 @@ async function FarmerDashboard() {
             </ul>
           )}
 
-          <div className="mt-8 grid grid-cols-3 gap-6 border-t border-border pt-6">
-            <div>
-              <p className="font-label text-muted-foreground">{t.farmer.dashboard.knowledgeEntries}</p>
-              <p className="mt-1 font-metric text-foreground">{knowledge.length}</p>
-            </div>
-            <div>
-              <p className="font-label text-muted-foreground">{t.farmer.dashboard.activeExperiences}</p>
-              <p className="mt-1 font-metric text-foreground">
-                {experiences.filter((item) => item.isActive).length}
-              </p>
-            </div>
-            <div>
-              <p className="font-label text-muted-foreground">{t.farmer.dashboard.upcomingStays}</p>
-              <p className="mt-1 font-metric text-foreground">
-                {countUpcomingConfirmed(bookings, today)}
-              </p>
-            </div>
+          <div className="mt-8 grid grid-cols-1 gap-4 border-t border-border pt-6 sm:grid-cols-3">
+            <MetricCard
+              label={t.farmer.dashboard.knowledgeEntries}
+              value={knowledge.length}
+            />
+            <MetricCard
+              label={t.farmer.dashboard.activeExperiences}
+              value={experiences.filter((item) => item.isActive).length}
+            />
+            <MetricCard
+              label={t.farmer.dashboard.upcomingStays}
+              value={countUpcomingConfirmed(bookings, today)}
+            />
           </div>
         </section>
 
         {/* Host controls — quiet facts on hairlines, never a stat-card grid. */}
-        <aside className="lg:col-span-5 lg:border-l lg:border-border lg:pl-10">
+        <aside className="card-surface p-5 lg:col-span-5">
           <h3 className="border-b border-border pb-3 font-serif text-[1.35rem] font-semibold text-foreground">
             {t.farmer.dashboard.accepting}
           </h3>

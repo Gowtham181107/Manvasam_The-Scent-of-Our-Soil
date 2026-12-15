@@ -10,9 +10,8 @@ import type { ExperienceCategory } from "@/types/domain";
 import type { SupportedLocale } from "@/types/i18n";
 import { VerificationBadge, MarkerBadge } from "@/components/shared/StatusBadge";
 import { BackgroundPhoto } from "@/components/shared/EditorialImage";
-import { Eyebrow, Metric } from "@/components/shared/Editorial";
+import { Metric, PortalHeader } from "@/components/shared/Editorial";
 import { Reveal } from "@/components/motion/Reveal";
-import { ContourWatermark, RidgeDivider } from "@/components/shared/HeritageMotifs";
 import { IMAGERY, type Imagery } from "@/lib/media/imagery";
 import { cn } from "@/lib/utils";
 
@@ -78,17 +77,13 @@ export function ExperienceMarketplaceView({
   return (
     <main className="flex-1">
       {/* ========================= HEADER ========================= */}
-      <section className="on-dark relative overflow-hidden bg-emerald-deep text-ivory-warm">
-        <ContourWatermark className="pointer-events-none absolute -right-24 -top-20 h-[440px] w-[440px] text-gold/15" />
-        <div className="editorial-shell relative pb-12 pt-12 md:pb-16 md:pt-16">
-          <Eyebrow tone="ivory">{t.explore.experiencesEyebrow}</Eyebrow>
-          <h1 className="animate-editorial-in mt-4 max-w-[22ch] font-serif text-[2.1rem] leading-[1.06] font-semibold tracking-[-0.02em] sm:text-[3rem] lg:text-[3.4rem]">
-            {t.explore.experiencesTitle}
-          </h1>
-          <p className="mt-5 max-w-[62ch] text-[14px] leading-7 text-ivory-warm/80">
-            {t.explore.experiencesLead}
-          </p>
-          <div className="mt-8 flex flex-wrap gap-8 border-t border-ivory-warm/20 pt-6">
+      <PortalHeader
+        eyebrow={t.explore.experiencesEyebrow}
+        title={t.explore.experiencesTitle}
+        subtitle={t.explore.experiencesLead}
+        ridge
+        metrics={
+          <>
             <Metric
               tone="light"
               value={String(experiences.length).padStart(2, "0")}
@@ -99,12 +94,9 @@ export function ExperienceMarketplaceView({
               value={String(villageOptions.length).padStart(2, "0")}
               label={t.explore.pilotVillages}
             />
-          </div>
-        </div>
-        <div aria-hidden="true" className="relative h-10 w-full sm:h-14">
-          <RidgeDivider tone="ivory" className="absolute inset-x-0 bottom-0 h-full w-full" />
-        </div>
-      </section>
+          </>
+        }
+      />
 
       {/* ========================= FILTERS ========================= */}
       <section aria-label={t.explore.categoryLabel} className="surface-sand border-b border-outline/20">
@@ -125,7 +117,7 @@ export function ExperienceMarketplaceView({
                   className={cn(
                     "min-h-9 rounded-full border px-3.5 text-[12px] font-medium transition-colors",
                     active
-                      ? "border-emerald-canopy bg-emerald-canopy text-ivory-cream"
+                      ? "border-emerald-canopy bg-emerald-canopy text-ivory-cream ring-1 ring-gold-bright/25 ring-inset"
                       : "border-outline/40 bg-surface-elevated text-foreground hover:border-emerald-canopy/60"
                   )}
                 >
@@ -160,7 +152,7 @@ export function ExperienceMarketplaceView({
       <section className="surface-ivory">
         <div className="editorial-shell py-10 md:py-14">
           {visible.length === 0 ? (
-            <div className="border border-outline/25 bg-surface p-6">
+            <div className="card-surface p-6">
               <p className="font-serif text-[1.35rem] font-semibold text-foreground">
                 {t.explore.emptyTitle}
               </p>
@@ -179,7 +171,7 @@ export function ExperienceMarketplaceView({
             <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
               {visible.map((experience, index) => (
                 <Reveal key={experience.id} delay={(index % 3) as 0 | 1 | 2}>
-                  <article className="group flex h-full flex-col">
+                  <article className="card-surface group flex h-full flex-col p-2">
                     <Link
                       href={`/villages/${experience.villageSlug}`}
                       className="image-frame image-frame-zoom block aspect-[4/3]"
@@ -194,7 +186,7 @@ export function ExperienceMarketplaceView({
                       <div aria-hidden="true" className="scrim-base absolute inset-0" />
                     </Link>
 
-                    <div className="flex flex-1 flex-col border-t border-outline/25 pt-4">
+                    <div className="flex flex-1 flex-col px-3 pb-4 pt-5">
                       <div className="flex items-start justify-between gap-2">
                         <p className="font-label text-terracotta-deep">
                           {experience.villageNameEn}

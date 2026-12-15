@@ -89,6 +89,20 @@
   --radius-DEFAULT: 4px;
   --radius-md: 8px;
   --radius-lg: 12px;
+
+  /* Living-green vocabulary. These are aliases onto the palette above, not a
+     second palette: one set of values, two naming layers, so every portal can
+     consume the same token names. */
+  --color-canopy-900: var(--emerald-deep);
+  --color-canopy-700: var(--emerald-moss);
+  --color-ivory-50: var(--background);
+  --color-ivory-100: var(--surface);
+  --color-ink: var(--foreground);
+  --color-ink-soft: var(--muted-foreground);
+
+  /* One soft bloom, never stacked. */
+  --shadow-bloom: 0 1px 2px rgba(9, 42, 32, 0.05), 0 18px 40px -24px rgba(9, 42, 32, 0.22);
+  --shadow-lift: 0 2px 4px rgba(9, 42, 32, 0.06), 0 26px 52px -26px rgba(9, 42, 32, 0.28);
 }
 
 /* ---------------------------------------------------------------------------
@@ -363,6 +377,118 @@ h4,
    depth without touching layout.
    --------------------------------------------------------------------------- */
 
+/* ---------------------------------------------------------------------------
+   Living-green primitives
+   Depth, canopy atmosphere, chip and card rhythm. Every shared component
+   consumes these; no component carries a colour of its own.
+   --------------------------------------------------------------------------- */
+
+/* Canopy atmosphere. Three stacked layers behind a header: a radial canopy
+   wash, a drifting mist band and one shaft of gold light. Each is aria-hidden
+   at the call site, takes no pointer events, and animates opacity/transform
+   only, so it never moves layout. */
+.canopy-aura {
+  background-image: radial-gradient(
+    120% 95% at 16% 0%,
+    color-mix(in srgb, var(--emerald-moss) 62%, transparent) 0%,
+    color-mix(in srgb, var(--emerald-canopy) 24%, transparent) 46%,
+    transparent 72%
+  );
+}
+
+.canopy-mist {
+  background-image: linear-gradient(
+    90deg,
+    rgba(184, 201, 166, 0.12) 0%,
+    rgba(184, 201, 166, 0) 46%,
+    rgba(184, 201, 166, 0.09) 100%
+  );
+}
+
+.canopy-shaft {
+  background-image: linear-gradient(
+    180deg,
+    rgba(217, 164, 65, 0.28) 0%,
+    rgba(217, 164, 65, 0) 100%
+  );
+}
+
+@keyframes shaft-breathe {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 0.38;
+  }
+}
+
+.animate-shaft {
+  animation: shaft-breathe 18s ease-in-out infinite;
+}
+
+/* Canopy glass: only over imagery, and always with a solid colour underneath. */
+.canopy-glass {
+  background-color: color-mix(in srgb, var(--emerald-deep) 86%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(120%);
+  backdrop-filter: blur(14px) saturate(120%);
+}
+
+/* Hairlines: 18% ivory on canopy, 12% ink on ivory. */
+.hairline-ivory {
+  border-color: rgba(246, 244, 233, 0.18);
+}
+
+.hairline-ink {
+  border-color: rgba(20, 33, 28, 0.12);
+}
+
+/* The one card surface: 4px corner, hairline border, single bloom. */
+.card-surface {
+  border: 1px solid color-mix(in srgb, var(--outline) 24%, transparent);
+  border-radius: 4px;
+  background-color: var(--surface-elevated);
+  box-shadow: var(--shadow-bloom);
+}
+
+/* The register row rhythm, shared by every list in every portal. Rows sit
+   directly inside the page shell, so the padding scale is vertical only: the
+   shell already owns the horizontal margin, and every row stays flush with the
+   section heading above it. */
+.register-row {
+  padding: 12px 0;
+  transition:
+    background-color 180ms cubic-bezier(0.2, 0, 0, 1),
+    box-shadow 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (min-width: 768px) {
+  .register-row {
+    padding: 14px 0;
+  }
+}
+
+.register-row:hover,
+.register-row:focus-within {
+  background-color: var(--surface);
+  box-shadow: inset 2px 0 0 0 var(--gold);
+}
+
+/* Loading is a hairline skeleton, never a spinner that implies progress the
+   app does not report. */
+.skeleton-bar {
+  background-color: var(--surface-high);
+}
+
+.on-dark .skeleton-bar {
+  background-color: rgba(246, 244, 233, 0.14);
+}
+
+/* A gold hairline along the bottom of the sticky chrome. */
+.chrome-hairline {
+  box-shadow: inset 0 -1px 0 0 rgba(224, 197, 137, 0.18);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -380,6 +506,7 @@ h4,
 
   .animate-canopy,
   .animate-mist,
+  .animate-shaft,
   .animate-ridge,
   .animate-scroll-hint,
   .animate-editorial-in {
