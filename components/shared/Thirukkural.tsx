@@ -1,48 +1,66 @@
 "use client";
 
+import { useTranslation } from "@/hooks/useTranslation";
+
 /**
- * The Thirukkural band.
+ * The opening hero: the Madurai Meenakshi temple-family illustration and
+ * Thirukkural 1032.
  *
  * Kural 1032 (உழவு) exactly as written — seven words, four on the first line and
- * three on the second, the classical split — beside a documentary frame of the
- * Madurai Meenakshi tower, with the meaning in English and Hindi.
+ * three on the second, the classical split. The first line is ivory, the second
+ * gold. The meaning follows the reader's chosen language.
  *
- * Display only: no data, no action, no state. The photograph is decorative
- * behind the verse, so it is aria-hidden and carries no caption.
+ * Display only: no data, no action, no state. The illustration is decorative
+ * beside the verse, so it is aria-hidden and carries no caption.
  */
 
 const LINE_ONE = ["சுழன்றும்", "ஏர்ப்பின்னது", "உலகம்", "அதனால்"];
 const LINE_TWO = ["உழந்தும்", "உழவே", "தலை."];
 
-const MEANING = {
-  en: "Though the world pursues many occupations, it ultimately depends on the farmer's plough. Therefore, agriculture remains the foremost of all professions.",
-  hi: "हालाँकि दुनिया कई तरह के व्यापारों की ओर मुड़ती है, लेकिन यह हल पर निर्भर है; इसलिए, मेहनत कितनी भी कठिन क्यों न हो, खेती सबसे प्रमुख है।",
+const MEANING: Record<"en" | "ta" | "hi", { label: string; body: string }> = {
+  en: {
+    label: "English",
+    body: "Though the world pursues many occupations, it ultimately depends on the farmer's plough. Therefore, agriculture remains the foremost of all professions.",
+  },
+  ta: {
+    label: "தமிழ்",
+    body: "உலகம் பல தொழில்களைத் தொடர்ந்தாலும், இறுதியில் அது விவசாயியின் கலப்பையையே சார்ந்துள்ளது. எனவே, விவசாயமே அனைத்துத் தொழில்களிலும் முதன்மையானதாகத் திகழ்கிறது.",
+  },
+  hi: {
+    label: "हिन्दी",
+    body: "हालाँकि दुनिया कई तरह के व्यापारों की ओर मुड़ती है, लेकिन यह हल पर निर्भर है; इसलिए, मेहनत कितनी भी कठिन क्यों न हो, खेती सबसे प्रमुख है।",
+  },
 };
 
-export function ThirukkuralBand() {
+export function ThirukkuralHero() {
+  const { locale } = useTranslation();
+  const meaning = MEANING[locale as "en" | "ta" | "hi"] ?? MEANING.en;
+
   return (
     <section
       aria-labelledby="kural-title"
-      className="on-dark relative overflow-hidden bg-emerald-deep text-ivory-warm"
+      className="on-dark relative isolate overflow-hidden bg-emerald-deep text-ivory-warm"
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
         <div className="canopy-aura absolute inset-0" />
         <div className="canopy-mist animate-mist absolute -inset-x-1/4 bottom-0 h-2/3" />
+        <div className="canopy-shaft animate-shaft absolute -top-32 right-[10%] h-[150%] w-28 rotate-12 sm:w-40" />
       </div>
 
-      <div className="editorial-shell relative grid items-center gap-10 py-14 md:py-20 lg:grid-cols-12 lg:gap-14">
+      <div className="editorial-shell relative grid min-h-[calc(100svh-3.5rem)] items-center gap-10 py-12 md:py-16 lg:grid-cols-12 lg:gap-14">
         <div className="lg:col-span-5">
           <figure className="card-surface p-2">
-            {/* eslint-disable-next-line @next/next/no-img-element -- fixed-size decorative frame, explicit dimensions, no optimiser needed */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- fixed-size frame, explicit dimensions, no optimiser needed */}
             <img
-              src="/images/thirukkural-meenakshi.webp"
+              src="/images/thirukkural-temple-family.webp"
               alt=""
               aria-hidden="true"
               width={1400}
-              height={917}
-              loading="lazy"
+              height={933}
+              loading="eager"
+              fetchPriority="high"
               decoding="async"
-              className="aspect-[4/3] w-full rounded-[2px] object-cover"
+              className="aspect-[3/2] w-full rounded-[2px] object-cover"
             />
           </figure>
         </div>
@@ -50,32 +68,24 @@ export function ThirukkuralBand() {
         <div className="lg:col-span-6 lg:col-start-7">
           <p className="font-label text-gold/80">திருக்குறள் · 1032 · உழவு</p>
 
-          <div id="kural-title" className="mt-5">
-            <p className="flex flex-wrap gap-x-[0.3em] font-serif text-[1.5rem] leading-[1.6] font-semibold text-ivory-warm sm:text-[1.95rem] lg:text-[2.3rem]">
+          <div id="kural-title" className="mt-4">
+            <p className="inline-flex gap-x-[0.26em] whitespace-nowrap font-serif text-[clamp(0.9rem,3.6vw,1.45rem)] leading-[1.7] font-semibold text-ivory-warm">
               {LINE_ONE.map((word) => (
                 <span key={word}>{word}</span>
               ))}
             </p>
-            <p className="mt-1 flex flex-wrap gap-x-[0.3em] pl-[1.15em] font-serif text-[1.5rem] leading-[1.6] font-semibold text-gold-bright sm:text-[1.95rem] lg:text-[2.3rem]">
+            <p className="mt-1 inline-flex gap-x-[0.26em] whitespace-nowrap pl-[1.1em] font-serif text-[clamp(0.9rem,3.6vw,1.45rem)] leading-[1.7] font-semibold text-gold-bright">
               {LINE_TWO.map((word) => (
                 <span key={word}>{word}</span>
               ))}
             </p>
           </div>
 
-          <div className="mt-7 grid gap-5 border-t border-ivory-warm/18 pt-5 sm:grid-cols-2">
-            <div>
-              <p className="font-label text-ivory-warm/50">English</p>
-              <p className="mt-1.5 text-[13px] leading-6 text-ivory-warm/80">
-                {MEANING.en}
-              </p>
-            </div>
-            <div>
-              <p className="font-label text-ivory-warm/50">हिन्दी</p>
-              <p className="mt-1.5 text-[13px] leading-6 text-ivory-warm/80">
-                {MEANING.hi}
-              </p>
-            </div>
+          <div className="mt-7 max-w-[54ch] border-t border-ivory-warm/18 pt-5">
+            <p className="font-label text-ivory-warm/50">{meaning.label}</p>
+            <p className="mt-2 text-[13px] leading-6 text-ivory-warm/80 sm:text-[14px] sm:leading-7">
+              {meaning.body}
+            </p>
           </div>
         </div>
       </div>
