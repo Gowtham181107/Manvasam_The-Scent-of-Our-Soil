@@ -68,13 +68,13 @@ export function ThirukkuralHero() {
         <div className="lg:col-span-6 lg:col-start-7">
           <p className="font-label text-gold/80">திருக்குறள் · 1032 · உழவு</p>
 
-          <div id="kural-title" className="mt-5">
-            <p className="flex flex-wrap gap-x-[0.3em] font-serif text-[1.55rem] leading-[1.55] font-semibold text-ivory-warm sm:text-[2.1rem] lg:text-[2.6rem] lg:leading-[1.45]">
+          <div id="kural-title" className="mt-4">
+            <p className="inline-flex gap-x-[0.26em] whitespace-nowrap font-serif text-[clamp(0.9rem,3.6vw,1.45rem)] leading-[1.7] font-semibold text-ivory-warm">
               {LINE_ONE.map((word) => (
                 <span key={word}>{word}</span>
               ))}
             </p>
-            <p className="mt-2 flex flex-wrap gap-x-[0.3em] pl-[1.15em] font-serif text-[1.55rem] leading-[1.55] font-semibold text-gold-bright sm:text-[2.1rem] lg:text-[2.6rem] lg:leading-[1.45]">
+            <p className="mt-1 inline-flex gap-x-[0.26em] whitespace-nowrap pl-[1.1em] font-serif text-[clamp(0.9rem,3.6vw,1.45rem)] leading-[1.7] font-semibold text-gold-bright">
               {LINE_TWO.map((word) => (
                 <span key={word}>{word}</span>
               ))}
